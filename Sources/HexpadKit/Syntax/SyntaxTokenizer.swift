@@ -66,21 +66,21 @@ public enum Language: String, CaseIterable, Identifiable {
     case dart = "Dart"
     case ocaml = "OCaml"
     case erlang = "Erlang"
-    // L21a-3 language batch (appended in declaration order; earlier cases
+    // Additional language batch (appended in declaration order; earlier cases
     // keep their raw values and positions).
     case racket = "Racket"
     case fsharp = "F#"
     case groovy = "Groovy"
     case nim = "Nim"
     case zig = "Zig"
-    // L21a-4 language batch (appended in declaration order; earlier cases
+    // Additional language batch (appended in declaration order; earlier cases
     // keep their raw values and positions).
     case batch = "Batch"
     case cmake = "CMake"
     case makefile = "Makefile"
     case powershell = "PowerShell"
     case latex = "LaTeX"
-    // L21a-5 language batch (appended in declaration order; earlier cases
+    // Additional language batch (appended in declaration order; earlier cases
     // keep their raw values and positions).
     case objectivec = "Objective-C"
     case pascal = "Pascal"

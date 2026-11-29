@@ -3,7 +3,7 @@ import AppKit
 @testable import Hexpad
 @testable import HexpadKit
 
-/// Card 9387adde — reverting to a saved snapshot restores older text without
+/// Reverting to a saved snapshot restores older text without
 /// writing it to disk, so the document must remain dirty. Otherwise Close/quit
 /// skip the save prompt and session restore silently loses the reverted state.
 final class ChangeHistoryRevertDirtyTests: XCTestCase {
@@ -42,7 +42,7 @@ final class ChangeHistoryRevertDirtyTests: XCTestCase {
     }
 }
 
-/// Card e9bca429 — the since-save edit log must be fed by the same real-text
+/// The since-save edit log must be fed by the same real-text
 /// seam that drives the menu, and a save point must clear it.
 final class ChangeHistorySinceSaveWiringTests: XCTestCase {
 

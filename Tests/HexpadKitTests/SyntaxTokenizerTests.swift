@@ -29,7 +29,7 @@ final class SyntaxTokenizerTests: XCTestCase {
         XCTAssertTrue(types.contains(.comment))
     }
 
-    // Regression for card c8028c4b: the comment rule must highlight `/* */`
+    // Regression: the comment rule must highlight `/* */`
     // block comments, not require a literal `#"` prefix.
     func testJavaScriptBlockCommentDetection() {
         let source = """

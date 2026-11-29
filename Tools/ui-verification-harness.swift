@@ -4,7 +4,7 @@ import HexpadKit
 // UI verification harness (2026-11-16): reproduces applicationDidFinishLaunching
 // order, then exercises today's new UI surfaces: split view, focus, doc switcher
 // state, find bar geometry, window title, dirty indicators. Frame-dump based —
-// no TCC needed.
+// No accessibility permission needed.
 
 func describe(_ v: NSView) -> String {
     let f = v.frame

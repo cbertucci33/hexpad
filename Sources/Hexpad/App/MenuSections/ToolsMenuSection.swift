@@ -51,9 +51,8 @@ extension HexpadAppDelegate {
         monitorFileItem.target = nil
         toolsMenu.addItem(monitorFileItem)
 
-        // V19h: document statistics, the single home for the dialog (Pilot
-        // P-08). The HIG ellipsis marks an item that opens a window; the
-        // dialog's own title is "Document Summary".
+        // Document statistics live here. The HIG ellipsis marks an item
+        // that opens a window; the dialog title is "Document Summary".
         let documentSummaryItem = NSMenuItem(title: "Document Summary…",
                                              action: #selector(MainWindowController.showSummary(_:)),
                                              keyEquivalent: "")

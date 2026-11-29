@@ -3,7 +3,7 @@ import AppKit
 import HexpadKit
 @testable import Hexpad
 
-/// Tools > Document Summary… (V19h): the document-stats dialog's report generator.
+/// Tools > Document Summary…: the document-stats dialog's report generator.
 /// Mirrors the MacroUITests harness (real controller + editor over the
 /// fixture document); the report itself is the pure seam the panel displays.
 final class SummaryDialogTests: XCTestCase {
@@ -113,7 +113,7 @@ final class SummaryDialogTests: XCTestCase {
         XCTAssertNil(SummaryWindowController.fileSizeOnDisk(of: doc))
     }
 
-    /// V19g/V19h: both utilities live in the Tools menu, nil-targeted so the
+    /// Both utilities live in the Tools menu, nil-targeted so the
     /// controller owns validation and the per-document checkmark. P-08: the
     /// Summary dialog has one home and one title, and the menu title carries
     /// the HIG ellipsis because it opens a window.

@@ -10,7 +10,7 @@ final class SessionStoreTests: XCTestCase {
         testDir = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("HexpadSessionTest-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: testDir, withIntermediateDirectories: true)
-        // Isolate from CB's real session file in Application Support.
+        // Isolate from the real session file in Application Support.
         SessionStore.overrideDirectory = testDir
     }
 

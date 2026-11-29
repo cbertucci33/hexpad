@@ -96,7 +96,7 @@ final class MenuWiringTests: XCTestCase {
                                   filePath: URL(fileURLWithPath: "/tmp/hexpad-alpha.txt"))
         let untitled = DocumentModel(text: "b")
         let beta = DocumentModel(text: "c",
-                                 filePath: URL(fileURLWithPath: "/Users/cb/notes/beta.md"))
+                                 filePath: URL(fileURLWithPath: "/Users/tester/notes/beta.md"))
         let documents = [alpha, untitled, beta]
 
         XCTAssertEqual(CopyPathCollector.text(for: .currentFullPath,
@@ -128,7 +128,7 @@ final class MenuWiringTests: XCTestCase {
         XCTAssertEqual(CopyPathCollector.text(for: .allPaths,
                                               selected: untitled,
                                               documents: documents),
-                       "/tmp/hexpad-alpha.txt\n/Users/cb/notes/beta.md")
+                       "/tmp/hexpad-alpha.txt\n/Users/tester/notes/beta.md")
         XCTAssertNil(CopyPathCollector.text(for: .allPaths,
                                             selected: untitled,
                                             documents: [untitled]))

@@ -1,7 +1,7 @@
 import XCTest
 @testable import HexpadKit
 
-/// Breadth coverage for the languages added in slice S-P8e.
+/// Breadth coverage for the additional languages.
 ///
 /// Every new definition must decode, declare usable comment and bracket
 /// metadata, resolve through `Language.fromFileName`, and tokenize a small
@@ -132,7 +132,7 @@ final class LanguageBreadthTests: XCTestCase {
                        original,
                        "existing cases must keep their order and raw values")
         XCTAssertEqual(Language.allCases.count, 49,
-                       "11 built-ins, the 15 slice S-P8e languages, 8 additional grammars, the L21a-3 batch of 5, the L21a-4 batch of 5, and the L21a-5 batch of 5")
+                       "11 built-ins, 15 additional languages, 8 extra grammars, and 15 batch languages")
     }
 
     // MARK: - Decoding and metadata

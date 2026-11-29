@@ -97,7 +97,7 @@ public final class ChangeHistoryModel {
 
     /// Ring storage for the bounded since-save log. A ring keeps `record` O(1)
     /// on the typing path: the old `removeFirst(1)` at the cap shifted every
-    /// remaining element on each keystroke (Pilot P-11). Slots are allocated
+    /// remaining element on each keystroke. Slots are allocated
     /// lazily, so an unsaved document pays nothing.
     private var editRing: [ChangeHistoryEdit?] = []
     private var editRingStart = 0

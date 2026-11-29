@@ -484,7 +484,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
     ///   default (`true`), so an explicit reload stays one undo step. The
     ///   external-change watcher passes `false`: tail mode appends repeatedly
     ///   and each full-buffer undo entry would retain the previous text
-    ///   forever (Pilot P-10). The watcher also clears the document's existing
+    ///   forever. The watcher also clears the document's existing
     ///   undo stack after such a reload, because those entries capture ranges
     ///   from the buffer being replaced. The buffer still becomes the clean
     ///   baseline.

@@ -14,7 +14,7 @@ final class LexerDefinitionTests: XCTestCase {
     ]
 
     /// The pre-migration Swift rule tables, copied from
-    /// `SyntaxTokenizer.languageRules` before slice S-P8b removed it.
+    /// `SyntaxTokenizer.languageRules` before the rule cleanup removed it.
     ///
     /// These fixtures are the "before" side of the per-language token-parity
     /// checks: they are compiled and tokenized exactly the way the tokenizer
@@ -293,7 +293,7 @@ final class LexerDefinitionTests: XCTestCase {
     }
 
     func testUnmappedRuleNameStaysInert() {
-        // Contract change (card 8416808d): JavaScript's inert "regex" rule was
+        // JavaScript's inert "regex" rule was
         // removed from the definition rather than mapped, because mapping it to
         // an existing token type would highlight `/` division and comment text
         // as regex literals. The loader still skips any unmapped rule name, so
@@ -326,7 +326,7 @@ final class LexerDefinitionTests: XCTestCase {
     }
 
     func testJavaScriptDefinitionHasNoInertRegexRule() throws {
-        // Contract change (card 8416808d): the JS regex-literal rule never had
+        // The JS regex-literal rule never had
         // a token type and could not be made useful without a new TokenType, so
         // it was deleted instead of left as dead data.
         let definition = try XCTUnwrap(LexerDefinitions.definition(for: .javascript))

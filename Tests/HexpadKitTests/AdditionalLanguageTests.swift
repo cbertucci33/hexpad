@@ -1,7 +1,7 @@
 import XCTest
 @testable import HexpadKit
 
-/// Coverage for the additional grammars added after the S-P8e breadth slice.
+/// Coverage for the additional grammars.
 ///
 /// Each language gets one fixture that must tokenize into the four core token
 /// kinds through the production path. The comment metadata and file-extension

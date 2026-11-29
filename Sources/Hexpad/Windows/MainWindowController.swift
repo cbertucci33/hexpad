@@ -3612,7 +3612,7 @@ class MainWindowController: NSViewController {
     /// `registersUndo` is `true` for explicit reloads (File > Reload, opening
     /// an already-open clean file) and `false` for watcher-driven reloads: a
     /// tailed log is replaced many times a second, and each undo entry retains
-    /// a full copy of the previous buffer (Pilot P-10). A watcher reload also
+    /// a full copy of the previous buffer. A watcher reload also
     /// clears the document's existing undo stack, because those entries were
     /// registered against the buffer it just replaced.
     private func reloadDocument(_ doc: DocumentModel,
@@ -4134,7 +4134,7 @@ class MainWindowController: NSViewController {
         applyZoomAdjustment { $0.resetZoom() }
     }
 
-    // MARK: - Summary / Document Summary (V19h)
+    // MARK: - Summary / Document Summary
 
     /// Tools > Document Summary… (the dialog's single home as of P-08). The
     /// dialog itself is the pure `SummaryWindowController` report generator

@@ -18,6 +18,16 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     
     private var mainWindow: MainWindow?
     private var windowController: MainWindowController?
+
+    /// Launch-ordering guard for files handed to us by Launch Services.
+    /// On a cold launch (`open -a Hexpad file.txt`, Finder Open With), AppKit
+    /// can deliver `application(_:open urls:)` BEFORE `applicationDidFinishLaunching`.
+    /// Opening at that moment builds a temporary window for the file, then the
+    /// normal launch path creates another "Untitled" window and orders it in
+    /// front, so the file window ends up buried and the user sees no file.
+    /// Queue early arrivals and drain them once the real launch window exists.
+    private var pendingExternalURLs: [URL] = []
+    private var didFinishLaunching = false
     /// Windows opened with File > New Window. Retained here so their editors and
     /// watchers stay alive; removed when the window closes.
     private var extraWindowControllers: [MainWindowController] = []
@@ -117,6 +127,12 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         // After restore: the first-launch rule decides whether it appears, and
         // a restored editor keeps key status.
         showWelcomeSplashIfNeeded(restoredSession: didRestoreSession)
+
+        // Drain any files AppKit delivered before the launch window existed.
+        // Must be last: the primary window is now key and the restored session
+        // is in place, so these tabs land in the window the user actually sees.
+        didFinishLaunching = true
+        drainPendingExternalURLs()
     }
     
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -1022,6 +1038,16 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         openExternalFiles(urls)
     }
 
+    /// Legacy single-file entry point. AppKit delivers files passed on the
+    /// command line (including Launch Services cold launches) through this
+    /// selector, sometimes before `applicationDidFinishLaunching` has built the
+    /// launch window. Keep it distinct from `application(_:open urls:)`: AppKit
+    /// may call both for one open, and the controller deduplicates reopens.
+    func application(_ sender: NSApplication, openFile filename: String) -> Bool {
+        openExternalFiles([URL(fileURLWithPath: filename)])
+        return true
+    }
+
     /// The one path for files arriving from outside the app: Launch Services
     /// (Finder double-click, Open With, `open -a`) and the Services handler
     /// below both land here, then hand every path to the controller's standard
@@ -1029,6 +1055,10 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     /// Adding a second door must never mean a second document-open mechanism.
     private func openExternalFiles(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
+        if !didFinishLaunching {
+            pendingExternalURLs.append(contentsOf: urls)
+            return
+        }
         // Ensure at least one window exists so a cold `open -a Hexpad x.py`
         // lands the file in a real editor rather than nowhere (app can launch
         // without windows when launched directly with files and no session).
@@ -1053,6 +1083,16 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         for url in urls {
             activeController?.openFile(atPath: url.path)
         }
+        // The file tabs were added to the launch window; make sure that window
+        // is frontmost so the opened document is what the user sees.
+        activeController?.view.window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Replays files that arrived before `applicationDidFinishLaunching`.
+    private func drainPendingExternalURLs() {
+        let urls = pendingExternalURLs
+        pendingExternalURLs.removeAll()
+        openExternalFiles(urls)
     }
 
     // MARK: - Services (Finder → Services → Open in Hexpad)

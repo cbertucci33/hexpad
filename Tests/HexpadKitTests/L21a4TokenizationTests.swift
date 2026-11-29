@@ -1,7 +1,7 @@
 import XCTest
 @testable import HexpadKit
 
-/// Tokenization coverage for the L21a-4 batch: Batch, CMake, Makefile,
+/// Tokenization coverage for Batch, CMake, Makefile,
 /// PowerShell, and LaTeX.
 ///
 /// Each fixture follows `AdditionalLanguageTests`: it goes through the
@@ -9,7 +9,7 @@ import XCTest
 /// must cover the whole document without dropping text. LaTeX is the one
 /// exception to the four-core-kinds rule because it has no string construct
 /// worth a rule; the test says so explicitly instead of inventing one.
-final class L21a4TokenizationTests: XCTestCase {
+final class AdditionalLanguageBatch4Tests: XCTestCase {
 
     private func assertTokenizes(_ source: String,
                                  language: Language,

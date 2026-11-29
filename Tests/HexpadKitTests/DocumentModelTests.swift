@@ -45,7 +45,7 @@ final class DocumentModelTests: XCTestCase {
         XCTAssertFalse(doc.unsavedChanges)
     }
 
-    // MARK: - Card 79e2f323: quit loses untitled edits / tab switch clears undo
+    // MARK: - Quit loses untitled edits / tab switch clears undo
 
     func testEditedFromEmptyUntitledReportsUnsaved() {
         let doc = DocumentModel()               // untitled, empty

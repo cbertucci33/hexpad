@@ -678,7 +678,7 @@ final class SessionRestoreTests: XCTestCase {
     }
 
     /// BUG 2: dropping a missing clean tab before the saved selection must not
-    /// shift the selection to a different document. Pilot shape:
+    /// shift the selection to a different document. Review shape:
     /// [missing, A, B] with index 1 restores [A, B] and must still select A.
     func testRestoreFollowsSavedSelectionWhenAnEarlierTabIsDropped() throws {
         let missingURL = testDir.appendingPathComponent("missing-\(UUID().uuidString).txt")
@@ -707,7 +707,7 @@ final class SessionRestoreTests: XCTestCase {
     }
 }
 
-// MARK: - Welcome splash (card d846032d)
+// MARK: - Welcome splash
 
 /// First-launch welcome splash: the defaults rule, presentation seam, and the
 /// Start Editing / show-again interactions. The window controller is driven

@@ -117,7 +117,7 @@ final class SummaryDialogGapTests: XCTestCase {
 
         XCTAssertEqual(doc.text, "original", "revert restores the exact snapshot")
         XCTAssertTrue(doc.unsavedChanges,
-                      "revert restores an OLDER snapshot without writing to disk, so the doc must stay dirty (BUG1 fix contract change 2026-11-20)")
+                      "revert restores an OLDER snapshot without writing to disk, so the doc must stay dirty")
     }
 
     func testRevertDisabledForReadOnlyDocs() {

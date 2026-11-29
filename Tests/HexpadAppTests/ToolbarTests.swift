@@ -147,7 +147,7 @@ final class ToolbarTests: XCTestCase {
         }
     }
     
-    /// CB requirement: zero visible lines around toolbar icons. On macOS 26 every
+    /// Keep zero visible lines around toolbar icons. On macOS 26 every
     /// spacing representation draws chrome: custom-view items get glass
     /// capsules, and even AppKit's native `.space` renders a circular glass
     /// knob in unified compact toolbars. The groups therefore flow with
@@ -195,7 +195,7 @@ final class ToolbarTests: XCTestCase {
     
     // MARK: - Find vs Replace
 
-    /// CB bug: both search icons toggled the same bar in the same mode. Find
+    /// Find and Replace must open distinct bars. Previously both search icons
     /// must open query-only; Replace must open with the replacement field.
     func testFindAndReplaceOpenDistinctFindBarModes() throws {
         let controller = MainWindowController(window: window)

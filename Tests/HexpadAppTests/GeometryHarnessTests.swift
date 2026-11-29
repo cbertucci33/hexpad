@@ -3,7 +3,7 @@ import AppKit
 import HexpadKit
 @testable import Hexpad
 
-/// U1 slice 1 (workboard card bdca238f): headless geometry invariants for the
+/// Headless geometry invariants for the
 /// status bar strip and the tab strip. Same fixture shape as `TabTooltipTests`:
 /// a real `TabStore`, a framed `TabBarView`, then `reloadTabs()`. Frames are
 /// asserted directly, no window or hosting required.
@@ -76,5 +76,61 @@ final class GeometryHarnessTests: XCTestCase {
 
         XCTAssertEqual(store.count, 3)
         XCTAssertEqual(tabButtons(in: bar).count, 3, "the bar must render one button per stored document after reloadTabs()")
+    }
+
+    // MARK: - FindBar
+
+    func testFindBarSubviewsStayInsideBarFindModeNarrow() {
+        let bar = FindBar(frame: NSRect(x: 0, y: 0, width: 800, height: 0))
+        bar.showFind()
+        bar.frame.size.height = bar.preferredHeight(for: 800)
+        bar.layoutSubtreeIfNeeded()
+
+        for subview in bar.subviews {
+            XCTAssertTrue(subview.frame.minX >= 0,
+                          "find-bar subview \(subview) has minX \(subview.frame.minX) < 0")
+            XCTAssertTrue(subview.frame.minY >= 0,
+                          "find-bar subview \(subview) has minY \(subview.frame.minY) < 0")
+            XCTAssertTrue(subview.frame.maxX <= bar.bounds.width,
+                          "find-bar subview \(subview) has maxX \(subview.frame.maxX) > width \(bar.bounds.width)")
+            XCTAssertTrue(subview.frame.maxY <= bar.bounds.height,
+                          "find-bar subview \(subview) has maxY \(subview.frame.maxY) > height \(bar.bounds.height)")
+        }
+        XCTAssertTrue(bar.searchField.frame.maxY <= bar.bounds.height,
+                      "query field clipped: maxY \(bar.searchField.frame.maxY) > height \(bar.bounds.height)")
+    }
+
+    func testFindBarSubviewsStayInsideBarReplaceModeNarrow() {
+        let bar = FindBar(frame: NSRect(x: 0, y: 0, width: 800, height: 0))
+        bar.showReplace()
+        bar.frame.size.height = bar.preferredHeight(for: 800)
+        bar.layoutSubtreeIfNeeded()
+
+        for subview in bar.subviews {
+            XCTAssertTrue(subview.frame.minX >= 0,
+                          "replace-bar subview \(subview) has minX \(subview.frame.minX) < 0")
+            XCTAssertTrue(subview.frame.minY >= 0,
+                          "replace-bar subview \(subview) has minY \(subview.frame.minY) < 0")
+            XCTAssertTrue(subview.frame.maxX <= bar.bounds.width,
+                          "replace-bar subview \(subview) has maxX \(subview.frame.maxX) > width \(bar.bounds.width)")
+            XCTAssertTrue(subview.frame.maxY <= bar.bounds.height,
+                          "replace-bar subview \(subview) has maxY \(subview.frame.maxY) > height \(bar.bounds.height)")
+        }
+        XCTAssertTrue(bar.replaceField.frame.maxY <= bar.bounds.height,
+                      "replacement field clipped: maxY \(bar.replaceField.frame.maxY) > height \(bar.bounds.height)")
+    }
+
+    func testFindBarWideReplaceModeFieldsShareRow() {
+        let bar = FindBar(frame: NSRect(x: 0, y: 0, width: 1400, height: 0))
+        bar.frame.size.height = bar.preferredHeight(for: 1400)
+        bar.showReplace()
+        bar.layoutSubtreeIfNeeded()
+
+        XCTAssertTrue(bar.searchField.frame.maxY <= bar.bounds.height,
+                      "query field clipped at wide width: maxY \(bar.searchField.frame.maxY) > height \(bar.bounds.height)")
+        XCTAssertTrue(bar.replaceField.frame.maxY <= bar.bounds.height,
+                      "replacement field clipped at wide width: maxY \(bar.replaceField.frame.maxY) > height \(bar.bounds.height)")
+        XCTAssertEqual(bar.searchField.frame.minY, bar.replaceField.frame.minY,
+                       "wide layout must put both query fields on one row")
     }
 }

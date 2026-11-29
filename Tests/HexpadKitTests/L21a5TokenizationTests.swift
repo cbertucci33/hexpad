@@ -1,15 +1,15 @@
 import XCTest
 @testable import HexpadKit
 
-/// Tokenization coverage for the L21a-5 batch: Objective-C, Pascal, Ada, Diff,
+/// Tokenization coverage for Objective-C, Pascal, Ada, Diff,
 /// and Properties.
 ///
-/// Each fixture follows `L21a4TokenizationTests`: it goes through the
+/// Each fixture follows `AdditionalLanguageBatch4Tests`: it goes through the
 /// production tokenizer, must declare every pattern the loader compiles, and
 /// must cover the whole document without dropping text. Diff and Properties
 /// deliberately have smaller rule sets than the language batches before them,
 /// so their tests pin exactly which token types they do and do not produce.
-final class L21a5TokenizationTests: XCTestCase {
+final class AdditionalLanguageBatch5Tests: XCTestCase {
 
     /// The loader drops uncompilable patterns silently, so pin the compiled
     /// count against the declared count for every new grammar.

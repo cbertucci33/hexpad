@@ -13,7 +13,7 @@ class MainWindow: NSWindow {
         // macOS's own window state restoration must stay OFF: with it on,
         // Saved Application State resurrects stale NATIVE window-tab groups
         // from older builds (ghost capsule tiles in the titlebar ahead of the
-        // title). CB-reported header spacer bug, 2026-11-23.
+        // title). See the header spacer regression test.
         isRestorable = false
         minSize = NSSize(width: 800, height: 500)
         // Hexpad tabs documents in its own TabBarView. Native window tabs would
@@ -28,7 +28,7 @@ class MainWindow: NSWindow {
         // small-toolbar metric and measures well under 52pt.
         toolbarStyle = .unifiedCompact
         self.toolbar = toolbar
-        // CB: ZERO lines around the toolbar icons. macOS 26 still paints the
+        // Keep zero lines around toolbar icons. macOS 26 still paints the
         // 1pt titlebar separator even when titlebarSeparatorStyle is .none
         // (verified on 26.7.1; NSToolbar.showsBaselineSeparator is a deprecated
         // no-op). A transparent titlebar is the only switch that actually
@@ -245,7 +245,7 @@ extension MainWindow: NSToolbarDelegate {
         // their menu-section counterparts do. First-responder actions keep a
         // nil target and travel the same responder chain as the menu items.
         item.target = spec.targetsDelegate ? (NSApp.delegate as? HexpadAppDelegate) : nil
-        // CB: ZERO lines around icons — transparent spacing only, no button
+        // Use transparent spacing around icons, with no button
         // border/box in light or dark appearance.
         item.isBordered = false
         return item

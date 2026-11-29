@@ -350,10 +350,9 @@ extension HexpadAppDelegate {
         viewMenu.addItem(viewCurrentFileInItem)
         viewMenu.addItem(.separator())
         viewMenu.addItem(appearanceItem)
-        // V19h document stats live in Tools > Document Summary… only. The
-        // duplicate View > Summary… item was removed: two homes for one
-        // dialog with different titles left the menu shape ambiguous (Pilot
-        // P-08). Tools is where N++ users look for document utilities.
+        // Document statistics live in Tools > Document Summary… only.
+        // One home for the dialog keeps the menu unambiguous. Tools is
+        // where N++ users look for document utilities.
         return viewMenu
     }
 
