@@ -6,6 +6,18 @@
     <description>Most recent changes with links to updates.</description>
     <language>en</language>
     <item>
+      <title>Version 1.0.2</title>
+      <sparkle:releaseNotesLink>https://github.com/cbertucci33/hexpad/releases/tag/1.0.2</sparkle:releaseNotesLink>
+      <pubDate>Sat, 28 Nov 2026 21:10:00 GMT</pubDate>
+      <sparkle:version>1.0.2</sparkle:version>
+      <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/cbertucci33/hexpad/releases/download/1.0.2/Hexpad-1.0.2.dmg"
+                 sparkle:edSignature="P10K9BrOHStZjvMgEC6g+M0KTj/Nt+hj9a2vHB4vPRe/6gYRJCR3XenY/qnnTMbhywzSKfWIFoOIDHJVSmSpBg=="
+                 length="4224397"
+                 type="application/x-apple-diskimage" />
+    </item>
+    <item>
       <title>Version 1.0.1</title>
       <sparkle:releaseNotesLink>https://github.com/cbertucci33/hexpad/releases/tag/1.0.1</sparkle:releaseNotesLink>
       <pubDate>Sat, 28 Nov 2026 16:39:00 GMT</pubDate>
