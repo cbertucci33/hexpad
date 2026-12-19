@@ -14,17 +14,17 @@ public enum SmartHighlight {
     ///   - caret: UTF-16 caret offset.
     /// - Returns: The word range in UTF-16 units, or `nil`.
     public static func wordRange(in text: String, caret: Int) -> NSRange? {
-        let ns = text as NSString
-        let length = ns.length
+        let sourceText = text as NSString
+        let length = sourceText.length
         guard caret >= 0, caret <= length else { return nil }
 
         // Prefer the character immediately before the caret, then the one at
         // the caret (caret between word chars counts as "in/adjacent").
-        if caret > 0, isWordUnit(ns.character(at: caret - 1)) {
-            return wordRange(aroundUTF16Offset: caret - 1, in: ns)
+        if caret > 0, isWordUnit(sourceText.character(at: caret - 1)) {
+            return wordRange(aroundUTF16Offset: caret - 1, in: sourceText)
         }
-        if caret < length, isWordUnit(ns.character(at: caret)) {
-            return wordRange(aroundUTF16Offset: caret, in: ns)
+        if caret < length, isWordUnit(sourceText.character(at: caret)) {
+            return wordRange(aroundUTF16Offset: caret, in: sourceText)
         }
         return nil
     }
@@ -76,27 +76,27 @@ public enum SmartHighlight {
 
     // MARK: - Private
 
-    private static func wordRange(aroundUTF16Offset offset: Int, in ns: NSString) -> NSRange {
-        let length = ns.length
+    private static func wordRange(aroundUTF16Offset offset: Int, in sourceText: NSString) -> NSRange {
+        let length = sourceText.length
         var start = offset
-        while start > 0, isWordUnit(ns.character(at: start - 1)) {
+        while start > 0, isWordUnit(sourceText.character(at: start - 1)) {
             start -= 1
         }
         var end = offset + 1
-        while end < length, isWordUnit(ns.character(at: end)) {
+        while end < length, isWordUnit(sourceText.character(at: end)) {
             end += 1
         }
         return NSRange(location: start, length: end - start)
     }
 
-    private static func isWholeWord(_ range: NSRange, in ns: NSString) -> Bool {
+    private static func isWholeWord(_ range: NSRange, in sourceText: NSString) -> Bool {
         if range.location > 0 {
-            let before = ns.character(at: range.location - 1)
+            let before = sourceText.character(at: range.location - 1)
             if isWordUnit(before) { return false }
         }
         let end = range.location + range.length
-        if end < ns.length {
-            let after = ns.character(at: end)
+        if end < sourceText.length {
+            let after = sourceText.character(at: end)
             if isWordUnit(after) { return false }
         }
         return true
@@ -134,14 +134,11 @@ public enum TagMatcher {
     /// Uses a simple stack scan of `<...>` tokens and ignores tags inside
     /// `<!-- -->` comments. Returns `nil` when no pair is found.
     public static func matchingTagRanges(in text: String, caret: Int) -> [NSRange]? {
-        let ns = text as NSString
-        let length = ns.length
+        let sourceText = text as NSString
+        let length = sourceText.length
         guard caret >= 0, caret <= length, length > 0 else { return nil }
 
-        let tokens = scanTokens(in: ns)
-        guard !tokens.isEmpty else { return nil }
-
-        // Find the tag token the caret is inside or adjacent to.
+        let tokens = scanTokens(in: sourceText)
         guard let anchorIndex = tokens.firstIndex(where: { tokenTouchesCaret($0, caret: caret) }) else {
             return nil
         }
@@ -149,101 +146,106 @@ public enum TagMatcher {
         guard !anchor.isSelfClosing else { return nil }
 
         if anchor.isClosing {
-            // Scan backward for the matching opener.
-            var depth = 0
-            var i = anchorIndex
-            while i >= 0 {
-                let token = tokens[i]
-                if token.isSelfClosing || !namesEqual(token.name, anchor.name) {
-                    i -= 1
-                    continue
-                }
-                if token.isClosing {
-                    depth += 1
-                } else {
-                    depth -= 1
-                    if depth == 0 {
-                        return [token.nameRange, anchor.nameRange]
-                    }
-                }
-                i -= 1
-            }
-        } else {
-            // Scan forward for the matching closer.
-            var depth = 0
-            var i = anchorIndex
-            while i < tokens.count {
-                let token = tokens[i]
-                if token.isSelfClosing || !namesEqual(token.name, anchor.name) {
-                    i += 1
-                    continue
-                }
-                if !token.isClosing {
-                    depth += 1
-                } else {
-                    depth -= 1
-                    if depth == 0 {
-                        return [anchor.nameRange, token.nameRange]
-                    }
-                }
-                i += 1
-            }
+            return backwardMatchingTagName(anchor: anchor, anchorIndex: anchorIndex, tokens: tokens)
         }
+        return forwardMatchingTagName(anchor: anchor, anchorIndex: anchorIndex, tokens: tokens)
+    }
 
+    private static func backwardMatchingTagName(
+        anchor: TagToken,
+        anchorIndex: Int,
+        tokens: [TagToken]
+    ) -> [NSRange]? {
+        var depth = 0
+        var index = anchorIndex
+        while index >= 0 {
+            let token = tokens[index]
+            if isRelevant(token: token, for: anchor) {
+                depth += token.isClosing ? 1 : -1
+                if !token.isClosing && depth == 0 {
+                    return [token.nameRange, anchor.nameRange]
+                }
+            }
+            index -= 1
+        }
         return nil
+    }
+
+    private static func forwardMatchingTagName(
+        anchor: TagToken,
+        anchorIndex: Int,
+        tokens: [TagToken]
+    ) -> [NSRange]? {
+        var depth = 0
+        var index = anchorIndex
+        while index < tokens.count {
+            let token = tokens[index]
+            if isRelevant(token: token, for: anchor) {
+                depth += token.isClosing ? -1 : 1
+                if token.isClosing && depth == 0 {
+                    return [anchor.nameRange, token.nameRange]
+                }
+            }
+            index += 1
+        }
+        return nil
+    }
+
+    private static func isRelevant(token: TagToken, for anchor: TagToken) -> Bool {
+        !token.isSelfClosing && namesEqual(token.name, anchor.name)
     }
 
     // MARK: - Scanning
 
-    private static func scanTokens(in ns: NSString) -> [TagToken] {
-        let length = ns.length
+    private static func scanTokens(in sourceText: NSString) -> [TagToken] {
+        let length = sourceText.length
         var tokens: [TagToken] = []
-        var i = 0
+        var index = 0
 
-        while i < length {
-            let ch = ns.character(at: i)
+        while index < length {
+            let character = sourceText.character(at: index)
 
             // Skip HTML/XML comments <!-- ... -->
-            if ch == 60 /* < */, startsComment(ns, at: i) {
-                if let end = findCommentEnd(ns, from: i + 4) {
-                    i = end
+            if character == 60 /* < */, startsComment(sourceText, at: index) {
+                if let end = findCommentEnd(sourceText, from: index + 4) {
+                    index = end
                     continue
                 } else {
                     break
                 }
             }
 
-            guard ch == 60 /* < */ else {
-                i += 1
+            guard character == 60 /* < */ else {
+                index += 1
                 continue
             }
 
             // Parse a tag token.
-            if let token = parseTag(in: ns, at: i) {
+            if let token = parseTag(in: sourceText, at: index) {
                 // Skip declarations / processing instructions / bogus names.
                 if !token.name.isEmpty {
                     tokens.append(token)
                 }
-                i = max(i + 1, token.tokenRange.location + token.tokenRange.length)
+                index = max(index + 1, token.tokenRange.location + token.tokenRange.length)
             } else {
-                i += 1
+                index += 1
             }
         }
 
         return tokens
     }
 
-    private static func parseTag(in ns: NSString, at start: Int) -> TagToken? {
-        let length = ns.length
-        guard start < length, ns.character(at: start) == 60 else { return nil }
-        var i = start + 1
-        guard i < length else { return nil }
+    private static func parseTag(in sourceText: NSString, at start: Int) -> TagToken? {
+        let length = sourceText.length
+        guard start < length, sourceText.character(at: start) == 60 else { return nil }
+        var index = start + 1
+        guard index < length else { return nil }
 
         // Skip processing instructions / declarations like <!DOCTYPE or <?
-        let first = ns.character(at: i)
+        let first = sourceText.character(at: index)
         if first == 63 /* ? */ || first == 33 /* ! */ {
             // Find the closing '>' (naive; comments handled earlier).
-            if let end = findTagEnd(in: ns, from: i + 1) {
+            if let end = findTagEnd(in: sourceText, from: index + 1) {
                 return TagToken(name: "", nameRange: NSRange(location: NSNotFound, length: 0),
                                 tokenRange: NSRange(location: start, length: end - start),
                                 isClosing: false, isSelfClosing: true)
@@ -254,24 +256,24 @@ public enum TagMatcher {
         var isClosing = false
         if first == 47 /* / */ {
             isClosing = true
-            i += 1
+            index += 1
         }
 
-        guard i < length, isNameStart(ns.character(at: i)) else {
+        guard index < length, isNameStart(sourceText.character(at: index)) else {
             // Not a tag we recognize (e.g. "< 1").
             return nil
         }
 
-        let nameStart = i
-        i += 1
-        while i < length, isNameChar(ns.character(at: i)) {
-            i += 1
+        let nameStart = index
+        index += 1
+        while index < length, isNameChar(sourceText.character(at: index)) {
+            index += 1
         }
-        let nameLength = i - nameStart
-        let name = ns.substring(with: NSRange(location: nameStart, length: nameLength))
+        let nameLength = index - nameStart
+        let name = sourceText.substring(with: NSRange(location: nameStart, length: nameLength))
 
         // Scan to end of tag, tracking quotes so '>' inside quotes doesn't end it.
-        guard let end = findTagEnd(in: ns, from: i) else {
+        guard let end = findTagEnd(in: sourceText, from: index) else {
             // Unterminated tag; treat as a token to the end.
             let tokenRange = NSRange(location: start, length: length - start)
             let nameRange = NSRange(location: nameStart, length: nameLength)
@@ -283,67 +285,70 @@ public enum TagMatcher {
         let nameRange = NSRange(location: nameStart, length: nameLength)
 
         // Self-closing if '/>' appears (ignoring trailing space).
-        let isSelfClosing = !isClosing && isSelfClosingToken(in: ns, range: tokenRange)
+        let isSelfClosing = !isClosing && isSelfClosingToken(in: sourceText, range: tokenRange)
         return TagToken(name: name, nameRange: nameRange, tokenRange: tokenRange,
                         isClosing: isClosing, isSelfClosing: isSelfClosing)
     }
 
-    private static func findTagEnd(in ns: NSString, from index: Int) -> Int? {
-        let length = ns.length
-        var i = index
-        var quote: unichar?
-        while i < length {
-            let ch = ns.character(at: i)
-            if let q = quote {
-                if ch == q { quote = nil }
-                i += 1
+    private static func findTagEnd(in sourceText: NSString, from index: Int) -> Int? {
+        let length = sourceText.length
+        var scanIndex = index
+        var activeQuote: unichar?
+        while scanIndex < length {
+            let character = sourceText.character(at: scanIndex)
+            if let currentQuote = activeQuote {
+                if character == currentQuote { activeQuote = nil }
+                scanIndex += 1
                 continue
             }
-            if ch == 34 /* " */ || ch == 39 /* ' */ {
-                quote = ch
-                i += 1
+            if character == 34 /* " */ || character == 39 /* ' */ {
+                activeQuote = character
+                scanIndex += 1
                 continue
             }
-            if ch == 62 /* > */ {
-                return i + 1
+            if character == 62 /* > */ {
+                return scanIndex + 1
             }
-            i += 1
+            scanIndex += 1
         }
         return nil
     }
 
-    private static func isSelfClosingToken(in ns: NSString, range: NSRange) -> Bool {
+    private static func isSelfClosingToken(in sourceText: NSString, range: NSRange) -> Bool {
         // Look for '/' before the final '>' , skipping whitespace.
-        var i = range.location + range.length - 2 // index of char before '>'
+        var index = range.location + range.length - 2 // index of char before '>'
         let minIndex = range.location
-        while i > minIndex {
-            let ch = ns.character(at: i)
-            if ch == 32 || ch == 9 || ch == 10 || ch == 13 {
-                i -= 1
+        while index > minIndex {
+            let character = sourceText.character(at: index)
+            if character == 32 || character == 9 || character == 10 || character == 13 {
+                index -= 1
                 continue
             }
-            return ch == 47 /* / */
+            return character == 47 /* / */
         }
         return false
     }
 
-    private static func startsComment(_ ns: NSString, at index: Int) -> Bool {
-        let length = ns.length
+    private static func startsComment(_ sourceText: NSString, at index: Int) -> Bool {
+        let length = sourceText.length
         guard index + 4 <= length else { return false }
-        return ns.character(at: index) == 60     // <
-            && ns.character(at: index + 1) == 33  // !
-            && ns.character(at: index + 2) == 45  // -
-            && ns.character(at: index + 3) == 45  // -
+        return sourceText.character(at: index) == 60     // <
+            && sourceText.character(at: index + 1) == 33  // !
+            && sourceText.character(at: index + 2) == 45  // -
+            && sourceText.character(at: index + 3) == 45  // -
     }
 
-    private static func findCommentEnd(_ ns: NSString, from index: Int) -> Int? {
-        let length = ns.length
-        var i = index
-        while i + 3 <= length {
-            if ns.character(at: i) == 45 && ns.character(at: i + 1) == 45 && ns.character(at: i + 2) == 62 {
-                return i + 3
+    private static func findCommentEnd(_ sourceText: NSString, from index: Int) -> Int? {
+        let length = sourceText.length
+        var scanIndex = index
+        while scanIndex + 3 <= length {
+            let isDashDash = sourceText.character(at: scanIndex) == 45
+                && sourceText.character(at: scanIndex + 1) == 45
+            let isClose = sourceText.character(at: scanIndex + 2) == 62
+            if isDashDash && isClose {
+                return scanIndex + 3
             }
-            i += 1
+            scanIndex += 1
         }
         return nil
     }
@@ -355,12 +360,12 @@ public enum TagMatcher {
         return caret >= start && caret <= end
     }
 
-    private static func namesEqual(_ a: String, _ b: String) -> Bool {
-        a.caseInsensitiveCompare(b) == .orderedSame
+    private static func namesEqual(_ leftName: String, _ rightName: String) -> Bool {
+        leftName.caseInsensitiveCompare(rightName) == .orderedSame
     }
 
-    private static func isNameStart(_ ch: unichar) -> Bool {
-        switch ch {
+    private static func isNameStart(_ character: unichar) -> Bool {
+        switch character {
         case 65...90, 97...122: // A-Z a-z
             return true
         default:
@@ -368,8 +373,8 @@ public enum TagMatcher {
         }
     }
 
-    private static func isNameChar(_ ch: unichar) -> Bool {
-        switch ch {
+    private static func isNameChar(_ character: unichar) -> Bool {
+        switch character {
         case 65...90, 97...122, 48...57, 58, 46, 95, 45: // A-Z a-z 0-9 : . _ -
             return true
         default:

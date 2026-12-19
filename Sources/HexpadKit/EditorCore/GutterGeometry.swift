@@ -41,6 +41,7 @@ public enum GutterGeometry {
         logicalLine(of: text.utf16.count, in: text)
     }
 
+    // swiftlint:disable function_parameter_count
     /// Converts a line's top Y in the (possibly flipped) text view into the
     /// gutter view's coordinate space. The gutter is a sibling of the scroll
     /// view whose height equals the clip view's height, so a document-space
@@ -58,6 +59,7 @@ public enum GutterGeometry {
     public static func rowOriginY(textViewHeight: CGFloat, lineHeight: CGFloat, rowHeight: CGFloat,
                                   viewHeight: CGFloat, flipped: Bool, topY: CGFloat,
                                   scrollOffsetY: CGFloat = 0) -> CGFloat {
+    // swiftlint:enable function_parameter_count
         if flipped {
             // Text view: y=0 is the first line's top. Our non-flipped view:
             // y=viewHeight is the top. Once scrolled the visible top of the

@@ -116,7 +116,8 @@ public struct FunctionListDefinitions: Equatable {
 
         // Accept <NotepadPlus><functionList>...</functionList></NotepadPlus>
         // and also a root-level <functionList>.
-        let functionList = firstElement(named: "functionList", in: root) ?? (root.name == "functionList" ? root : nil)
+        let functionList = firstElement(named: "functionList", in: root)
+            ?? (root.name == "functionList" ? root : nil)
         guard let functionList else { return FunctionListDefinitions() }
 
         var associations: [String: String] = [:]
@@ -164,11 +165,13 @@ public struct FunctionListDefinitions: Equatable {
                 guard let ruleElement = ruleNode as? XMLElement,
                       ruleElement.name == "function" else { continue }
                 guard let kindRaw = attribute("kind", in: ruleElement),
-                      let kind = SymbolKind(rawValue: kindRaw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()),
-                      let pattern = attribute("regex", in: ruleElement) ?? attribute("pattern", in: ruleElement),
+                      let pattern = attribute("regex", in: ruleElement)
+                        ?? attribute("pattern", in: ruleElement),
                       !pattern.isEmpty else {
                     continue
                 }
+                let kindName = kindRaw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                guard let kind = SymbolKind(rawValue: kindName) else { continue }
                 rules.append(FunctionListRule(kind: kind, pattern: pattern))
             }
             parsers[id] = FunctionListParserDefinition(id: id,
