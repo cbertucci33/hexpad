@@ -94,6 +94,10 @@ struct Preferences: Codable, Equatable {
     /// Notepad++'s opt-in Document Map. Global: every pane and every document
     /// follows this one value.
     var minimapVisible: Bool
+    /// Highlights every other occurrence of the identifier at the caret.
+    var smartHighlightEnabled: Bool
+    /// Highlights the matching opening/closing tag name in HTML/XML.
+    var matchTagHighlightEnabled: Bool
     var tabSize: Int
     var useTabs: Bool
     /// A ``ThemePreference`` raw value ("System", "Light", "Dark", "Classic",
@@ -167,6 +171,8 @@ struct Preferences: Codable, Equatable {
          showEOL: Bool = false,
          showIndentGuide: Bool = false,
          minimapVisible: Bool = false,
+         smartHighlightEnabled: Bool = false,
+         matchTagHighlightEnabled: Bool = false,
          tabSize: Int = 4,
          useTabs: Bool = false,
          theme: String = ThemePreference.system.rawValue,
@@ -200,6 +206,8 @@ struct Preferences: Codable, Equatable {
         self.showEOL = showEOL
         self.showIndentGuide = showIndentGuide
         self.minimapVisible = minimapVisible
+        self.smartHighlightEnabled = smartHighlightEnabled
+        self.matchTagHighlightEnabled = matchTagHighlightEnabled
         self.tabSize = tabSize
         self.useTabs = useTabs
         self.theme = theme
@@ -305,6 +313,7 @@ struct Preferences: Codable, Equatable {
         case autoCloseTags, customAutoClosePair1, customAutoClosePair2, customAutoClosePair3
         case showWhitespace, showEOL, showIndentGuide
         case minimapVisible
+        case smartHighlightEnabled, matchTagHighlightEnabled
         case tabSize, useTabs, theme, version
         case showTabBar, lockTabBar, doubleClickTabCloses, maxTabLabelLength
         case closeButtonVisibility
@@ -341,6 +350,10 @@ struct Preferences: Codable, Equatable {
             ?? fallback.showIndentGuide
         minimapVisible = (try? container.decode(Bool.self, forKey: .minimapVisible))
             ?? fallback.minimapVisible
+        smartHighlightEnabled = (try? container.decode(Bool.self, forKey: .smartHighlightEnabled))
+            ?? fallback.smartHighlightEnabled
+        matchTagHighlightEnabled = (try? container.decode(Bool.self, forKey: .matchTagHighlightEnabled))
+            ?? fallback.matchTagHighlightEnabled
         tabSize = (try? container.decode(Int.self, forKey: .tabSize)) ?? fallback.tabSize
         useTabs = (try? container.decode(Bool.self, forKey: .useTabs)) ?? fallback.useTabs
 
@@ -660,6 +673,10 @@ final class PreferencesWindowController: NSWindowController {
                                                target: nil, action: nil)
     private let minimapCheckbox = NSButton(checkboxWithTitle: "Show document map",
                                            target: nil, action: nil)
+    private let smartHighlightCheckbox = NSButton(checkboxWithTitle: "Smart highlighting",
+                                                  target: nil, action: nil)
+    private let matchTagCheckbox = NSButton(checkboxWithTitle: "Highlight matching tags",
+                                            target: nil, action: nil)
     private let wordCompletionCheckbox = NSButton(checkboxWithTitle: "Word completion",
                                                   target: nil, action: nil)
     private let wordCompletionMinLengthField = NSTextField()
@@ -847,7 +864,8 @@ final class PreferencesWindowController: NSWindowController {
 
         for checkbox in [wordWrapCheckbox, autoIndentCheckbox, autoCloseCheckbox,
                          whitespaceCheckbox, eolCheckbox, indentGuideCheckbox,
-                         minimapCheckbox, wordCompletionCheckbox] {
+                         minimapCheckbox, smartHighlightCheckbox, matchTagCheckbox,
+                         wordCompletionCheckbox] {
             checkbox.target = self
             checkbox.action = #selector(editorCheckboxChanged)
             pane.addArrangedSubview(checkbox)
@@ -1115,6 +1133,8 @@ final class PreferencesWindowController: NSWindowController {
         eolCheckbox.state = preferences.showEOL ? .on : .off
         indentGuideCheckbox.state = preferences.showIndentGuide ? .on : .off
         minimapCheckbox.state = preferences.minimapVisible ? .on : .off
+        smartHighlightCheckbox.state = preferences.smartHighlightEnabled ? .on : .off
+        matchTagCheckbox.state = preferences.matchTagHighlightEnabled ? .on : .off
         wordCompletionCheckbox.state = preferences.wordCompletionEnabled ? .on : .off
         wordCompletionMinLengthField.integerValue = preferences.wordCompletionMinLength
         wordCompletionMinLengthStepper.integerValue = preferences.wordCompletionMinLength
@@ -1188,6 +1208,8 @@ final class PreferencesWindowController: NSWindowController {
             $0.showEOL = eolCheckbox.state == .on
             $0.showIndentGuide = indentGuideCheckbox.state == .on
             $0.minimapVisible = minimapCheckbox.state == .on
+            $0.smartHighlightEnabled = smartHighlightCheckbox.state == .on
+            $0.matchTagHighlightEnabled = matchTagCheckbox.state == .on
             $0.wordCompletionEnabled = wordCompletionCheckbox.state == .on
         }
     }

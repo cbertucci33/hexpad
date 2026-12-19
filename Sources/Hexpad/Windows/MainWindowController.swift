@@ -560,6 +560,12 @@ class MainWindowController: NSViewController {
                                            showIndentGuide: preferences.showIndentGuide,
                                            tabSize: preferences.tabSize)
             }
+
+            if previous.smartHighlightEnabled != preferences.smartHighlightEnabled
+                || previous.matchTagHighlightEnabled != preferences.matchTagHighlightEnabled {
+                pane.editor.smartHighlightEnabled = preferences.smartHighlightEnabled
+                pane.editor.matchTagHighlightEnabled = preferences.matchTagHighlightEnabled
+            }
         }
 
         if previous.theme != preferences.theme {
@@ -2929,6 +2935,8 @@ class MainWindowController: NSViewController {
                               showEOL: preferences.showEOL,
                               showIndentGuide: preferences.showIndentGuide,
                               tabSize: preferences.tabSize)
+        editor.smartHighlightEnabled = preferences.smartHighlightEnabled
+        editor.matchTagHighlightEnabled = preferences.matchTagHighlightEnabled
     }
 
     /// Re-applies persisted preferences to the editors. The app delegate calls

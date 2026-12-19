@@ -11,6 +11,19 @@ class EditorContainer: NSView {
     /// temporary-attribute marks and draws the boxes above the glyphs.
     let braceHighlight: BraceHighlight
 
+    /// Translucent word/tag occurrence overlay for the caret's current symbol.
+    let smartHighlightOverlay: SmartHighlightOverlay
+
+    /// Enables smart word-occurrence highlighting for the focused editor.
+    var smartHighlightEnabled = false {
+        didSet { if oldValue != smartHighlightEnabled { updateSmartHighlight() } }
+    }
+
+    /// Enables matching-tag highlighting for HTML/XML documents.
+    var matchTagHighlightEnabled = false {
+        didSet { if oldValue != matchTagHighlightEnabled { updateSmartHighlight() } }
+    }
+
     /// Fixed-width document overview on the trailing edge. It observes the
     /// shared storage and scroll view itself; the container only binds it,
     /// themes it, and makes room for it in the layout.
@@ -402,6 +415,7 @@ class EditorContainer: NSView {
         let view = MultiCaretTextView()
         textView = view
         braceHighlight = BraceHighlight(textView: view)
+        smartHighlightOverlay = SmartHighlightOverlay(textView: view)
         ruler = LineNumberGutter(textView: view)
         minimap = MinimapView(textView: view, scrollView: scrollView)
         
@@ -828,6 +842,7 @@ class EditorContainer: NSView {
                                width: minimapWidth,
                                height: height)
         braceHighlight.syncFrameToTextView()
+        smartHighlightOverlay.syncFrameToTextView()
     }
 
     override func layout() {
@@ -1293,6 +1308,7 @@ class EditorContainer: NSView {
     /// is O(number of declared pairs) and runs before `matchDetail`, so the
     /// common case — a caret nowhere near a bracket — never scans the document.
     private func updateBraceHighlight() {
+        updateSmartHighlight()
         guard let brackets = activeBracketPairs else {
             braceHighlight.clear()
             return
@@ -1345,6 +1361,77 @@ class EditorContainer: NSView {
             braceHighlight.show(BraceHighlight.Highlight(ranges: [adjacent],
                                                          style: .unmatched))
         }
+    }
+
+    /// Recomputes the smart word/tag highlight for the current caret.
+    ///
+    /// Runs only for a collapsed selection in a non-plain document while the
+    /// text view has focus. Tag matching is considered only for HTML/XML when
+    /// enabled; otherwise (or when no tag pair is found) word-occurrence
+    /// highlighting is used when enabled.
+    private func updateSmartHighlight() {
+        guard smartHighlightEnabled || matchTagHighlightEnabled else {
+            smartHighlightOverlay.clear()
+            return
+        }
+
+        let selection = textView.selectedRange
+        guard selection.length == 0 else {
+            smartHighlightOverlay.clear()
+            return
+        }
+
+        guard let languageName = boundDocument?.language,
+              languageName != Language.plain.rawValue else {
+            smartHighlightOverlay.clear()
+            return
+        }
+
+        // Focus: the text view (or its field editor) must be the window's
+        // first responder.
+        guard let window = textView.window else {
+            smartHighlightOverlay.clear()
+            return
+        }
+        let firstResponder = window.firstResponder
+        let hasFocus = (firstResponder === textView)
+            || ((firstResponder as? NSTextView) === textView)
+        guard hasFocus else {
+            smartHighlightOverlay.clear()
+            return
+        }
+
+        let text = textView.string
+        let caret = selection.location
+        let isHTMLLike = (languageName == Language.html.rawValue || languageName == Language.xml.rawValue)
+
+        if matchTagHighlightEnabled, isHTMLLike,
+           let tagRanges = TagMatcher.matchingTagRanges(in: text, caret: caret),
+           !tagRanges.isEmpty {
+            smartHighlightOverlay.show(ranges: tagRanges, isTag: true)
+            return
+        }
+
+        guard smartHighlightEnabled else {
+            smartHighlightOverlay.clear()
+            return
+        }
+
+        guard let wordRange = SmartHighlight.wordRange(in: text, caret: caret) else {
+            smartHighlightOverlay.clear()
+            return
+        }
+
+        let word = (text as NSString).substring(with: wordRange)
+        let ranges = SmartHighlight.ranges(ofWord: word, in: text,
+                                           caseSensitive: false,
+                                           wholeWord: true)
+        guard !ranges.isEmpty else {
+            smartHighlightOverlay.clear()
+            return
+        }
+
+        smartHighlightOverlay.show(ranges: ranges, isTag: false)
     }
 
     /// Search > Go to Matching Brace. Selects the bracket paired with the one
