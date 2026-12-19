@@ -5896,10 +5896,18 @@ extension MainWindowController: NSTextViewDelegate {
         }
 
         let prefix = nsText.substring(with: prefixRange)
-        let suggestions = WordCompletionModel.suggestions(
+        let documentWords = WordCompletionModel.suggestions(
             prefix: prefix,
             in: doc.text,
-            minimumLength: preferences.wordCompletionMinLength)
+            minimumLength: preferences.wordCompletionMinLength,
+            limit: .max)
+        let language = Language(rawValue: doc.language) ?? .plain
+        let suggestions = CompletionDefinitions.candidates(
+            prefix: prefix,
+            language: language,
+            documentWords: documentWords,
+            minimumLength: preferences.wordCompletionMinLength,
+            limit: WordCompletionModel.defaultLimit).map { $0.text }
         guard !suggestions.isEmpty else {
             dismissWordCompletion()
             return
