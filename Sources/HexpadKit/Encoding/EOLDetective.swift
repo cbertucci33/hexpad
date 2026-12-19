@@ -9,11 +9,13 @@ public final class EOLDetective {
     /// Name reported for Windows-style line endings (`\r\n`).
     public static let crlf = "CRLF"
 
+    // Public API used by the app and tests; renaming these would need edits
+    // outside this target, so the identifier rule is suppressed for them.
     /// Name reported for Unix-style line endings (`\n`).
-    public static let lf = "LF"
+    public static let lf = "LF" // swiftlint:disable:this identifier_name
 
     /// Name reported for classic Mac-style line endings (`\r`).
-    public static let cr = "CR"
+    public static let cr = "CR" // swiftlint:disable:this identifier_name
 
     /// Name reported when a caller explicitly asks for mixed line endings.
     /// Detection itself reports the dominant style instead of this value.
@@ -86,18 +88,18 @@ public final class EOLDetective {
             if byte == 0x0D {
                 let next = utf8.index(after: index)
                 if next < utf8.endIndex, utf8[next] == 0x0A {
-                    result.crlf += 1
+                    result.crlfCount += 1
                     result.record(crlf)
                     index = utf8.index(after: next)
                     continue
                 }
-                result.cr += 1
+                result.crCount += 1
                 result.record(cr)
                 index = next
                 continue
             }
             if byte == 0x0A {
-                result.lf += 1
+                result.lfCount += 1
                 result.record(lf)
             }
             index = utf8.index(after: index)
@@ -112,27 +114,27 @@ public final class EOLDetective {
         let name = EncodingDetective.detect(data)
         let encoding = String.Encoding(rawValue: EncodingDetective.nsEncoding(from: name))
         return String(data: data, encoding: encoding)
-            ?? String(decoding: data, as: UTF8.self)
+            ?? String(decoding: data, as: Unicode.UTF8.self)
     }
 
     private struct EOLCounts {
-        var crlf = 0
-        var lf = 0
-        var cr = 0
+        var crlfCount = 0
+        var lfCount = 0
+        var crCount = 0
 
         /// The first style encountered, used to break ties.
         var first: String?
 
         var isMixed: Bool {
-            [crlf, lf, cr].filter { $0 > 0 }.count > 1
+            [crlfCount, lfCount, crCount].filter { $0 > 0 }.count > 1
         }
 
         var dominant: String {
             guard first != nil else { return EOLDetective.lf }
-            let highest = max(crlf, max(lf, cr))
+            let highest = max(crlfCount, max(lfCount, crCount))
             if let first, count(of: first) == highest { return first }
-            if crlf == highest { return EOLDetective.crlf }
-            if lf == highest { return EOLDetective.lf }
+            if crlfCount == highest { return EOLDetective.crlf }
+            if lfCount == highest { return EOLDetective.lf }
             return EOLDetective.cr
         }
 
@@ -142,9 +144,9 @@ public final class EOLDetective {
 
         func count(of style: String) -> Int {
             switch style {
-            case EOLDetective.crlf: return crlf
-            case EOLDetective.cr: return cr
-            default: return lf
+            case EOLDetective.crlf: return crlfCount
+            case EOLDetective.cr: return crCount
+            default: return lfCount
             }
         }
     }

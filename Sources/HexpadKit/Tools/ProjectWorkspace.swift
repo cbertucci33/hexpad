@@ -82,11 +82,10 @@ public struct ProjectWorkspace: Equatable {
         parser.delegate = delegate
         parser.shouldProcessNamespaces = false
         parser.shouldReportNamespacePrefixes = false
-        let ok = parser.parse()
+        _ = parser.parse()
         if let result = delegate.result {
             return result
         }
-        _ = ok
         throw ProjectWorkspaceError.invalidXML
     }
 
@@ -134,14 +133,14 @@ public struct ProjectWorkspace: Equatable {
     private static func escapeAttribute(_ value: String) -> String {
         var result = ""
         result.reserveCapacity(value.count)
-        for ch in value {
-            switch ch {
+        for character in value {
+            switch character {
             case "&": result += "&amp;"
             case "<": result += "&lt;"
             case ">": result += "&gt;"
             case "\"": result += "&quot;"
             case "'": result += "&apos;"
-            default: result.append(ch)
+            default: result.append(character)
             }
         }
         return result
@@ -264,10 +263,8 @@ public struct ProjectWorkspace: Equatable {
         if Self.moveInArray(id: id, offset: offset, nodes: &roots) {
             return true
         }
-        for node in roots {
-            if Self.moveInDescendants(id: id, offset: offset, node: node) {
-                return true
-            }
+        for node in roots where Self.moveInDescendants(id: id, offset: offset, node: node) {
+            return true
         }
         return false
     }

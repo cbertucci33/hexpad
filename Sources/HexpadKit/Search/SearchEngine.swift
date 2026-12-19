@@ -195,7 +195,8 @@ public final class SearchEngine {
         let maxLen = nsText.length
         guard range.location != NSNotFound, range.location < maxLen, range.length > 0 else { return text }
         let clampedLength = min(range.length, maxLen - range.location)
-        return nsText.replacingCharacters(in: NSRange(location: range.location, length: clampedLength), with: replacement)
+        let clampedRange = NSRange(location: range.location, length: clampedLength)
+        return nsText.replacingCharacters(in: clampedRange, with: replacement)
     }
 
     /// Replace all occurrences in text. When `range` is supplied only matches
@@ -212,14 +213,17 @@ public final class SearchEngine {
             let regex = try compiledRegex(pattern: pattern, options: options)
             // Literal mode must treat the replacement as literal text too;
             // otherwise $1 and backslashes get template-mangled.
-            let template = options.contains(.regex) ? replacement : NSRegularExpression.escapedTemplate(for: replacement)
+            let template = options.contains(.regex)
+                ? replacement
+                : NSRegularExpression.escapedTemplate(for: replacement)
             return regex.stringByReplacingMatches(in: text, options: [], range: searchRange, withTemplate: template)
         } catch {
             // Invalid regex: replace literal text inside the requested range.
             // Whole-word mode stays meaningful even on this fallback path.
             if options.contains(.wholeWord) {
                 let literalPattern = "\\b\(NSRegularExpression.escapedPattern(for: pattern))\\b"
-                if let fallback = try? NSRegularExpression(pattern: literalPattern, options: regexOptions(for: options)) {
+                let fallbackOptions = regexOptions(for: options)
+                if let fallback = try? NSRegularExpression(pattern: literalPattern, options: fallbackOptions) {
                     return fallback.stringByReplacingMatches(
                         in: text, options: [], range: searchRange,
                         withTemplate: NSRegularExpression.escapedTemplate(for: replacement))
@@ -255,7 +259,7 @@ public final class SearchEngine {
                 var text = String(data: data, encoding: .utf8)
                 if text == nil {
                     // Lossy decode keeps Latin-1-ish sources searchable.
-                    text = String(decoding: data, as: UTF8.self)
+                    text = String(decoding: data, as: Unicode.UTF8.self)
                 }
                 guard let body = text else { continue }
                 let matches = search(body, pattern: pattern, options: options)
@@ -305,138 +309,5 @@ public final class SearchEngine {
         }
 
         return results
-    }
-
-    // MARK: - Find in Files discovery filters
-
-    /// Parses an N++-style filter string into individual globs.
-    ///
-    /// N++ separates filters with semicolons (`*.cpp;*.h`); the box also accepts
-    /// whitespace-separated globs (`*.swift *.md`) because that is how the
-    /// filters are usually typed. Entries are trimmed and empty ones dropped, so
-    /// both spellings produce the same two globs.
-    public static func parseFilterGlobs(_ filter: String) -> [String] {
-        filter
-            .split(whereSeparator: { $0 == ";" || $0 == " " || $0 == "\t" || $0 == "\n" || $0 == "\r" })
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-    }
-
-    /// True when `name` matches any glob in `patterns`.
-    ///
-    /// `*` matches any run of characters (including none), `?` matches exactly
-    /// one, and every other character is literal. Matching is case-insensitive
-    /// like N++'s filter box. An empty pattern list matches everything, which
-    /// is the "no filters = all files" rule.
-    public static func matchesGlob(_ name: String, patterns: [String]) -> Bool {
-        guard !patterns.isEmpty else { return true }
-        return patterns.contains { globMatches($0, name: name) }
-    }
-
-    private static func globMatches(_ pattern: String, name: String) -> Bool {
-        guard let regex = compileGlob(pattern) else { return false }
-        let range = NSRange(location: 0, length: (name as NSString).length)
-        return regex.firstMatch(in: name, options: [], range: range) != nil
-    }
-
-    /// Compiles one glob to an anchored, case-insensitive regex. Returns nil
-    /// only when the pattern cannot compile, which cannot happen for the
-    /// escaped forms built here but keeps the matcher total.
-    private static func compileGlob(_ pattern: String) -> NSRegularExpression? {
-        var regex = "^"
-        for character in pattern {
-            switch character {
-            case "*": regex += ".*"
-            case "?": regex += "."
-            default: regex += NSRegularExpression.escapedPattern(for: String(character))
-            }
-        }
-        regex += "$"
-        return try? NSRegularExpression(pattern: regex, options: [.caseInsensitive])
-    }
-
-    /// Discovers the regular files under `directory` that pass the include and
-    /// exclude filters, in FileManager enumeration order.
-    ///
-    /// - includeGlobs: file-name globs (`*.swift;*.md`). Empty means every file.
-    /// - excludeGlobs: globs matched against every path component below the
-    ///   root (directory names and the file name). Exclusion wins: a file in an
-    ///   excluded directory is dropped even when it matches an include glob.
-    /// - maxBytes: files larger than this are skipped, matching the search and
-    ///   replace ceilings.
-    /// - skipsHiddenFiles: preserves the pre-existing Find in Files behaviour
-    ///   (dotfiles are not walked). Pass false to search them; exclude globs
-    ///   still apply either way.
-    public static func findFiles(in directory: URL,
-                                 includeGlobs: [String] = [],
-                                 excludeGlobs: [String] = [],
-                                 maxBytes: Int? = nil,
-                                 skipsHiddenFiles: Bool = true) -> [URL] {
-        var options: FileManager.DirectoryEnumerationOptions = [.skipsPackageDescendants]
-        if skipsHiddenFiles { options.insert(.skipsHiddenFiles) }
-        guard let enumerator = FileManager.default.enumerator(
-            at: directory,
-            includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey],
-            options: options
-        ) else { return [] }
-
-        let rootComponents = directory.standardizedFileURL.pathComponents
-        var files: [URL] = []
-        for case let fileURL as URL in enumerator {
-            let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-            guard values?.isRegularFile == true else { continue }
-            if let maxBytes, let size = values?.fileSize, size > maxBytes { continue }
-
-            let components = fileURL.standardizedFileURL.pathComponents
-            guard components.count > rootComponents.count else { continue }
-            let relative = Array(components[rootComponents.count...])
-            guard !relative.isEmpty else { continue }
-
-            // Exclude wins: any path component (a directory name or the file
-            // itself) matching an exclude glob drops the file.
-            if excludeGlobs.contains(where: { glob in
-                relative.contains { globMatches(glob, name: $0) }
-            }) { continue }
-
-            if !matchesGlob(relative.last ?? "", patterns: includeGlobs) { continue }
-            files.append(fileURL)
-        }
-        return files
-    }
-}
-
-// MARK: - Multi-select match iteration
-//
-// The Search > Multi-select commands repeatedly walk one collected match list:
-// "next" picks the following unselected occurrence, "skip" excludes the one it
-// just dropped. Keeping that pick in the Kit (rather than in a menu action)
-// makes the no-wrap rule and the "skipped stays skipped" rule testable without
-// a window, and gives every variant the same notion of "next".
-
-public extension SearchEngine {
-
-    /// Index of the first match whose location is at or after `location` and
-    /// which is not in `excluded`.
-    ///
-    /// `matches` must be in ascending document order, which `search` always
-    /// produces. Returning `nil` at the end is the deliberate no-wrap rule for
-    /// the Multi-select commands: they never cycle back to the first match.
-    static func nextMatchIndex(from location: Int,
-                               in matches: [NSRange],
-                               excluding excluded: [NSRange]) -> Int? {
-        matches.firstIndex { range in
-            range.location >= location && !excluded.contains(range)
-        }
-    }
-
-    /// Whether `token` is one word token (alphanumerics plus `_`, matching the
-    /// `\\b` boundaries Whole Word uses).
-    ///
-    /// The S18a token-style commands enforce whole-word matching for word
-    /// tokens; the Select All / Skip multi-select commands follow the same
-    /// precedent when they derive options from the find-bar query.
-    static func isWordToken(_ token: String) -> Bool {
-        guard !token.isEmpty else { return false }
-        return wordRange(at: 0, in: token)?.length == (token as NSString).length
     }
 }

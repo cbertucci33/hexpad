@@ -56,38 +56,56 @@ public struct CommandLineOptions: Equatable {
         var index = 1
         while index < arguments.count {
             let argument = arguments[index]
-            switch argument {
-            case "-h", "--help":
-                options.help = true
-            case "-l":
-                if let value = consumePositiveInt(arguments, at: &index) {
-                    options.line = value
-                }
-            case "-c":
-                if let value = consumePositiveInt(arguments, at: &index) {
-                    options.column = value
-                }
-            case "-ro":
-                options.readOnly = true
-            case "-nosession":
-                options.noSession = true
-            case "-openSession":
-                if index + 1 < arguments.count {
-                    let candidate = arguments[index + 1]
-                    if !candidate.hasPrefix("-") {
-                        options.openSessionPath = candidate
-                        index += 1
-                    }
-                }
-            default:
-                if !argument.hasPrefix("-") {
-                    options.files.append(argument)
-                }
-                // Unknown -flags are ignored on purpose.
+            if !apply(argument, arguments: arguments, at: &index, to: &options),
+               !argument.hasPrefix("-") {
+                // Not a recognised flag and not a flag at all: a file path.
+                options.files.append(argument)
             }
+            // Unknown -flags are ignored on purpose.
             index += 1
         }
         return options
+    }
+
+    /// Applies one recognised flag. Returns false when `argument` is not a
+    /// flag this parser knows, leaving the caller to treat it as a file.
+    private static func apply(_ argument: String,
+                              arguments: [String],
+                              at index: inout Int,
+                              to options: inout CommandLineOptions) -> Bool {
+        switch argument {
+        case "-h", "--help":
+            options.help = true
+        case "-l":
+            if let value = consumePositiveInt(arguments, at: &index) {
+                options.line = value
+            }
+        case "-c":
+            if let value = consumePositiveInt(arguments, at: &index) {
+                options.column = value
+            }
+        case "-ro":
+            options.readOnly = true
+        case "-nosession":
+            options.noSession = true
+        case "-openSession":
+            consumeOpenSessionPath(arguments, at: &index, into: &options)
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// Consumes the token after `-openSession` when it is a path rather than
+    /// another flag.
+    private static func consumeOpenSessionPath(_ arguments: [String],
+                                               at index: inout Int,
+                                               into options: inout CommandLineOptions) {
+        guard index + 1 < arguments.count else { return }
+        let candidate = arguments[index + 1]
+        guard !candidate.hasPrefix("-") else { return }
+        options.openSessionPath = candidate
+        index += 1
     }
 
     /// Reads the token after the flag at `index` as a positive (1-based)

@@ -34,45 +34,55 @@ public enum ExtendedSearch {
                 continue
             }
 
-            let escaped = characters[index + 1]
-            switch escaped {
-            case "n":
-                result.append("\n")
-                index += 2
-            case "r":
-                result.append("\r")
-                index += 2
-            case "t":
-                result.append("\t")
-                index += 2
-            case "0":
-                result.append("\0")
-                index += 2
-            case "\\":
-                result.append("\\")
-                index += 2
-            case "x":
-                // \xHH — exactly two hex digits. A short or malformed escape
-                // stays verbatim, matching the "unknown escape" rule above.
-                if index + 3 < characters.count,
-                   let high = hexValue(characters[index + 2]),
-                   let low = hexValue(characters[index + 3]),
-                   let scalar = UnicodeScalar(high * 16 + low) {
-                    result.unicodeScalars.append(scalar)
-                    index += 4
-                } else {
-                    result.append(character)
-                    result.append(escaped)
-                    index += 2
-                }
-            default:
-                result.append(character)
-                result.append(escaped)
-                index += 2
-            }
+            index = appendExpansion(of: characters, escapingAt: index, to: &result)
         }
 
         return result
+    }
+
+    /// Escapes that expand to a single character. Everything else is either
+    /// `\xHH` or an unknown escape that stays verbatim.
+    private static let simpleEscapes: [Character: Character] = [
+        "n": "\n",
+        "r": "\r",
+        "t": "\t",
+        "0": "\0",
+        "\\": "\\"
+    ]
+
+    /// Expands the backslash escape starting at `index` (which points at the
+    /// backslash) and returns the index just past the characters it consumed.
+    private static func appendExpansion(of characters: [Character],
+                                        escapingAt index: Int,
+                                        to result: inout String) -> Int {
+        let escaped = characters[index + 1]
+        if let expanded = simpleEscapes[escaped] {
+            result.append(expanded)
+            return index + 2
+        }
+        if escaped == "x" {
+            return appendHexEscape(of: characters, escapingAt: index, to: &result)
+        }
+        result.append(characters[index])
+        result.append(escaped)
+        return index + 2
+    }
+
+    /// Expands `\xHH` when exactly two hex digits follow; a short or malformed
+    /// escape stays verbatim, matching the "unknown escape" rule.
+    private static func appendHexEscape(of characters: [Character],
+                                        escapingAt index: Int,
+                                        to result: inout String) -> Int {
+        if index + 3 < characters.count,
+           let high = hexValue(characters[index + 2]),
+           let low = hexValue(characters[index + 3]),
+           let scalar = UnicodeScalar(high * 16 + low) {
+            result.unicodeScalars.append(scalar)
+            return index + 4
+        }
+        result.append(characters[index])
+        result.append(characters[index + 1])
+        return index + 2
     }
 
     private static func hexValue(_ character: Character) -> Int? {

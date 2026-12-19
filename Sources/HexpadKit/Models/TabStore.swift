@@ -86,55 +86,8 @@ public final class TabStore: ObservableObject {
         guard documents.count > 1 else { return }
         let selected = selectedDocument
 
-        /// Nil always sorts last regardless of direction; equal values keep
-        /// their original order so the sort stays stable.
-        func orderedBefore<T>(_ a: T?, _ b: T?, ascending: Bool,
-                              compare: (T, T) -> ComparisonResult) -> Bool {
-            switch (a, b) {
-            case (nil, nil): return false
-            case (nil, _): return false
-            case (_, nil): return true
-            case let (lhs?, rhs?):
-                let result = compare(lhs, rhs)
-                if result == .orderedSame { return false }
-                return ascending ? result == .orderedAscending : result == .orderedDescending
-            }
-        }
-
-        func nonEmpty(_ value: String?) -> String? {
-            value.flatMap { $0.isEmpty ? nil : $0 }
-        }
-
         documents = documents.sorted { lhs, rhs in
-            switch key {
-            case .name:
-                let result = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
-                if result == .orderedSame { return false }
-                return ascending ? result == .orderedAscending : result == .orderedDescending
-            case .path:
-                return orderedBefore(nonEmpty(lhs.filePath?.path),
-                                     nonEmpty(rhs.filePath?.path),
-                                     ascending: ascending) {
-                    $0.localizedCaseInsensitiveCompare($1)
-                }
-            case .type:
-                return orderedBefore(nonEmpty(lhs.filePath?.pathExtension.lowercased()),
-                                     nonEmpty(rhs.filePath?.pathExtension.lowercased()),
-                                     ascending: ascending) {
-                    $0.localizedCaseInsensitiveCompare($1)
-                }
-            case .length:
-                // Non-materializing for a lazily restored tab: sorting must not
-                // build every buffer just to measure it.
-                let left = lhs.contentLength
-                let right = rhs.contentLength
-                if left == right { return false }
-                return ascending ? left < right : left > right
-            case .modified:
-                return orderedBefore(savedModificationDate(for: lhs),
-                                     savedModificationDate(for: rhs),
-                                     ascending: ascending) { $0.compare($1) }
-            }
+            ordered(lhs, before: rhs, by: key, ascending: ascending)
         }
 
         if let selected, let newIndex = documents.firstIndex(where: { $0 === selected }) {
@@ -143,6 +96,63 @@ public final class TabStore: ObservableObject {
             // No valid selection before the sort (empty store or stale index).
             selectedIndex = 0
         }
+    }
+
+    /// One pairwise comparison for ``sortDocuments(by:ascending:)``.
+    private func ordered(_ lhs: DocumentModel,
+                         before rhs: DocumentModel,
+                         by key: TabSortKey,
+                         ascending: Bool) -> Bool {
+        switch key {
+        case .name:
+            let result = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+            if result == .orderedSame { return false }
+            return ascending ? result == .orderedAscending : result == .orderedDescending
+        case .path:
+            return Self.orderedBefore(Self.nonEmpty(lhs.filePath?.path),
+                                      Self.nonEmpty(rhs.filePath?.path),
+                                      ascending: ascending) {
+                $0.localizedCaseInsensitiveCompare($1)
+            }
+        case .type:
+            return Self.orderedBefore(Self.nonEmpty(lhs.filePath?.pathExtension.lowercased()),
+                                      Self.nonEmpty(rhs.filePath?.pathExtension.lowercased()),
+                                      ascending: ascending) {
+                $0.localizedCaseInsensitiveCompare($1)
+            }
+        case .length:
+            // Non-materializing for a lazily restored tab: sorting must not
+            // build every buffer just to measure it.
+            let left = lhs.contentLength
+            let right = rhs.contentLength
+            if left == right { return false }
+            return ascending ? left < right : left > right
+        case .modified:
+            return Self.orderedBefore(savedModificationDate(for: lhs),
+                                      savedModificationDate(for: rhs),
+                                      ascending: ascending) { $0.compare($1) }
+        }
+    }
+
+    /// Nil always sorts last regardless of direction; equal values keep their
+    /// original order so the sort stays stable.
+    private static func orderedBefore<T>(_ lhs: T?,
+                                         _ rhs: T?,
+                                         ascending: Bool,
+                                         compare: (T, T) -> ComparisonResult) -> Bool {
+        switch (lhs, rhs) {
+        case (nil, nil): return false
+        case (nil, _): return false
+        case (_, nil): return true
+        case let (left?, right?):
+            let result = compare(left, right)
+            if result == .orderedSame { return false }
+            return ascending ? result == .orderedAscending : result == .orderedDescending
+        }
+    }
+
+    private static func nonEmpty(_ value: String?) -> String? {
+        value.flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// - Parameter document: A document with a saved file; untitled and

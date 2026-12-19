@@ -53,8 +53,8 @@ public struct BookmarkLineOps {
     public static func copy(_ text: String,
                             selection: NSRange,
                             bookmarks: BookmarkState) -> Result {
-        let ns = text as NSString
-        let clamped = clamp(selection, in: ns)
+        let nsText = text as NSString
+        let clamped = clamp(selection, in: nsText)
         let marked = markedLines(in: text, bookmarks: bookmarks)
         guard !marked.isEmpty else {
             return Result(text: text, selection: clamped, bookmarks: bookmarks)
@@ -90,8 +90,8 @@ public struct BookmarkLineOps {
     public static func remove(_ text: String,
                               selection: NSRange,
                               bookmarks: BookmarkState) -> Result {
-        let ns = text as NSString
-        let clamped = clamp(selection, in: ns)
+        let nsText = text as NSString
+        let clamped = clamp(selection, in: nsText)
         let marked = markedLines(in: text, bookmarks: bookmarks)
         guard !marked.isEmpty else {
             return Result(text: text, selection: clamped, bookmarks: bookmarks)
@@ -132,8 +132,8 @@ public struct BookmarkLineOps {
                                       selection: NSRange,
                                       bookmarks: BookmarkState,
                                       clipboard: String) -> Result {
-        let ns = text as NSString
-        let clamped = clamp(selection, in: ns)
+        let nsText = text as NSString
+        let clamped = clamp(selection, in: nsText)
         let marked = markedLines(in: text, bookmarks: bookmarks)
         let lines = clipboardLines(clipboard)
         guard !marked.isEmpty, !lines.isEmpty else {
@@ -178,8 +178,8 @@ public struct BookmarkLineOps {
     public static func inverse(_ text: String,
                                selection: NSRange,
                                bookmarks: BookmarkState) -> Result {
-        let ns = text as NSString
-        let clamped = clamp(selection, in: ns)
+        let nsText = text as NSString
+        let clamped = clamp(selection, in: nsText)
         guard !text.isEmpty else {
             return Result(text: text, selection: clamped, bookmarks: bookmarks)
         }
@@ -221,7 +221,7 @@ public struct BookmarkLineOps {
     /// Splits `text` into logical lines using the same LF-based geometry as
     /// the bookmark model, so line numbers always agree with the gutter.
     private static func lineSpans(in text: String) -> [LineSpan] {
-        let ns = text as NSString
+        let nsText = text as NSString
         let lineCount = GutterGeometry.lineCount(in: text)
         var spans: [LineSpan] = []
         spans.reserveCapacity(lineCount)
@@ -231,13 +231,13 @@ public struct BookmarkLineOps {
             if line < lineCount {
                 end = GutterGeometry.firstCharIndex(of: line + 1, in: text)
             } else {
-                end = ns.length
+                end = nsText.length
             }
             var contentsEnd = end
-            if contentsEnd > start, ns.character(at: contentsEnd - 1) == 0x0A {
+            if contentsEnd > start, nsText.character(at: contentsEnd - 1) == 0x0A {
                 contentsEnd -= 1
             }
-            if contentsEnd > start, ns.character(at: contentsEnd - 1) == 0x0D {
+            if contentsEnd > start, nsText.character(at: contentsEnd - 1) == 0x0D {
                 contentsEnd -= 1
             }
             spans.append(LineSpan(full: NSRange(location: start, length: end - start),
@@ -295,11 +295,11 @@ public struct BookmarkLineOps {
     /// The copied representation of bookmarked lines: content plus `"\n"` for
     /// each line, in document order.
     private static func copiedText(for lines: [Int], in text: String) -> String {
-        let ns = text as NSString
+        let nsText = text as NSString
         let spans = lineSpans(in: text)
         var copied = ""
         for line in lines {
-            copied += ns.substring(with: spans[line - 1].content)
+            copied += nsText.substring(with: spans[line - 1].content)
             copied += "\n"
         }
         return copied

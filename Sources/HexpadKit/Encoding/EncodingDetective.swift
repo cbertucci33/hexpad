@@ -217,50 +217,77 @@ public final class EncodingDetective {
         let bytes = Array(data)
         var index = 0
         while index < bytes.count {
-            let first = bytes[index]
-            var length = 0
             var lowerBound: UInt8 = 0x80
             var upperBound: UInt8 = 0xBF
-            switch first {
-            case 0x00...0x7F:
-                length = 0
-            case 0xC2...0xDF:
-                length = 1
-            case 0xE0:
-                length = 2
-                lowerBound = 0xA0
-            case 0xE1...0xEC, 0xEE...0xEF:
-                length = 2
-            case 0xED:
-                length = 2
-                upperBound = 0x9F
-            case 0xF0:
-                length = 3
-                lowerBound = 0x90
-            case 0xF1...0xF3:
-                length = 3
-            case 0xF4:
-                length = 3
-                upperBound = 0x8F
-            default:
-                // 0x80...0xC1 are continuation bytes or overlong leads; 0xF5... are invalid.
+            guard let length = sequenceLength(for: bytes[index],
+                                              lowerBound: &lowerBound,
+                                              upperBound: &upperBound) else {
                 return false
             }
             let endIndex = index + 1 + length
             if endIndex > bytes.count { return false }
-            if length > 0 {
-                let firstContinuation = bytes[index + 1]
-                if firstContinuation < lowerBound || firstContinuation > upperBound { return false }
-                if length > 1 {
-                    var offset = 2
-                    while offset <= length {
-                        let continuation = bytes[index + offset]
-                        if continuation < 0x80 || continuation > 0xBF { return false }
-                        offset += 1
-                    }
-                }
+            if !continuationBytesAreValid(bytes,
+                                          from: index + 1,
+                                          length: length,
+                                          lowerBound: lowerBound,
+                                          upperBound: upperBound) {
+                return false
             }
             index = endIndex
+        }
+        return true
+    }
+
+    /// Number of continuation bytes a UTF-8 sequence starting with `first`
+    /// needs, or nil for an invalid lead byte. Tightens the legal range of the
+    /// first continuation byte for leads that could encode overlong forms,
+    /// surrogates or code points above U+10FFFF.
+    private static func sequenceLength(for first: UInt8,
+                                       lowerBound: inout UInt8,
+                                       upperBound: inout UInt8) -> Int? {
+        switch first {
+        case 0x00...0x7F:
+            return 0
+        case 0xC2...0xDF:
+            return 1
+        case 0xE0:
+            lowerBound = 0xA0
+            return 2
+        case 0xE1...0xEC, 0xEE...0xEF:
+            return 2
+        case 0xED:
+            upperBound = 0x9F
+            return 2
+        case 0xF0:
+            lowerBound = 0x90
+            return 3
+        case 0xF1...0xF3:
+            return 3
+        case 0xF4:
+            upperBound = 0x8F
+            return 3
+        default:
+            // 0x80...0xC1 are continuation bytes or overlong leads; 0xF5... are invalid.
+            return nil
+        }
+    }
+
+    /// Checks the `length` continuation bytes starting at `start` against the
+    /// standard 0x80...0xBF range, with `lowerBound`/`upperBound` narrowing the
+    /// first one when the lead byte requires it.
+    private static func continuationBytesAreValid(_ bytes: [UInt8],
+                                                  from start: Int,
+                                                  length: Int,
+                                                  lowerBound: UInt8,
+                                                  upperBound: UInt8) -> Bool {
+        guard length > 0 else { return true }
+        let firstContinuation = bytes[start]
+        if firstContinuation < lowerBound || firstContinuation > upperBound { return false }
+        var offset = 2
+        while offset <= length {
+            let continuation = bytes[start + offset - 1]
+            if continuation < 0x80 || continuation > 0xBF { return false }
+            offset += 1
         }
         return true
     }
@@ -289,147 +316,5 @@ public final class EncodingDetective {
         // UTF-16 encodes each ASCII character as two bytes (char + NUL for LE, NUL + char for BE),
         // so roughly half of the sampled bytes are null terminators.
         return nulls * 4 > total
-    }
-
-    /// Get encoding name from string encoding value
-    public static func encodingName(from nsEncoding: UInt) -> String {
-        switch nsEncoding {
-        case String.Encoding.utf8.rawValue: return "UTF-8"
-        case String.Encoding.utf16.rawValue: return "UTF-16"
-        case String.Encoding.utf16BigEndian.rawValue: return "UTF-16-BE"
-        case String.Encoding.utf16LittleEndian.rawValue: return "UTF-16-LE"
-        case String.Encoding.utf32BigEndian.rawValue: return "UTF-32-BE"
-        case String.Encoding.utf32LittleEndian.rawValue: return "UTF-32-LE"
-        case String.Encoding.ascii.rawValue: return "ASCII"
-        case String.Encoding.isoLatin1.rawValue: return "ISO-8859-1"
-        case String.Encoding.isoLatin2.rawValue: return "ISO-8859-2"
-        case String.Encoding.windowsCP1252.rawValue: return "Windows-1252"
-        case String.Encoding.windowsCP1251.rawValue: return "Windows-1251"
-        case String.Encoding.windowsCP1254.rawValue: return "Windows-1254"
-        case String.Encoding.shiftJIS.rawValue: return "Shift_JIS"
-        case String.Encoding.japaneseEUC.rawValue: return "EUC-JP"
-        case String.Encoding.iso2022JP.rawValue: return "ISO-2022-JP"
-        case String.Encoding.macOSRoman.rawValue: return "MacRoman"
-        case String.Encoding.nonLossyASCII.rawValue: return "Non-Lossy ASCII"
-        // Character sets menu table (see `characterSets`).
-        case 2147484175: return "ISO 8859-15"
-        case 2147484173: return "ISO 8859-13"
-        case 2147484672: return "OEM 437"
-        case 2147484688: return "OEM 850"
-        case 2147484693: return "OEM 860"
-        case 2147484694: return "OEM 861"
-        case 2147484695: return "OEM 862"
-        case 2147484696: return "OEM 863"
-        case 2147484698: return "OEM 865"
-        case String.Encoding.windowsCP1250.rawValue: return "Windows-1250"
-        case 2147484690: return "OEM 852"
-        case 2147484164: return "ISO 8859-4"
-        case 2147484678: return "OEM 775"
-        case 2147484935: return "Windows-1257"
-        case 2147484165: return "ISO 8859-5"
-        case 2147486210: return "KOI8-R"
-        case 2147486216: return "KOI8-U"
-        case 2147484691: return "OEM 855"
-        case 2147484699: return "OEM 866"
-        case 2147484167: return "ISO 8859-7"
-        case 2147484677: return "OEM 737"
-        case 2147484700: return "OEM 869"
-        case String.Encoding.windowsCP1253.rawValue: return "Windows-1253"
-        case 2147484169: return "ISO 8859-9"
-        case 2147484163: return "ISO 8859-3"
-        case 2147484692: return "OEM 857"
-        case 2147484168: return "ISO 8859-8"
-        case 2147484933: return "Windows-1255"
-        case 2147484166: return "ISO 8859-6"
-        case 2147484934: return "Windows-1256"
-        case 2147484936: return "Windows-1258"
-        case 2147484701: return "TIS-620"
-        case 2147486209: return "Shift-JIS X0213"
-        case 2147484706: return "Windows 949"
-        case 2147486016: return "EUC-KR"
-        case 2147486211: return "Big5"
-        case 2147486000: return "GB2312"
-        case 2147484705: return "GBK"
-        case 2147485234: return "GB18030"
-        default: return "UTF-8"
-        }
-    }
-
-    /// Get UInt from encoding name
-    ///
-    /// Normalizes the input by stripping dashes and uppercasing so both spellings
-    /// resolve ("UTF-16-LE" and "UTF-16LE"). Every string that encodingName(from:) can
-    /// emit must round-trip back to the same UInt here.
-    public static func nsEncoding(from name: String) -> UInt {
-        switch normalizedName(name) {
-        case "UTF8": return String.Encoding.utf8.rawValue
-        case "UTF16": return String.Encoding.utf16.rawValue
-        case "UTF16LE": return String.Encoding.utf16LittleEndian.rawValue
-        case "UTF16BE": return String.Encoding.utf16BigEndian.rawValue
-        case "UTF32LE": return String.Encoding.utf32LittleEndian.rawValue
-        case "UTF32BE": return String.Encoding.utf32BigEndian.rawValue
-        case "ASCII": return String.Encoding.ascii.rawValue
-        case "ISO88591": return String.Encoding.isoLatin1.rawValue
-        case "ISO88592": return String.Encoding.isoLatin2.rawValue
-        case "WINDOWS1252": return String.Encoding.windowsCP1252.rawValue
-        case "WINDOWS1251": return String.Encoding.windowsCP1251.rawValue
-        case "WINDOWS1254": return String.Encoding.windowsCP1254.rawValue
-        case "SHIFTJIS": return String.Encoding.shiftJIS.rawValue
-        case "EUCJP": return String.Encoding.japaneseEUC.rawValue
-        case "ISO2022JP": return String.Encoding.iso2022JP.rawValue
-        case "MACROMAN": return String.Encoding.macOSRoman.rawValue
-        case "NONLOSSYASCII": return String.Encoding.nonLossyASCII.rawValue
-        // Character sets menu table (see `characterSets`).
-        case "ISO885915": return 2147484175
-        case "OEM437": return 2147484672
-        case "OEM850": return 2147484688
-        case "OEM860": return 2147484693
-        case "OEM861": return 2147484694
-        case "OEM862": return 2147484695
-        case "OEM863": return 2147484696
-        case "OEM865": return 2147484698
-        case "WINDOWS1250": return String.Encoding.windowsCP1250.rawValue
-        case "OEM852": return 2147484690
-        case "ISO88594": return 2147484164
-        case "ISO885913": return 2147484173
-        case "OEM775": return 2147484678
-        case "WINDOWS1257": return 2147484935
-        case "ISO88595": return 2147484165
-        case "KOI8R": return 2147486210
-        case "KOI8U": return 2147486216
-        case "OEM855": return 2147484691
-        case "OEM866": return 2147484699
-        case "ISO88597": return 2147484167
-        case "OEM737": return 2147484677
-        case "OEM869": return 2147484700
-        case "WINDOWS1253": return String.Encoding.windowsCP1253.rawValue
-        case "ISO88599": return 2147484169
-        case "ISO88593": return 2147484163
-        case "OEM857": return 2147484692
-        case "ISO88598": return 2147484168
-        case "WINDOWS1255": return 2147484933
-        case "ISO88596": return 2147484166
-        case "WINDOWS1256": return 2147484934
-        case "WINDOWS1258": return 2147484936
-        case "TIS620": return 2147484701
-        case "SHIFTJISX0213": return 2147486209
-        case "WINDOWS949": return 2147484706
-        case "EUCKR": return 2147486016
-        case "BIG5": return 2147486211
-        case "GB2312": return 2147486000
-        case "GBK": return 2147484705
-        case "GB18030": return 2147485234
-        default: return String.Encoding.utf8.rawValue
-        }
-    }
-
-    /// One spelling for the encoding names callers pass in: strips dashes,
-    /// underscores and spaces, then uppercases. "UTF-16-LE" and "UTF-16LE"
-    /// both resolve to "UTF16LE".
-    private static func normalizedName(_ name: String) -> String {
-        name.uppercased()
-            .replacingOccurrences(of: "-", with: "")
-            .replacingOccurrences(of: "_", with: "")
-            .replacingOccurrences(of: " ", with: "")
     }
 }

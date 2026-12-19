@@ -89,10 +89,10 @@ extension DocumentEditorState {
             state.caretRange = NSRange(location: location, length: length)
         }
 
-        let x = doubleValue(data["scrollX"]) ?? 0
-        let y = doubleValue(data["scrollY"]) ?? 0
-        if x.isFinite, y.isFinite {
-            state.scrollOffset = CGPoint(x: x, y: y)
+        let scrollX = doubleValue(data["scrollX"]) ?? 0
+        let scrollY = doubleValue(data["scrollY"]) ?? 0
+        if scrollX.isFinite, scrollY.isFinite {
+            state.scrollOffset = CGPoint(x: scrollX, y: scrollY)
         }
 
         if let wrap = data["wordWrap"] as? Bool {

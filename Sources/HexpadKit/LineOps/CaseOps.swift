@@ -90,8 +90,8 @@ public struct CaseOps {
     private static func applying(_ transform: (String) -> String,
                                  text: String,
                                  selection: NSRange) -> (text: String, selection: NSRange) {
-        let ns = text as NSString
-        let caret = clamped(selection, in: ns.length)
+        let nsText = text as NSString
+        let caret = clamped(selection, in: nsText.length)
         let target: NSRange
         if caret.length > 0 {
             target = caret
@@ -101,8 +101,8 @@ public struct CaseOps {
             return (text, caret)
         }
 
-        let replacement = transform(ns.substring(with: target))
-        let newText = ns.replacingCharacters(in: target, with: replacement)
+        let replacement = transform(nsText.substring(with: target))
+        let newText = nsText.replacingCharacters(in: target, with: replacement)
         return (newText, NSRange(location: target.location,
                                  length: (replacement as NSString).length))
     }

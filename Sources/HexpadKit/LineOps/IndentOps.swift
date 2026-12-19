@@ -70,17 +70,17 @@ public struct IndentOps {
     public static func indentLines(_ text: String,
                                    selection: NSRange,
                                    settings: IndentSettings = .default) -> (text: String, selection: NSRange) {
-        let ns = text as NSString
-        let sel = clamped(selection, in: ns)
-        let span = selectedLineSpan(sel, in: ns)
+        let nsText = text as NSString
+        let sel = clamped(selection, in: nsText)
+        let span = selectedLineSpan(sel, in: nsText)
         let prefix = settings.unit
 
-        let edits = lineSpans(in: span, of: ns).map { line in
+        let edits = lineSpans(in: span, of: nsText).map { line in
             TextEdit(location: line.content.location,
                      deletedLength: 0,
                      insertedText: prefix)
         }
-        return applying(edits, to: ns, selection: sel)
+        return applying(edits, to: nsText, selection: sel)
     }
 
     /// Remove up to one indent level from every selected line.
@@ -92,18 +92,18 @@ public struct IndentOps {
     public static func dedentLines(_ text: String,
                                    selection: NSRange,
                                    settings: IndentSettings = .default) -> (text: String, selection: NSRange) {
-        let ns = text as NSString
-        let sel = clamped(selection, in: ns)
-        let span = selectedLineSpan(sel, in: ns)
+        let nsText = text as NSString
+        let sel = clamped(selection, in: nsText)
+        let span = selectedLineSpan(sel, in: nsText)
 
-        let edits = lineSpans(in: span, of: ns).compactMap { line -> TextEdit? in
-            let removable = removableIndentLength(in: ns, at: line.content.location, settings: settings)
+        let edits = lineSpans(in: span, of: nsText).compactMap { line -> TextEdit? in
+            let removable = removableIndentLength(in: nsText, at: line.content.location, settings: settings)
             guard removable > 0 else { return nil }
             return TextEdit(location: line.content.location,
                             deletedLength: removable,
                             insertedText: "")
         }
-        return applying(edits, to: ns, selection: sel)
+        return applying(edits, to: nsText, selection: sel)
     }
 
     // MARK: - Convenience

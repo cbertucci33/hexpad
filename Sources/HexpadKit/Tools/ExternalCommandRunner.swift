@@ -195,16 +195,7 @@ public enum ExternalCommandRunner {
             try fileManager.createDirectory(at: scratch, withIntermediateDirectories: true)
             defer { try? fileManager.removeItem(at: scratch) }
 
-            let stdoutURL = scratch.appendingPathComponent("stdout")
-            let stderrURL = scratch.appendingPathComponent("stderr")
-            guard fileManager.createFile(atPath: stdoutURL.path, contents: nil),
-                  fileManager.createFile(atPath: stderrURL.path, contents: nil) else {
-                throw ExternalCommandError.launchFailed(
-                    shell: options.shell,
-                    reason: "could not create capture files"
-                )
-            }
-
+            let (stdoutURL, stderrURL) = try captureFileURLs(in: scratch, shell: options.shell)
             let stdoutHandle = try FileHandle(forWritingTo: stdoutURL)
             let stderrHandle = try FileHandle(forWritingTo: stderrURL)
             defer {
@@ -212,43 +203,18 @@ public enum ExternalCommandRunner {
                 try? stderrHandle.close()
             }
 
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: options.shell)
-            process.arguments = ["-c", expanded]
-            process.currentDirectoryURL = options.workingDirectory
-            process.environment = environment(for: options)
-            process.standardInput = FileHandle.nullDevice
-            process.standardOutput = stdoutHandle
-            process.standardError = stderrHandle
-
             let started = ProcessInfo.processInfo.systemUptime
-            do {
-                try process.run()
-            } catch {
-                throw ExternalCommandError.launchFailed(
-                    shell: options.shell,
-                    reason: error.localizedDescription
-                )
-            }
+            let process = try launch(expanded,
+                                     options: options,
+                                     stdoutHandle: stdoutHandle,
+                                     stderrHandle: stderrHandle)
 
             // The child owns duplicated descriptors now; release ours so the
             // files are complete when we read them back.
             try? stdoutHandle.close()
             try? stderrHandle.close()
 
-            var didTimeOut = false
-            if let timeout = options.timeout {
-                let limit = max(0, timeout)
-                while process.isRunning,
-                      ProcessInfo.processInfo.systemUptime - started < limit {
-                    Thread.sleep(forTimeInterval: 0.01)
-                }
-                if process.isRunning {
-                    didTimeOut = true
-                    terminate(process)
-                }
-            }
-            process.waitUntilExit()
+            let didTimeOut = waitForExit(of: process, started: started, timeout: options.timeout)
 
             let duration = ProcessInfo.processInfo.systemUptime - started
             let stdout = decode(fileManager.contents(atPath: stdoutURL.path) ?? Data())
@@ -270,6 +236,68 @@ public enum ExternalCommandRunner {
                 reason: error.localizedDescription
             )
         }
+    }
+
+    /// Creates the stdout/stderr capture files in `scratch` and returns their
+    /// URLs.
+    private static func captureFileURLs(in scratch: URL,
+                                        shell: String) throws -> (stdout: URL, stderr: URL) {
+        let fileManager = FileManager.default
+        let stdoutURL = scratch.appendingPathComponent("stdout")
+        let stderrURL = scratch.appendingPathComponent("stderr")
+        guard fileManager.createFile(atPath: stdoutURL.path, contents: nil),
+              fileManager.createFile(atPath: stderrURL.path, contents: nil) else {
+            throw ExternalCommandError.launchFailed(
+                shell: shell,
+                reason: "could not create capture files"
+            )
+        }
+        return (stdoutURL, stderrURL)
+    }
+
+    /// Configures the shell process for `command` and starts it.
+    private static func launch(_ command: String,
+                               options: ExternalCommandOptions,
+                               stdoutHandle: FileHandle,
+                               stderrHandle: FileHandle) throws -> Process {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: options.shell)
+        process.arguments = ["-c", command]
+        process.currentDirectoryURL = options.workingDirectory
+        process.environment = environment(for: options)
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = stdoutHandle
+        process.standardError = stderrHandle
+        do {
+            try process.run()
+        } catch {
+            throw ExternalCommandError.launchFailed(
+                shell: options.shell,
+                reason: error.localizedDescription
+            )
+        }
+        return process
+    }
+
+    /// Waits for `process`, enforcing `timeout` when one is set. Returns true
+    /// when the process had to be terminated because the timeout expired.
+    private static func waitForExit(of process: Process,
+                                    started: TimeInterval,
+                                    timeout: TimeInterval?) -> Bool {
+        var didTimeOut = false
+        if let timeout {
+            let limit = max(0, timeout)
+            while process.isRunning,
+                  ProcessInfo.processInfo.systemUptime - started < limit {
+                Thread.sleep(forTimeInterval: 0.01)
+            }
+            if process.isRunning {
+                didTimeOut = true
+                terminate(process)
+            }
+        }
+        process.waitUntilExit()
+        return didTimeOut
     }
 
     /// Runs `command` without blocking the caller.
@@ -326,6 +354,6 @@ public enum ExternalCommandRunner {
     }
 
     private static func decode(_ data: Data) -> String {
-        String(decoding: data, as: UTF8.self)
+        String(decoding: data, as: Unicode.UTF8.self)
     }
 }
