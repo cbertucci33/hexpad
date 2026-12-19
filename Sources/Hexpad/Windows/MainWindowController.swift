@@ -5614,26 +5614,63 @@ extension MainWindowController: NSTextViewDelegate {
         // Auto-close: typing an opener at a collapsed caret inserts its pair as
         // one edit and leaves the caret between them. Overwrite mode must still
         // replace the character under the caret, and a marked (IME) composition
-        // owns its own text.
+        // owns its own text. The same guards cover HTML/XML tag auto-close.
         if !isInsertingAutoClose,
-           preferences.autoCloseBrackets,
-           let replacement = replacementString,
-           let closer = Self.autoCloseCloser(for: replacement),
            affectedCharRange.location != NSNotFound,
            affectedCharRange.length == 0,
            textView.selectedRange.length == 0,
            !textView.hasMarkedText(),
+           let replacement = replacementString,
            let editor = pane(containing: textView)?.editor,
            editor.multiCaretState.count == 1,
            !editor.isOverwriteMode {
-            isInsertingAutoClose = true
-            textView.insertText(replacement + closer,
-                                replacementRange: affectedCharRange)
-            isInsertingAutoClose = false
-            textView.setSelectedRange(
-                NSRange(location: affectedCharRange.location + replacement.utf16.count,
-                        length: 0))
-            return false
+            let nsText = (textView.textStorage?.mutableString
+                ?? (textView.string as NSString)) as NSString
+            let location = max(0, min(affectedCharRange.location, nsText.length))
+            let previous: String? = location > 0
+                ? nsText.substring(with: NSRange(location: location - 1, length: 1))
+                : nil
+            let next: String? = location < nsText.length
+                ? nsText.substring(with: NSRange(location: location, length: 1))
+                : nil
+            let customPairs = [preferences.customAutoClosePair1,
+                               preferences.customAutoClosePair2,
+                               preferences.customAutoClosePair3]
+
+            if preferences.autoCloseBrackets,
+               let pair = Self.autoClosePair(for: replacement, customPairs: customPairs),
+               Self.shouldAutoClose(opener: pair.opener,
+                                    closer: pair.closer,
+                                    previous: previous,
+                                    next: next) {
+                isInsertingAutoClose = true
+                textView.insertText(pair.opener + pair.closer,
+                                    replacementRange: affectedCharRange)
+                isInsertingAutoClose = false
+                textView.setSelectedRange(
+                    NSRange(location: affectedCharRange.location + pair.opener.utf16.count,
+                            length: 0))
+                return false
+            }
+
+            if preferences.autoCloseTags,
+               replacement == ">",
+               let language = boundDoc.flatMap({ Language(rawValue: $0.language) }),
+               language == .html || language == .xml {
+                var lineStart = 0
+                nsText.getLineStart(&lineStart, end: nil, contentsEnd: nil,
+                                    for: NSRange(location: location, length: 0))
+                let linePrefix = nsText.substring(
+                    with: NSRange(location: lineStart, length: location - lineStart))
+                if let suffix = Self.autoCloseTagSuffix(beforeCaret: linePrefix) {
+                    isInsertingAutoClose = true
+                    textView.insertText(">" + suffix, replacementRange: affectedCharRange)
+                    isInsertingAutoClose = false
+                    textView.setSelectedRange(
+                        NSRange(location: affectedCharRange.location + 1, length: 0))
+                    return false
+                }
+            }
         }
 
         // Remember the post-edit range so textDidChange can re-tokenize only
@@ -5743,15 +5780,84 @@ extension MainWindowController: NSTextViewDelegate {
         return NSMakeRange(start, length)
     }
 
-    /// The closer Auto-close inserts for a typed opener, or `nil` for every
-    /// character that should be typed literally.
+    /// The predefined opener/closer pairs Auto-close understands.
+    static let autoClosePairs: [(opener: String, closer: String)] = [
+        ("(", ")"), ("[", "]"), ("{", "}"), ("\"", "\""), ("'", "'")
+    ]
+
+    /// The closer Auto-close inserts for a typed predefined opener, or `nil`
+    /// for every character that should be typed literally.
     static func autoCloseCloser(for replacement: String) -> String? {
-        switch replacement {
-        case "(": return ")"
-        case "[": return "]"
-        case "{": return "}"
-        default: return nil
+        autoClosePairs.first(where: { $0.opener == replacement })?.closer
+    }
+
+    /// Resolves a typed character to its opener/closer pair, checking the five
+    /// predefined pairs first and then each custom pair. A custom value is used
+    /// only when it is exactly two characters and the typed character is its
+    /// opening character.
+    static func autoClosePair(for replacement: String,
+                              customPairs: [String] = []) -> (opener: String, closer: String)? {
+        if let closer = autoCloseCloser(for: replacement) {
+            return (replacement, closer)
         }
+        for raw in customPairs {
+            let characters = Array(raw)
+            guard characters.count == 2 else { continue }
+            let opener = String(characters[0])
+            guard opener == replacement else { continue }
+            return (opener, String(characters[1]))
+        }
+        return nil
+    }
+
+    /// N++ context rules: insert a closer only when the caret sits inside an
+    /// empty pair, has whitespace/newline (or document edge) on both sides, or
+    /// has whitespace/newline before and a closing bracket after. Everything
+    /// else (notably apostrophes inside words) falls through to literal typing.
+    static func shouldAutoClose(opener: String,
+                                closer: String,
+                                previous: String?,
+                                next: String?) -> Bool {
+        if previous == opener && next == closer { return true }
+        let previousBoundary = isBoundaryOrWhitespace(previous)
+        if previousBoundary && isBoundaryOrWhitespace(next) { return true }
+        if previousBoundary, let next, [")", "]", "}"].contains(next) { return true }
+        return false
+    }
+
+    private static func isBoundaryOrWhitespace(_ character: String?) -> Bool {
+        guard let character, !character.isEmpty else { return true }
+        return character.rangeOfCharacter(from: .whitespacesAndNewlines) != nil
+    }
+
+    /// Inspects the text from the current line start to the caret. When typing
+    /// `>` would finish a plain opening tag, returns the `</name>` suffix to
+    /// insert after it; closing tags, declarations, and self-closing tags
+    /// return `nil`.
+    static func autoCloseTagSuffix(beforeCaret: String) -> String? {
+        guard let lessThan = beforeCaret.lastIndex(of: "<") else { return nil }
+        let body = beforeCaret[beforeCaret.index(after: lessThan)...]
+        guard let first = body.first,
+              first != "/", first != "!", first != "?",
+              first.isASCII, first.isLetter else { return nil }
+
+        var name = String(first)
+        var index = body.index(after: body.startIndex)
+        while index < body.endIndex {
+            let character = body[index]
+            if character.isASCII && (character.isLetter || character.isNumber || character == "-") {
+                name.append(character)
+                index = body.index(after: index)
+            } else {
+                break
+            }
+        }
+        if index < body.endIndex {
+            guard body[index].isWhitespace else { return nil }
+        }
+        let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.hasSuffix("/") else { return nil }
+        return "</\(name)>"
     }
 
     /// The text Return inserts when Auto-indent is on: a newline plus the

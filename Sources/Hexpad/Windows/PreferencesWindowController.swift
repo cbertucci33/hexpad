@@ -69,6 +69,14 @@ struct Preferences: Codable, Equatable {
     var wordWrap: Bool
     var autoIndent: Bool
     var autoCloseBrackets: Bool
+    /// Whether typing `>` to finish an HTML/XML opening tag inserts the
+    /// matching closing tag. Off by default; global to every pane.
+    var autoCloseTags: Bool
+    /// Optional custom single-character auto-close pairs, each stored as a
+    /// two-character string (opener then closer), e.g. "«»". Empty disables.
+    var customAutoClosePair1: String
+    var customAutoClosePair2: String
+    var customAutoClosePair3: String
     /// Whether spaces and tabs render as middle dots and arrows (View > Show
     /// Symbol > Show Space and Tab). Off by default; global to every pane.
     var showWhitespace: Bool
@@ -134,6 +142,10 @@ struct Preferences: Codable, Equatable {
          wordWrap: Bool = false,
          autoIndent: Bool = true,
          autoCloseBrackets: Bool = false,
+         autoCloseTags: Bool = false,
+         customAutoClosePair1: String = "",
+         customAutoClosePair2: String = "",
+         customAutoClosePair3: String = "",
          showWhitespace: Bool = false,
          showEOL: Bool = false,
          showIndentGuide: Bool = false,
@@ -158,6 +170,10 @@ struct Preferences: Codable, Equatable {
         self.wordWrap = wordWrap
         self.autoIndent = autoIndent
         self.autoCloseBrackets = autoCloseBrackets
+        self.autoCloseTags = autoCloseTags
+        self.customAutoClosePair1 = customAutoClosePair1
+        self.customAutoClosePair2 = customAutoClosePair2
+        self.customAutoClosePair3 = customAutoClosePair3
         self.showWhitespace = showWhitespace
         self.showEOL = showEOL
         self.showIndentGuide = showIndentGuide
@@ -231,9 +247,17 @@ struct Preferences: Codable, Equatable {
         if result.dateFormatString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             result.dateFormatString = Preferences.defaults.dateFormatString
         }
+        result.customAutoClosePair1 = Self.normalizedPair(result.customAutoClosePair1)
+        result.customAutoClosePair2 = Self.normalizedPair(result.customAutoClosePair2)
+        result.customAutoClosePair3 = Self.normalizedPair(result.customAutoClosePair3)
         result.version = Preferences.currentVersion
 
         return result
+    }
+
+    /// Trims surrounding whitespace and keeps at most two characters.
+    private static func normalizedPair(_ value: String) -> String {
+        String(value.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2))
     }
 
     // Per-key decoding: a type mismatch on one key must not discard the rest.
@@ -241,6 +265,7 @@ struct Preferences: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case fontFamily, fontSize, wordWrap, autoIndent, autoCloseBrackets
+        case autoCloseTags, customAutoClosePair1, customAutoClosePair2, customAutoClosePair3
         case showWhitespace, showEOL, showIndentGuide
         case minimapVisible
         case tabSize, useTabs, theme, version
@@ -261,6 +286,14 @@ struct Preferences: Codable, Equatable {
         autoIndent = (try? container.decode(Bool.self, forKey: .autoIndent)) ?? fallback.autoIndent
         autoCloseBrackets = (try? container.decode(Bool.self, forKey: .autoCloseBrackets))
             ?? fallback.autoCloseBrackets
+        autoCloseTags = (try? container.decode(Bool.self, forKey: .autoCloseTags))
+            ?? fallback.autoCloseTags
+        customAutoClosePair1 = (try? container.decode(String.self, forKey: .customAutoClosePair1))
+            ?? fallback.customAutoClosePair1
+        customAutoClosePair2 = (try? container.decode(String.self, forKey: .customAutoClosePair2))
+            ?? fallback.customAutoClosePair2
+        customAutoClosePair3 = (try? container.decode(String.self, forKey: .customAutoClosePair3))
+            ?? fallback.customAutoClosePair3
         showWhitespace = (try? container.decode(Bool.self, forKey: .showWhitespace))
             ?? fallback.showWhitespace
         showEOL = (try? container.decode(Bool.self, forKey: .showEOL))
@@ -564,6 +597,11 @@ final class PreferencesWindowController: NSWindowController {
                                               target: nil, action: nil)
     private let autoCloseCheckbox = NSButton(checkboxWithTitle: "Auto-close brackets and quotes",
                                              target: nil, action: nil)
+    private let autoCloseTagsCheckbox = NSButton(checkboxWithTitle: "Auto-close HTML/XML tags",
+                                                 target: nil, action: nil)
+    private let customAutoClosePair1Field = NSTextField()
+    private let customAutoClosePair2Field = NSTextField()
+    private let customAutoClosePair3Field = NSTextField()
     private let whitespaceCheckbox = NSButton(checkboxWithTitle: "Show spaces and tabs",
                                               target: nil, action: nil)
     private let eolCheckbox = NSButton(checkboxWithTitle: "Show end-of-line characters",
@@ -755,6 +793,21 @@ final class PreferencesWindowController: NSWindowController {
             pane.addArrangedSubview(checkbox)
         }
 
+        autoCloseTagsCheckbox.target = self
+        autoCloseTagsCheckbox.action = #selector(editorCheckboxChanged)
+        pane.addArrangedSubview(autoCloseTagsCheckbox)
+
+        for (index, field) in [customAutoClosePair1Field, customAutoClosePair2Field,
+                               customAutoClosePair3Field].enumerated() {
+            field.widthAnchor.constraint(equalToConstant: 52).isActive = true
+            field.placeholderString = "«»"
+            field.target = self
+            field.action = #selector(customAutoClosePairChanged)
+            pane.addArrangedSubview(row("Custom pair \(index + 1):", field))
+        }
+        pane.addArrangedSubview(hintLabel("Custom pairs: two characters, e.g. «» (leave empty to "
+            + "disable). The first character opens and the second closes."))
+
         tabSizeField.alignment = .right
         tabSizeField.target = self
         tabSizeField.action = #selector(tabSizeChanged)
@@ -940,6 +993,10 @@ final class PreferencesWindowController: NSWindowController {
         wordWrapCheckbox.state = preferences.wordWrap ? .on : .off
         autoIndentCheckbox.state = preferences.autoIndent ? .on : .off
         autoCloseCheckbox.state = preferences.autoCloseBrackets ? .on : .off
+        autoCloseTagsCheckbox.state = preferences.autoCloseTags ? .on : .off
+        customAutoClosePair1Field.stringValue = preferences.customAutoClosePair1
+        customAutoClosePair2Field.stringValue = preferences.customAutoClosePair2
+        customAutoClosePair3Field.stringValue = preferences.customAutoClosePair3
         whitespaceCheckbox.state = preferences.showWhitespace ? .on : .off
         eolCheckbox.state = preferences.showEOL ? .on : .off
         indentGuideCheckbox.state = preferences.showIndentGuide ? .on : .off
@@ -1001,10 +1058,22 @@ final class PreferencesWindowController: NSWindowController {
             $0.wordWrap = wordWrapCheckbox.state == .on
             $0.autoIndent = autoIndentCheckbox.state == .on
             $0.autoCloseBrackets = autoCloseCheckbox.state == .on
+            $0.autoCloseTags = autoCloseTagsCheckbox.state == .on
             $0.showWhitespace = whitespaceCheckbox.state == .on
             $0.showEOL = eolCheckbox.state == .on
             $0.showIndentGuide = indentGuideCheckbox.state == .on
             $0.minimapVisible = minimapCheckbox.state == .on
+        }
+    }
+
+    @objc private func customAutoClosePairChanged() {
+        persist {
+            $0.customAutoClosePair1 = customAutoClosePair1Field.stringValue
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            $0.customAutoClosePair2 = customAutoClosePair2Field.stringValue
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            $0.customAutoClosePair3 = customAutoClosePair3Field.stringValue
+                .trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }
 
