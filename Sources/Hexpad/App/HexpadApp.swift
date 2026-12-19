@@ -5,9 +5,28 @@ import Sparkle
 @main
 class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     
+    /// Command-line options parsed from the launch arguments. Set for real
+    /// in `main()` before the app starts; the default covers delegates that
+    /// AppKit (or a test host) creates without going through `main()`.
+    static var launchOptions: CommandLineOptions =
+        CommandLineOptions.parse(CommandLine.arguments)
+
+    /// Instance view of the shared ``launchOptions`` above, so a delegate
+    /// instance can be handed a specific set of options.
+    var launchOptions: CommandLineOptions {
+        get { Self.launchOptions }
+        set { Self.launchOptions = newValue }
+    }
+
     // No MainMenu.nib exists, so the @main synthesis would never connect a delegate.
     // Bootstrap manually: create the app, attach the delegate, run.
     static func main() {
+        launchOptions = CommandLineOptions.parse(CommandLine.arguments)
+        if launchOptions.help {
+            FileHandle.standardOutput.write(
+                Data((CommandLineOptions.usage + "\n").utf8))
+            exit(0)
+        }
         let app = NSApplication.shared
         let delegate = HexpadAppDelegate()
         app.delegate = delegate
@@ -119,7 +138,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         window.makeKeyAndOrderFront(nil)
         
         controller.recentFilesManager = recentFilesManager
-        let didRestoreSession = restoreSession()
+        let didRestoreSession = restoreLaunchSession()
         // Persisted font/wrap/theme preferences are the startup defaults. The
         // restore path binds a tab and would otherwise leave a fresh install on
         // the built-in defaults until the first tab switch.
@@ -133,6 +152,11 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         // is in place, so these tabs land in the window the user actually sees.
         didFinishLaunching = true
         drainPendingExternalURLs()
+        // Command-line files last: if Launch Services delivered the same
+        // paths, `openFile(atPath:)` dedupes to the open tab, and applying
+        // `-ro`/`-l`/`-c` afterwards keeps the final caret where the
+        // invocation asked for it.
+        openCommandLineFiles()
     }
     
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -271,6 +295,16 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     /// own scheduled writes (`isAdditionalWindow`), so this is the only path
     /// that can persist their buffers.
     private func saveMergedSession() {
+        // A `-nosession` launch must not overwrite the saved session on
+        // quit/close: drop every pending debounced build/write, then keep
+        // this launch's tabs out of session.json entirely.
+        if Self.launchOptions.noSession {
+            for controller in allWindowControllers {
+                controller.cancelPendingSessionSnapshot()
+            }
+            SessionStore.cancelScheduledSave()
+            return
+        }
         // The Backup preference can turn session snapshots off entirely: quitting
         // then leaves the previous file untouched and the next launch starts
         // empty instead of restoring stale tabs.
@@ -301,7 +335,56 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     private func restoreSession() -> Bool {
         guard PreferencesStore.load().sessionSnapshotEnabled else { return false }
         guard let (tabs, index) = SessionStore.restore() else { return false }
-        
+        return applyRestoredTabs(tabs, selectedIndex: index)
+    }
+
+    /// The session a launch starts from, following the command-line flags:
+    /// `-openSession <path>` loads that file instead of the saved session
+    /// (an explicit request, so it applies even with `-nosession`, which
+    /// still suppresses the save on quit), `-nosession` alone restores
+    /// nothing, and a bad explicit file reports an alert and falls back to
+    /// the normal launch path.
+    private func restoreLaunchSession() -> Bool {
+        let options = Self.launchOptions
+        if let path = options.openSessionPath {
+            if let restored = restoreSessionFromFile(atPath: path) {
+                return restored
+            }
+            // Bad file: fall back to the normal launch.
+            return options.noSession ? false : restoreSession()
+        }
+        return options.noSession ? false : restoreSession()
+    }
+
+    /// Loads an explicit session file (`-openSession`) through the same
+    /// throwing decoder as File > Load Session…. Returns nil (after showing
+    /// an alert) when the file cannot be read, so the caller can fall back
+    /// to a normal launch with the workspace intact.
+    private func restoreSessionFromFile(atPath path: String) -> Bool? {
+        do {
+            let snapshot = try SessionStore.loadSnapshot(from: URL(fileURLWithPath: path))
+            let tabs = TabStore.fromSessionData(snapshot.tabs)
+            return applyRestoredTabs(tabs, selectedIndex: snapshot.selectedIndex)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Could Not Open Session"
+            if (error as? SessionFileError) == .invalidFormat {
+                alert.informativeText = "The session file \u{201C}\(path)\u{201D} is not a valid Hexpad session."
+            } else {
+                alert.informativeText = "Failed to load the session file \u{201C}\(path)\u{201D}: \(error.localizedDescription)"
+            }
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: "OK")
+            alert.runModal()
+            return nil
+        }
+    }
+
+    /// Applies restored tabs to the launch window: the restorable filter and
+    /// selection resolution shared by the saved session and an explicit
+    /// `-openSession` file. Returns whether any document survived.
+    @discardableResult
+    private func applyRestoredTabs(_ tabs: TabStore, selectedIndex index: Int) -> Bool {
         // Resolve the saved selection by identity in the pre-filter array.
         // Restored documents get fresh UUIDs, so the persisted id cannot be
         // used; filtering can also drop tabs before the selection, which is
@@ -1113,6 +1196,80 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         let urls = pendingExternalURLs
         pendingExternalURLs.removeAll()
         openExternalFiles(urls)
+    }
+
+    /// Opens the files named on the command line in the launch window,
+    /// through the standard `openFile(atPath:)` path (dedupe, encoding
+    /// detection, recents). After each file opens, `-ro` is applied to its
+    /// document and `-l`/`-c` move the caret, clamped to the document.
+    private func openCommandLineFiles() {
+        let options = Self.launchOptions
+        guard !options.files.isEmpty, let controller = windowController else { return }
+        for path in options.files {
+            controller.openFile(atPath: path)
+            guard let document = Self.commandLineDocument(in: controller, forPath: path) else { continue }
+            if options.readOnly {
+                document.setReadOnly(true)
+            }
+            if let line = options.line {
+                revealCommandLinePosition(line: line, column: options.column,
+                                           in: controller, document: document)
+            }
+        }
+    }
+
+    /// The open tab for a command-line path, matched on the standardized
+    /// file URL so relative spellings resolve the way `openFile(atPath:)`
+    /// resolved them. Searches both split groups, like the controller's
+    /// own dedupe.
+    private static func commandLineDocument(in controller: MainWindowController,
+                                            forPath path: String) -> DocumentModel? {
+        let documents = controller.allPanes.flatMap { $0.tabStore.documents }
+        let requested = URL(fileURLWithPath: path).standardizedFileURL.path
+        if let match = documents.first(where: { $0.filePath?.standardizedFileURL.path == requested }) {
+            return match
+        }
+        // A relative path the URL layer did not absolutize: retry against
+        // the process working directory before giving up.
+        let expanded: String
+        if path.hasPrefix("/") {
+            expanded = path
+        } else {
+            expanded = (FileManager.default.currentDirectoryPath as NSString)
+                .appendingPathComponent(path)
+        }
+        let expandedPath = URL(fileURLWithPath: expanded).standardizedFileURL.path
+        return documents.first(where: { $0.filePath?.standardizedFileURL.path == expandedPath })
+    }
+
+    /// Moves the caret to the 1-based `line`/`column` in `document` and
+    /// scrolls it into view, clamped to the document. Mirrors `revealLine`:
+    /// the line clamps to the last line, the column to that line's length.
+    /// Only runs when `document` is the controller's selected tab, since
+    /// that is the buffer the editor is bound to.
+    private func revealCommandLinePosition(line: Int, column: Int?,
+                                           in controller: MainWindowController,
+                                           document: DocumentModel) {
+        guard controller.tabStore.selectedDocument === document,
+              let editor = controller.editorTextView else { return }
+        let text = editor.string
+        let index = LineIndex(text)
+        let clampedLine = min(max(line, 1), max(index.count, 1))
+        let lineStart = GoToLineWindowController.lineStartRange(forLine: clampedLine, in: text).location
+        // The line's own length excludes its trailing LF: the next line
+        // starts one past it, and the last line runs to the end of the text.
+        let lineEnd: Int
+        if clampedLine < index.lineStarts.count {
+            lineEnd = max(lineStart, index.lineStarts[clampedLine] - 1)
+        } else {
+            lineEnd = index.textLength
+        }
+        let columnOffset = max((column ?? 1) - 1, 0)
+        let location = min(lineStart + columnOffset, lineEnd)
+        let range = NSRange(location: location, length: 0)
+        editor.setSelectedRange(range)
+        editor.scrollRangeToVisible(range)
+        controller.view.window?.makeFirstResponder(editor)
     }
 
     // MARK: - Services (Finder → Services → Open in Hexpad)

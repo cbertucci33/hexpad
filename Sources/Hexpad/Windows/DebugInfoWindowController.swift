@@ -101,15 +101,26 @@ final class DebugInfoWindowController {
         """
         Command Line Arguments
 
-        Hexpad opens files handed to it by Launch Services. It defines no
-        command-line flags of its own.
+        Hexpad opens files handed to it by Launch Services and also accepts
+        its own command-line flags. On macOS, flags are passed to the app
+        through `open --args`:
+
+          -h, --help            Show help and exit without opening a window
+          -l <line>             Go to 1-based line <line> in the opened file
+          -c <column>           Go to 1-based column <column> (used with -l)
+          -ro                   Open files read-only
+          -nosession            Do not restore or save the session for this launch
+          -openSession <path>   Open the session file at <path> instead of the saved session
 
         Supported usage:
           open -a Hexpad file.txt
           open -a Hexpad file1.txt file2.md
+          open -a Hexpad --args -l 42 path/to/file.swift
+          open -a Hexpad --args -h
 
-        Each argument is treated as a file path or URL and opened in its own tab.
-        If Hexpad is not already running, a window is created for the files.
+        Each file argument is treated as a file path or URL and opened in its
+        own tab. If Hexpad is not already running, a window is created for
+        the files. Unknown flags are ignored.
 
         Files can also be opened with File > Open, by dragging onto the Dock
         icon, or by double-clicking in Finder.
