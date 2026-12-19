@@ -38,7 +38,7 @@ extension HexpadAppDelegate {
         hideOthersItem.keyEquivalentModifierMask = [.command, .option]
         let showAllItem = NSMenuItem(title: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         let quitItem = NSMenuItem(title: "Quit Hexpad", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        
+
         appSubMenu.addItem(aboutItem)
         appSubMenu.addItem(.separator())
         appSubMenu.addItem(checkForUpdatesItem)

@@ -95,9 +95,9 @@ public enum Language: String, CaseIterable, Identifiable {
     case scheme = "Scheme"
     case verilog = "Verilog"
     case vhdl = "VHDL"
-    
+
     public var id: String { rawValue }
-    
+
     public static func fromFileName(_ name: String) -> Language {
         let lower = name.lowercased()
         switch lower {
@@ -261,7 +261,7 @@ public struct Theme {
     public let colors: [TokenType: NSColor]
     public let background: NSColor
     public let foreground: NSColor
-    
+
     public init(name: String,
                 colors: [TokenType: NSColor],
                 background: NSColor = .textBackgroundColor,
@@ -275,7 +275,7 @@ public struct Theme {
 
 /// Regex-based syntax tokenizer
 public final class SyntaxTokenizer {
-    
+
     // MARK: - Rule Metadata
 
     /// Every highlighted language is described by a `LexerDefinition` in

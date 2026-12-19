@@ -430,7 +430,7 @@ final class LineNumberGutter: NSView {
             .font: font,
             // tertiaryLabelColor resolves to ~26% black in Light appearance,
             // which is too faint for 10pt digits on the now-light rail.
-            .foregroundColor: NSColor.secondaryLabelColor,
+            .foregroundColor: NSColor.secondaryLabelColor
         ]
         let rows = Self.rows(in: textView, lineIndex: lineIndexProvider?())
         let markers = foldMarkersProvider?() ?? [:]

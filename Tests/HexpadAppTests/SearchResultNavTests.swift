@@ -101,7 +101,7 @@ final class SearchResultNavTests: XCTestCase {
             (1, 2, 0, 1, "Result 2 of 4"),
             (2, 4, 1, 0, "Result 3 of 4"),
             (3, 6, 2, 0, "Result 4 of 4"),
-            (0, 1, 0, 0, "Result 1 of 4"), // wrap at the last result
+            (0, 1, 0, 0, "Result 1 of 4") // wrap at the last result
         ]
         for (index, row, docIndex, matchIndex, status) in steps {
             controller.nextSearchResult(nil)
@@ -124,7 +124,7 @@ final class SearchResultNavTests: XCTestCase {
             (2, 4, 1, 0, "Result 3 of 4"),
             (1, 2, 0, 1, "Result 2 of 4"),
             (0, 1, 0, 0, "Result 1 of 4"),
-            (3, 6, 2, 0, "Result 4 of 4"), // wrap at the first result
+            (3, 6, 2, 0, "Result 4 of 4") // wrap at the first result
         ]
         for (index, row, docIndex, matchIndex, status) in steps {
             controller.previousSearchResult(nil)

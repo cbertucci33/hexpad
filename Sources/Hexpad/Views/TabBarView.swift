@@ -20,7 +20,7 @@ enum ChromeColor {
 }
 
 class TabBarView: NSView {
-    
+
     private let tabStore: TabStore
     private var tabButtons: [TabButton] = []
 
@@ -119,7 +119,7 @@ class TabBarView: NSView {
     /// buttons are only re-slotted for visual feedback.
     private var previewOrder: [TabButton]?
     private var previewDraggedButton: TabButton?
-    
+
     init(tabStore: TabStore) {
         self.tabStore = tabStore
         super.init(frame: .zero)
@@ -198,7 +198,7 @@ class TabBarView: NSView {
         origin.x = max(0, min(origin.x, max(0, frame.width - scrollView.contentSize.width)))
         scrollView.contentView.setBoundsOrigin(origin)
     }
-    
+
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
@@ -216,12 +216,12 @@ class TabBarView: NSView {
         refreshChromeColors()
         tabButtons.forEach { $0.refreshChromeColors() }
     }
-    
+
     deinit {
         NotificationCenter.default.removeObserver(self)
         Self.liveBars.removeAll { $0 === self }
     }
-    
+
     func fitWidthToClip() {
         let clipWidth = enclosingScrollView?.contentSize.width ?? bounds.width
         let totalTabsWidth = CGFloat(tabStore.count) * (140 + 2) - 2
@@ -269,7 +269,7 @@ class TabBarView: NSView {
             liveIDs.formUnion(bar.tabStore.documents.map(\.id))
         }
         Self.creationDates = Self.creationDates.filter { liveIDs.contains($0.key) }
-        
+
         fitWidthToClip()
         updateOverflowState()
     }
@@ -353,7 +353,7 @@ class TabBarView: NSView {
         guard dest >= 0, dest < count else { return }
         moveTab(from: current, to: dest)
     }
-    
+
     // MARK: - Drag reorder
 
     /// Single reorder path shared by drag-reorder, Option+wheel, and View >
@@ -481,7 +481,7 @@ class TabBarView: NSView {
         NotificationCenter.default.post(name: NSNotification.Name("TabStoreSelectedIndexDidChange"), object: nil)
         onChange?()
     }
-    
+
     /// Selects `index` and notifies observers. Left-click and right-click
     /// both funnel through here, so one gesture can never select twice.
     private func selectTab(at index: Int) {
@@ -509,7 +509,7 @@ class TabBarView: NSView {
         lastContextMenu = menu
         return menu
     }
-    
+
     @objc private func selectedIndexDidChange() {
         for (i, btn) in tabButtons.enumerated() {
             btn.isSelected = i == tabStore.selectedIndex
@@ -526,7 +526,7 @@ class TabBarView: NSView {
 }
 
 class TabButton: NSButton {
-    
+
     let doc: DocumentModel
     let index: Int
     let tabWidth: CGFloat
@@ -586,7 +586,7 @@ class TabButton: NSButton {
         super.init(frame: .zero)
         setupUI()
     }
-    
+
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
@@ -616,7 +616,7 @@ class TabButton: NSButton {
         setAccessibilityLabel(doc.name)
         setAccessibilityRole(.button)
         setAccessibilityValue(doc.unsavedChanges ? "modified" : nil)
-        
+
         let title = NSTextField(labelWithString: TabLabel.truncated(displayName,
                                                                     maxLength: maxLabelLength))
         title.font = NSFont.systemFont(ofSize: 12)
@@ -624,7 +624,7 @@ class TabButton: NSButton {
         title.frame = NSRect(x: 8, y: (tabHeight - 16) / 2, width: tabWidth - 40, height: 16)
         addSubview(title)
         titleLabel = title
-        
+
         let dot = NSView(frame: NSRect(x: tabWidth - 50, y: tabHeight / 2 - 3, width: 6, height: 6))
         dot.wantsLayer = true
         dot.layer?.cornerRadius = 3
@@ -632,7 +632,7 @@ class TabButton: NSButton {
         dot.isHidden = !doc.unsavedChanges
         addSubview(dot)
         dirtyIndicator = dot
-        
+
         let closeBtn = NSButton(frame: NSRect(x: tabWidth - 18, y: tabHeight / 2 - 8, width: 16, height: 16))
         closeBtn.bezelStyle = .regularSquare
         closeBtn.title = "×"
@@ -644,7 +644,7 @@ class TabButton: NSButton {
         closeBtn.setAccessibilityRole(.button)
         addSubview(closeBtn)
         closeButton = closeBtn
-        
+
         // Hover tracking for `.activeAndHover`. `.inVisibleRect` keeps the area
         // correct even though the frame is assigned after init in reloadTabs().
         let hoverArea = NSTrackingArea(rect: bounds,
@@ -714,7 +714,7 @@ class TabButton: NSButton {
             closeButton.isHidden = !(isSelected || isHovered)
         }
     }
-    
+
     var isSelected: Bool = false {
         didSet {
             refreshChromeColors()
@@ -744,7 +744,7 @@ class TabButton: NSButton {
         refreshChromeColors()
         needsDisplay = true
     }
-    
+
     @objc private func closeTabClicked() {
         // The bar identity rides along so closing a tab in the unfocused group
         // targets that group's store, not whichever group happens to be focused.
@@ -845,13 +845,13 @@ class TabButton: NSButton {
         }
         reorderDelegate?.commitDragPreview()
     }
-    
+
     /// Updates this button's dot without rebuilding the bar. Called on typing.
     func refreshDirtyIndicator() {
         dirtyIndicator?.isHidden = !doc.unsavedChanges
         setAccessibilityValue(doc.unsavedChanges ? "modified" : nil)
     }
-    
+
     @objc private func modifiedDidChange() {
         dirtyIndicator?.isHidden = !doc.unsavedChanges
         setAccessibilityValue(doc.unsavedChanges ? "modified" : nil)
@@ -860,7 +860,7 @@ class TabButton: NSButton {
         closeButton?.setAccessibilityLabel("Close \(doc.name)")
         refreshToolTip()
     }
-    
+
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         if isSelected {

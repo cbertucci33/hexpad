@@ -430,7 +430,7 @@ extension FindAllTests {
             ("Select and Find Next", #selector(MainWindowController.selectAndFindNext(_:))),
             ("Select and Find Previous", #selector(MainWindowController.selectAndFindPrevious(_:))),
             ("Find (Volatile) Next", #selector(MainWindowController.findVolatileNext(_:))),
-            ("Find (Volatile) Previous", #selector(MainWindowController.findVolatilePrevious(_:))),
+            ("Find (Volatile) Previous", #selector(MainWindowController.findVolatilePrevious(_:)))
         ]
         for (title, action) in expected {
             let item = try XCTUnwrap(searchMenu.items.first { $0.title == title })
@@ -775,4 +775,3 @@ extension FindAllTests {
         XCTAssertNil(item.target, "nil target routes to the focused window's controller")
     }
 }
-

@@ -135,7 +135,7 @@ extension HexpadAppDelegate {
                                          action: #selector(HexpadAppDelegate.moveToTrash(_:)),
                                          keyEquivalent: "")
         moveToTrashItem.target = self
-        
+
         // Open Recent submenu
         let openRecentItem = NSMenuItem(title: "Open Recent", action: nil, keyEquivalent: "")
         let openRecentMenu = NSMenu(title: "Open Recent")
@@ -145,7 +145,7 @@ extension HexpadAppDelegate {
         for item in makeRecentFileCommandItems() {
             openRecentMenu.addItem(item)
         }
-        
+
         fileMenu.addItem(newWindowItem)
         fileMenu.addItem(newItem)
         fileMenu.addItem(openItem)

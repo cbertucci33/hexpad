@@ -13,11 +13,6 @@ final class TestWindowShouldCloseTests: XCTestCase {
         return (delegate, controller, window)
     }
 
-    override func tearDown() {
-        // best-effort cleanup handled by individual tests
-        super.tearDown()
-    }
-
     // MARK: - Decision core (dialog-free)
 
     func testWindowShouldCloseResolutionNoDirtyProceeds() {

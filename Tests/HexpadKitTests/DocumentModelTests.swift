@@ -36,7 +36,7 @@ final class DocumentModelTests: XCTestCase {
         XCTAssertEqual(doc.eolType, "LF")
         XCTAssertEqual(doc.language, "Plain Text")
     }
-    
+
     func testModifiedState() {
         let doc = DocumentModel(text: "hello", filePath: URL(fileURLWithPath: "/tmp/test.txt"))
         doc.text = "world"
@@ -79,7 +79,7 @@ final class DocumentModelTests: XCTestCase {
         XCTAssertEqual(restored.documents.count, 1)
         XCTAssertEqual(restored.documents.first?.text, "untitled draft")
     }
-    
+
     func testEOLConversion() {
         let doc = DocumentModel(text: "a\nb\nc")
         XCTAssertFalse(doc.isModified)
@@ -99,14 +99,14 @@ final class DocumentModelTests: XCTestCase {
         XCTAssertEqual(doc.eolType, "CR")
         XCTAssertTrue(doc.isModified)
     }
-    
+
     func testSessionRoundTrip() {
         let doc = DocumentModel(text: "test", filePath: URL(fileURLWithPath: "/tmp/test.txt"), encoding: "UTF-8", eolType: "CRLF")
         doc.setLanguage("Python")
-        
+
         let data = doc.toSessionData()
         let restored = DocumentModel.fromSessionData(data)
-        
+
         XCTAssertNotNil(restored)
         XCTAssertEqual(restored?.text, "test")
         XCTAssertEqual(restored?.encoding, "UTF-8")
@@ -215,7 +215,7 @@ final class DocumentModelTests: XCTestCase {
         XCTAssertEqual(doc.text, "one\nTWO\nthree\n", "saving must not rewrite the buffer")
         XCTAssertFalse(doc.isModified)
     }
-    
+
     func testSessionWithoutFilePath() {
         let doc = DocumentModel(text: "untitled")
         let data = doc.toSessionData()
@@ -223,18 +223,18 @@ final class DocumentModelTests: XCTestCase {
         XCTAssertNotNil(restored)
         XCTAssertNotNil(restored?.id)
     }
-    
+
     // Saving ASCII-encoded text containing emoji must throw, not write an empty file.
     func testSaveASCIIWithEmojiThrows() throws {
         let tmp = FileManager.default.temporaryDirectory
             .appendingPathComponent("hexpad-\(UUID().uuidString).txt")
         defer { try? FileManager.default.removeItem(at: tmp) }
-        
+
         let doc = DocumentModel(text: "😀 hello", filePath: tmp, encoding: "ASCII")
         XCTAssertThrowsError(try doc.save()) { error in
             XCTAssert(error is DocumentError)
         }
-        
+
         // save() must throw BEFORE writing: no file should exist at all.
         XCTAssertFalse(FileManager.default.fileExists(atPath: tmp.path),
                        "save wrote a file despite unencodable text")

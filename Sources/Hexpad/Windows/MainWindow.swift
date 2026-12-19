@@ -2,11 +2,11 @@ import AppKit
 import HexpadKit
 
 class MainWindow: NSWindow {
-    
+
     init() {
         let rect = NSRect(x: 100, y: 100, width: 1000, height: 700)
         super.init(contentRect: rect, styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
-        
+
         title = "Hexpad"
         isReleasedWhenClosed = false
         // Custom session restore owns persistence (HexpadApp session.json).
@@ -20,7 +20,7 @@ class MainWindow: NSWindow {
         // merge Cmd+N windows into a macOS tab group and draw their own titlebar
         // chrome, so this window never participates in automatic tabbing.
         tabbingMode = .disallowed
-        
+
         let toolbar = NSToolbar(identifier: "MainWindowToolbar")
         toolbar.delegate = self
         // The default (automatic/unified) style measures 66pt on macOS 26,
@@ -55,7 +55,7 @@ private struct ToolbarItemSpec {
 }
 
 extension MainWindow {
-    
+
     /// N++ default order. NO separator items at all: every representation of
     /// spacing draws chrome on macOS 26 (custom NSBox → glass capsule, native
     /// .space → circular glass knob). The button groups read from AppKit's
@@ -76,7 +76,7 @@ extension MainWindow {
         .toolbarStartRecording, .toolbarStopRecording,
         .toolbarPlayback, .toolbarRunMacroMultipleTimes, .toolbarSaveMacro
     ]
-    
+
     private static let toolbarSpecs: [NSToolbarItem.Identifier: ToolbarItemSpec] = {
         let specs = [
             // File group. New is File > New Tab (a new document in N++ terms).
@@ -109,7 +109,7 @@ extension MainWindow {
                             toolTip: "File > Print: Opens the print dialog.",
                             symbolName: "printer",
                             action: #selector(MainWindowController.printDocument(_:)), targetsDelegate: false),
-            
+
             // Clipboard group — NSText selectors, nil-targeted like the Edit menu.
             ToolbarItemSpec(identifier: .toolbarCut, label: "Cut",
                             toolTip: "Edit > Cut: Cuts the selection to the clipboard.",
@@ -123,7 +123,7 @@ extension MainWindow {
                             toolTip: "Edit > Paste: Pastes from the clipboard.",
                             symbolName: "clipboard",
                             action: #selector(NSText.paste(_:)), targetsDelegate: false),
-            
+
             // Undo group — same raw selectors the Edit menu uses.
             ToolbarItemSpec(identifier: .toolbarUndo, label: "Undo",
                             toolTip: "Edit > Undo: Undoes the last action.",
@@ -133,7 +133,7 @@ extension MainWindow {
                             toolTip: "Edit > Redo: Redoes the last undone action.",
                             symbolName: "arrow.uturn.forward",
                             action: Selector(("redo:")), targetsDelegate: false),
-            
+
             // Search group. Find and Replace share the one bar but open
             // distinct modes: Find is query-only, Replace reveals the
             // replacement field and focuses it.
@@ -145,7 +145,7 @@ extension MainWindow {
                             toolTip: "Search > Replace: Opens the find bar with the replace field.",
                             symbolName: "arrow.left.arrow.right",
                             action: #selector(HexpadAppDelegate.toggleReplaceBar), targetsDelegate: true),
-            
+
             // View group.
             ToolbarItemSpec(identifier: .toolbarZoomIn, label: "Zoom In",
                             toolTip: "View > Zoom In: Increases the editor font size.",
@@ -239,7 +239,7 @@ extension MainWindow: NSToolbarDelegate {
             return nil
         }
         guard let spec = Self.toolbarSpecs[itemIdentifier] else { return nil }
-        
+
         let item = NSToolbarItem(itemIdentifier: itemIdentifier)
         item.label = spec.label
         item.toolTip = spec.toolTip
@@ -254,11 +254,11 @@ extension MainWindow: NSToolbarDelegate {
         item.isBordered = false
         return item
     }
-    
+
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         return Self.defaultToolbarIdentifiers + [.flexibleSpace]
     }
-    
+
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         return Self.defaultToolbarIdentifiers
     }

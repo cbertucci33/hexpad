@@ -851,7 +851,7 @@ extension MenuWiringTests {
             "First Tab", "Last Tab",
             "Move Tab to Start", "Move Tab to End",
             "Apply Color 1", "Apply Color 2", "Apply Color 3",
-            "Apply Color 4", "Apply Color 5", "Remove Color",
+            "Apply Color 4", "Apply Color 5", "Remove Color"
         ])
 
         for (offset, number) in (1...9).enumerated() {

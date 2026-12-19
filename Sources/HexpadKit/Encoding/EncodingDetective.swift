@@ -17,18 +17,18 @@ public final class EncodingDetective {
             ("OEM 861", 2147484694),
             ("OEM 862", 2147484695),
             ("OEM 863", 2147484696),
-            ("OEM 865", 2147484698),
+            ("OEM 865", 2147484698)
         ]),
         ("Central European", [
             ("ISO 8859-2", String.Encoding.isoLatin2.rawValue),
             ("OEM 852", 2147484690),
-            ("Windows-1250", String.Encoding.windowsCP1250.rawValue),
+            ("Windows-1250", String.Encoding.windowsCP1250.rawValue)
         ]),
         ("Baltic", [
             ("ISO 8859-4", 2147484164),
             ("ISO 8859-13", 2147484173),
             ("OEM 775", 2147484678),
-            ("Windows-1257", 2147484935),
+            ("Windows-1257", 2147484935)
         ]),
         ("Cyrillic", [
             ("ISO 8859-5", 2147484165),
@@ -36,53 +36,53 @@ public final class EncodingDetective {
             ("KOI8-U", 2147486216),
             ("OEM 855", 2147484691),
             ("OEM 866", 2147484699),
-            ("Windows-1251", String.Encoding.windowsCP1251.rawValue),
+            ("Windows-1251", String.Encoding.windowsCP1251.rawValue)
         ]),
         ("Greek", [
             ("ISO 8859-7", 2147484167),
             ("OEM 737", 2147484677),
             ("OEM 869", 2147484700),
-            ("Windows-1253", String.Encoding.windowsCP1253.rawValue),
+            ("Windows-1253", String.Encoding.windowsCP1253.rawValue)
         ]),
         ("Turkish", [
             ("ISO 8859-9", 2147484169),
             ("ISO 8859-3", 2147484163),
             ("OEM 857", 2147484692),
-            ("Windows-1254", String.Encoding.windowsCP1254.rawValue),
+            ("Windows-1254", String.Encoding.windowsCP1254.rawValue)
         ]),
         ("Hebrew", [
             ("ISO 8859-8", 2147484168),
             ("OEM 862", 2147484695),
-            ("Windows-1255", 2147484933),
+            ("Windows-1255", 2147484933)
         ]),
         ("Arabic", [
             ("ISO 8859-6", 2147484166),
-            ("Windows-1256", 2147484934),
+            ("Windows-1256", 2147484934)
         ]),
         ("North European", [
             ("OEM 861", 2147484694),
-            ("OEM 865", 2147484698),
+            ("OEM 865", 2147484698)
         ]),
         ("Vietnamese", [
-            ("Windows-1258", 2147484936),
+            ("Windows-1258", 2147484936)
         ]),
         ("Thai", [
-            ("TIS-620", 2147484701),
+            ("TIS-620", 2147484701)
         ]),
         ("Japanese", [
             ("Shift-JIS", String.Encoding.shiftJIS.rawValue),
-            ("Shift-JIS X0213", 2147486209),
+            ("Shift-JIS X0213", 2147486209)
         ]),
         ("Korean", [
             ("Windows 949", 2147484706),
-            ("EUC-KR", 2147486016),
+            ("EUC-KR", 2147486016)
         ]),
         ("Chinese", [
             ("Big5", 2147486211),
             ("GB2312", 2147486000),
             ("GBK", 2147484705),
-            ("GB18030", 2147485234),
-        ]),
+            ("GB18030", 2147485234)
+        ])
     ]
 
     /// Detect the encoding of raw data
@@ -90,33 +90,33 @@ public final class EncodingDetective {
         guard data.count > 2 else {
             return "UTF-8"
         }
-        
+
         // Check for BOM
         if let bom = detectBOM(of: data) {
             return bom
         }
-        
+
         // No BOM: fall back to a UTF-16 null-byte density heuristic
         if likelyUTF16WithoutBOM(data) {
             return "UTF-16"
         }
-        
+
         // Try strict UTF-8 first
         if isValidUTF8(data) {
             return "UTF-8"
         }
-        
+
         // Strict UTF-8 failed; look for high-byte patterns typical of CP1252/Latin-1
         if isPossiblyCP1252(data) {
             return "Windows-1252"
         }
-        
+
         // Fallback: assume UTF-8 (may have replacement characters)
         return "UTF-8"
     }
-    
+
     // MARK: - BOM detection
-    
+
     /// Detects a byte order mark at the start of `data`.
     /// Returns the encoding name of the detected BOM (e.g. "UTF-8", "UTF-16LE"),
     /// or nil when no BOM is present.
@@ -138,24 +138,24 @@ public final class EncodingDetective {
         }
         return nil
     }
-    
+
     /// Returns true when `data` begins with a UTF-8 byte order mark.
     public static func hasUTF8BOM(_ data: Data) -> Bool {
         data.count >= 3 && data.prefix(3) == Data([0xEF, 0xBB, 0xBF])
     }
-    
+
     /// Returns true when `data` begins with a UTF-16 little-endian byte order mark.
     public static func hasUTF16LEBOM(_ data: Data) -> Bool {
         data.count >= 2 && data.prefix(2) == Data([0xFF, 0xFE])
     }
-    
+
     /// Returns true when `data` begins with a UTF-16 big-endian byte order mark.
     public static func hasUTF16BEBOM(_ data: Data) -> Bool {
         data.count >= 2 && data.prefix(2) == Data([0xFE, 0xFF])
     }
-    
+
     // MARK: - BOM stripping
-    
+
     /// The byte order mark `encoding` should be written with, or nil when the
     /// encoding is BOM-less or is a native-order name (`"UTF-16"`, `"UTF-32"`)
     /// whose Foundation encoder already emits one.
@@ -209,9 +209,9 @@ public final class EncodingDetective {
         }
         return Data(stripped)
     }
-    
+
     // MARK: - Encoding heuristics
-    
+
     /// Strictly validates `data` as UTF-8 (rejects overlong encodings, surrogates, and code points above U+10FFFF).
     public static func isValidUTF8(_ data: Data) -> Bool {
         let bytes = Array(data)
@@ -264,7 +264,7 @@ public final class EncodingDetective {
         }
         return true
     }
-    
+
     /// Heuristic: returns true when strict UTF-8 validation failed but the data
     /// contains high-byte patterns (0x80...0xFF) typical of single-byte legacy
     /// encodings such as Windows-1252 / Latin-1.
@@ -272,7 +272,7 @@ public final class EncodingDetective {
         guard !isValidUTF8(data) else { return false }
         return Array(data).contains { $0 >= 0x80 }
     }
-    
+
     /// Heuristic: returns true when null-byte density in the leading bytes
     /// suggests UTF-16 encoding without a BOM.
     public static func likelyUTF16WithoutBOM(_ data: Data) -> Bool {
@@ -290,7 +290,7 @@ public final class EncodingDetective {
         // so roughly half of the sampled bytes are null terminators.
         return nulls * 4 > total
     }
-    
+
     /// Get encoding name from string encoding value
     public static func encodingName(from nsEncoding: UInt) -> String {
         switch nsEncoding {
@@ -354,7 +354,7 @@ public final class EncodingDetective {
         default: return "UTF-8"
         }
     }
-    
+
     /// Get UInt from encoding name
     ///
     /// Normalizes the input by stripping dashes and uppercasing so both spellings

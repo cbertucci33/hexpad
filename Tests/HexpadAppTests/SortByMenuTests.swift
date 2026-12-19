@@ -19,7 +19,7 @@ final class SortByMenuTests: XCTestCase {
         ("Length (Ascending)", "length", 1),
         ("Length (Descending)", "length", 0),
         ("Modified (Ascending)", "modified", 1),
-        ("Modified (Descending)", "modified", 0),
+        ("Modified (Descending)", "modified", 0)
     ]
 
     override func setUpWithError() throws {

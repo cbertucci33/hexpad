@@ -12,7 +12,7 @@ extension HexpadAppDelegate {
         bringAllToFrontItem.target = NSApp
         let fullscreenItem = NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
         fullscreenItem.keyEquivalentModifierMask = [.command, .control]
-        
+
         windowMenu.addItem(minimizeItem)
         windowMenu.addItem(zoomItem)
         windowMenu.addItem(bringAllToFrontItem)
@@ -72,7 +72,7 @@ enum TabSortMenu {
             ("Length (Ascending)", .length, true),
             ("Length (Descending)", .length, false),
             ("Modified (Ascending)", .modified, true),
-            ("Modified (Descending)", .modified, false),
+            ("Modified (Descending)", .modified, false)
         ]
         for command in sortCommands {
             let item = NSMenuItem(title: command.title,

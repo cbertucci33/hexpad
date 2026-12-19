@@ -291,7 +291,7 @@ public enum TagMatcher {
     private static func findTagEnd(in ns: NSString, from index: Int) -> Int? {
         let length = ns.length
         var i = index
-        var quote: unichar? = nil
+        var quote: unichar?
         while i < length {
             let ch = ns.character(at: i)
             if let q = quote {

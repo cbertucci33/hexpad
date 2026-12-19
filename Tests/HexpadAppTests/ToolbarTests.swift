@@ -7,11 +7,11 @@ import HexpadKit
 /// independently of the production table so a reordered or mis-wired button
 /// fails the test rather than silently redefining "correct".
 final class ToolbarTests: XCTestCase {
-    
+
     private var window: MainWindow!
     private var appDelegate: HexpadAppDelegate!
     private var previousAppDelegate: NSApplicationDelegate?
-    
+
     override func setUp() {
         super.setUp()
         // Delegate-targeted toolbar items resolve through NSApp.delegate, just
@@ -22,22 +22,22 @@ final class ToolbarTests: XCTestCase {
         NSApp.delegate = appDelegate
         window = MainWindow()
     }
-    
+
     override func tearDown() {
         NSApp.delegate = previousAppDelegate
         appDelegate = nil
         window = nil
         super.tearDown()
     }
-    
+
     private var toolbar: NSToolbar { window.toolbar! }
-    
+
     private func item(for identifier: NSToolbarItem.Identifier) -> NSToolbarItem? {
         window.toolbar(toolbar,
                        itemForItemIdentifier: identifier,
                        willBeInsertedIntoToolbar: false)
     }
-    
+
     /// (identifier, label, action, targetsDelegate) in N++ default order.
     private var expectedButtons: [(NSToolbarItem.Identifier, String, Selector, Bool)] {
         [
@@ -89,7 +89,7 @@ final class ToolbarTests: XCTestCase {
              #selector(MainWindowController.saveRecordingAs(_:)), false)
         ]
     }
-    
+
     private var expectedDefaultIdentifiers: [NSToolbarItem.Identifier] {
         [
             .toolbarNew, .toolbarOpen, .toolbarSave, .toolbarSaveAll,
@@ -107,23 +107,23 @@ final class ToolbarTests: XCTestCase {
             .toolbarPlayback, .toolbarRunMacroMultipleTimes, .toolbarSaveMacro
         ]
     }
-    
+
     // MARK: - Ordering / customization
-    
+
     func testDefaultItemsAreTheThirtyOneNPlusButtonsInOrder() {
         let defaults = window.toolbarDefaultItemIdentifiers(toolbar)
         XCTAssertEqual(defaults, expectedDefaultIdentifiers)
         XCTAssertEqual(defaults.count, 31, "31 buttons, no separator items: every spacing representation draws chrome on macOS 26")
         XCTAssertEqual(Set(expectedButtons.map(\.0)).count, 31, "31 distinct buttons")
     }
-    
+
     func testAllowedItemsAreASupersetOfDefaultsAndIncludeFlexibleSpace() {
         let allowed = window.toolbarAllowedItemIdentifiers(toolbar)
         let defaults = window.toolbarDefaultItemIdentifiers(toolbar)
         XCTAssertTrue(Set(allowed).isSuperset(of: Set(defaults)))
         XCTAssertTrue(allowed.contains(.flexibleSpace))
     }
-    
+
     func testDelegateReturnsAnItemForEveryAllowedButtonIdentifier() {
         for identifier in window.toolbarAllowedItemIdentifiers(toolbar) {
             // `.space`/`.flexibleSpace` are standard identifiers built by
@@ -136,9 +136,9 @@ final class ToolbarTests: XCTestCase {
             XCTAssertEqual(built.itemIdentifier, identifier)
         }
     }
-    
+
     // MARK: - Button presentation
-    
+
     func testButtonsHaveExpectedLabelsToolTipsAndSFSymbolImages() {
         for (identifier, label, _, _) in expectedButtons {
             let built = item(for: identifier)
@@ -148,7 +148,7 @@ final class ToolbarTests: XCTestCase {
             XCTAssertFalse(built?.isNavigational ?? true, "buttons must be clickable")
         }
     }
-    
+
     /// Keep zero visible lines around toolbar icons. On macOS 26 every
     /// spacing representation draws chrome: custom-view items get glass
     /// capsules, and even AppKit's native `.space` renders a circular glass
@@ -178,9 +178,9 @@ final class ToolbarTests: XCTestCase {
         XCTAssertEqual(window.titlebarSeparatorStyle, .none)
         XCTAssertTrue(window.titlebarAppearsTransparent)
     }
-    
+
     // MARK: - Action / target wiring (mirrors the menu sections)
-    
+
     func testEachButtonActionAndTargetMatchesItsMenuConvention() {
         for (identifier, _, action, targetsDelegate) in expectedButtons {
             let built = try? XCTUnwrap(item(for: identifier))
@@ -194,7 +194,7 @@ final class ToolbarTests: XCTestCase {
             }
         }
     }
-    
+
     // MARK: - Find vs Replace
 
     /// Find and Replace must open distinct bars. Previously both search icons
@@ -244,7 +244,7 @@ final class ToolbarTests: XCTestCase {
                           "\(identifier.rawValue) action is not installed by the Edit menu")
         }
     }
-    
+
     // MARK: - Native window tabbing
 
     /// Hexpad tabs documents in its own TabBarView. A MainWindow that kept the
@@ -269,7 +269,7 @@ final class ToolbarTests: XCTestCase {
     }
 
     // MARK: - Saved chrome restore
-    
+
     /// The Post-It path captures `window.toolbar` and restores the same instance.
     /// A populated toolbar must survive that round trip unchanged.
     func testPostItChromeRestoreKeepsTheSameToolbarInstance() {
@@ -278,7 +278,7 @@ final class ToolbarTests: XCTestCase {
         _ = controller.view
         let original = window.toolbar
         XCTAssertNotNil(original)
-        
+
         controller.togglePostIt(nil)
         XCTAssertNil(window.toolbar, "Post-It hides the toolbar")
         controller.togglePostIt(nil)

@@ -116,7 +116,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
     /// whose flag changed; read-only is independent of the dirty flag, so this
     /// is deliberately separate from `DocumentModifiedDidChange`.
     public static let readOnlyDidChangeNotification = Notification.Name("DocumentReadOnlyDidChange")
-    
+
     /// Dirty means the in-memory text differs from what was last saved.
     /// This used to compare the file's on-disk mtime, which ordinary typing
     /// does not change, so a saved file never reported modified and quit-time
@@ -124,7 +124,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
     /// the app's external-change watcher resets the baseline via
     /// `reloadText(_:)` when it replaces a clean buffer.
     public var isModified: Bool { unsavedChanges }
-    
+
     /// Dirty means the buffer differs from the saved baseline, or a "Convert
     /// to" changed the save encoding or line endings without touching a single
     /// character. Backed by an explicit flag: comparing the whole buffer to the
@@ -144,7 +144,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
     /// cache work derived from the text (session snapshots, find matches, the
     /// function list) compare it instead of comparing whole strings.
     public private(set) var textRevision: Int = 0
-    
+
     private var _originalText: String = ""
     /// Authoritative O(1) dirty bit. Set by storage character edits (typing and
     /// programmatic replaces), cleared by save/reload. Undo/redo reconcile it
@@ -183,7 +183,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
     /// longer existed on disk. Recomputed at restore; not persisted in session
     /// JSON. Cleared after a successful save recreates the file.
     public var fileMissing: Bool = false
-    
+
     /// The encoding the buffer was decoded with (shown in the status bar).
     public var encoding: String { _encoding }
 
@@ -280,7 +280,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
         _encoding = encoding
         _saveEncoding = encoding
     }
-    
+
     public init(text: String = "", filePath: URL? = nil, encoding: String = "UTF-8", eolType: String? = nil) {
         self.id = UUID()
         self.filePath = filePath
@@ -505,7 +505,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
         // storage observer; the on-disk text it just loaded is the clean baseline.
         _isDirty = false
     }
-    
+
     public func setModified(_ modified: Bool) {
         if modified {
             _isDirty = true
@@ -527,7 +527,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
     public func noteExternalChange() {
         hasExternalChange = true
     }
-    
+
     public func save() throws {
         guard let filePath else {
             throw DocumentError.noFilePath
@@ -536,7 +536,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
         self.fileMissing = false
         self.setModified(false)
     }
-    
+
     public func saveAs(to url: URL) throws {
         try encodedData().write(to: url, options: .atomic)
         self.filePath = url
@@ -565,7 +565,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
         }
         return bom + data
     }
-    
+
     /// "Convert to" line endings: retarget the next save at `newType` without
     /// touching the buffer. The editor buffer stays LF-only because every
     /// line-based subsystem (gutter, folds, bookmarks, minimap, Ln/Col) keys on
@@ -632,7 +632,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
         _saveEncoding = encoding
         _saveConversionPending = true
     }
-    
+
     /// The text a session snapshot should persist, captured without paying the
     /// whole-buffer copy when that copy is avoidable.
     ///
@@ -696,7 +696,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
         }
         return data
     }
-    
+
     public static func fromSessionData(_ data: [String: Any]) -> DocumentModel? {
         // The persisted id is validated but intentionally not reused: every
         // restored document gets a fresh UUID, so per-id caches and watcher
@@ -801,7 +801,7 @@ public enum DocumentError: Error, LocalizedError {
     case noFilePath
     case saveFailed(String)
     case fileNotFound(URL)
-    
+
     public var errorDescription: String? {
         switch self {
         case .noFilePath: return "No file path available"

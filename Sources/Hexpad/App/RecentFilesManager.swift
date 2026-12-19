@@ -10,17 +10,17 @@ import HexpadKit
 /// place that filters out currently-open paths, and only for the
 /// Restore Recent Closed File command.
 final class RecentFilesManager: NSObject {
-    
+
     /// Notification posted when the recents list changes; menu rebuilds in response.
     static let didChange = Notification.Name("RecentFilesDidChange")
-    
+
     private(set) var recents: [String] = []
-    
+
     override init() {
         super.init()
         recents = Self.trimmed(SessionStore.loadRecents())
     }
-    
+
     /// Add a file path to recents. Moves existing entry to top, no dupes, capped
     /// at the Settings > Advanced `recentFilesMax` value (default 10; 0 empties
     /// the list).
@@ -33,7 +33,7 @@ final class RecentFilesManager: NSObject {
         persist()
         NotificationCenter.default.post(name: Self.didChange, object: nil)
     }
-    
+
     /// The newest recent entry that is not currently open.
     ///
     /// This manager keeps a single newest-first list of every file opened; it
@@ -67,7 +67,7 @@ final class RecentFilesManager: NSObject {
         persist()
         NotificationCenter.default.post(name: Self.didChange, object: nil)
     }
-    
+
     /// The live cap from Settings. `Preferences.normalized()` already clamps the
     /// value, but the store is re-read here so a change applies without
     /// relaunching.
@@ -77,7 +77,7 @@ final class RecentFilesManager: NSObject {
                           Preferences.recentFilesMaxRange.upperBound)
         return Array(paths.prefix(clamped))
     }
-    
+
     private func persist() {
         try? SessionStore.saveRecents(recents)
     }

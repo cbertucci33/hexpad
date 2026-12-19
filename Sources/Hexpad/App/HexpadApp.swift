@@ -4,7 +4,7 @@ import Sparkle
 
 @main
 class HexpadAppDelegate: NSObject, NSApplicationDelegate {
-    
+
     /// Command-line options parsed from the launch arguments. Set for real
     /// in `main()` before the app starts; the default covers delegates that
     /// AppKit (or a test host) creates without going through `main()`.
@@ -34,7 +34,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         app.activate(ignoringOtherApps: true)
         app.run()
     }
-    
+
     private var mainWindow: MainWindow?
     private var windowController: MainWindowController?
 
@@ -93,7 +93,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     /// refresh their checkmarks without waiting for the menu to open again.
     var readOnlyMenuItem: NSMenuItem?
     var readOnlyAllMenuItem: NSMenuItem?
-    
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         // Hexpad has one tab system (TabBarView). Native window tabbing is off
         // app-wide so helper windows created outside MainWindow (function list,
@@ -131,20 +131,20 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
                                                name: .hexpadUDLListDidChange,
                                                object: nil)
         NSApplication.shared.mainMenu = buildMainMenu()
-        
+
         let window = MainWindow()
         mainWindow = window
-        
+
         let controller = MainWindowController(window: window)
         windowController = controller
-        
+
         window.contentViewController = controller
         // The primary needs the same close lifecycle as an extra window.
         // Without this, closing it skips windowShouldClose/windowWillClose and
         // strands its buffers in a controller nothing can reach again.
         window.delegate = self
         window.makeKeyAndOrderFront(nil)
-        
+
         controller.recentFilesManager = recentFilesManager
         let didRestoreSession = restoreLaunchSession()
         // Persisted font/wrap/theme preferences are the startup defaults. The
@@ -166,11 +166,11 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         // invocation asked for it.
         openCommandLineFiles()
     }
-    
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return true
     }
-    
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         // Quit confirmation for unsaved changes: matches the close-tab alert
         // style (Save All / Don't Save / Cancel). Save All writes every dirty
@@ -353,9 +353,9 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
                                            windows: windows)
         try? SessionStore.save(merged)
     }
-    
+
     // MARK: - Session
-    
+
     /// Restores saved tabs into the primary window. Returns whether any
     /// document survived the restore filter, which the welcome splash uses to
     /// decide whether it may take key status.
@@ -578,9 +578,9 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     static func restorableDocuments(from documents: [DocumentModel]) -> [DocumentModel] {
         documents
     }
-    
+
     // MARK: - Menu
-    
+
     func buildMainMenu() -> NSMenu {
         let menu = NSMenu()
 
@@ -616,7 +616,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         item.submenu = submenu
         return item
     }
-    
+
     // MARK: - Copy to Clipboard
 
     /// Edit > Copy to Clipboard. All five entries share this action; the item
@@ -633,27 +633,27 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
     }
-    
+
     // MARK: - Appearance
-    
+
     @objc func setAppearanceSystem() {
         NSApp.appearance = nil
         UserDefaults.standard.set("system", forKey: "appearanceMode")
         updateAppearanceCheckmarks()
     }
-    
+
     @objc func setAppearanceLight() {
         NSApp.appearance = NSAppearance(named: .aqua)
         UserDefaults.standard.set("light", forKey: "appearanceMode")
         updateAppearanceCheckmarks()
     }
-    
+
     @objc func setAppearanceDark() {
         NSApp.appearance = NSAppearance(named: .darkAqua)
         UserDefaults.standard.set("dark", forKey: "appearanceMode")
         updateAppearanceCheckmarks()
     }
-    
+
     private func restoreAppearance() {
         let mode = UserDefaults.standard.string(forKey: "appearanceMode") ?? "system"
         switch mode {
@@ -665,7 +665,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
             NSApp.appearance = nil
         }
     }
-    
+
     func updateAppearanceCheckmarks() {
         guard let menu = appearanceMenu else { return }
         let mode = UserDefaults.standard.string(forKey: "appearanceMode") ?? "system"
@@ -678,13 +678,13 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
             }
         }
     }
-    
+
     // MARK: - Menu Actions
-    
+
     @objc func newTab() {
         activeController?.addNewTab()
     }
-    
+
     @discardableResult
     @objc func newWindow() -> MainWindowController {
         // A real second window (Notepad++ File > New Window), not another tab.
@@ -702,15 +702,15 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         controller.applyPreferences()
         return controller
     }
-    
+
     @objc func openFile() {
         activeController?.openFile()
     }
-    
+
     @objc func saveFile() {
         activeController?.saveFile()
     }
-    
+
     @objc func saveAsFile() {
         activeController?.saveAsFile()
     }
@@ -732,7 +732,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     @objc func printNow(_ sender: Any?) {
         activeController?.printDocumentNow(sender)
     }
-    
+
     @objc func saveAllFiles() {
         guard let controller = activeController else { return }
         var failures: [String] = []
@@ -749,7 +749,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     @objc func loadSession(_ sender: Any?) {
         activeController?.loadSession()
     }
-    
+
     @objc func openFolderAsWorkspace() {
         activeController?.openFolderAsWorkspace()
     }
@@ -761,18 +761,18 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     @objc func saveProjectWorkspace() {
         activeController?.saveProjectWorkspace()
     }
-    
+
     @objc func closeTab() {
         activeController?.closeSelectedTab()
     }
-    
+
     /// P16d-1: File > Move to Trash. Closes the focused tab and moves its
     /// backing file to the macOS Trash, with the same dirty-save prompt Close
     /// Tab uses. Untitled documents are disabled by menu validation.
     @objc func moveToTrash(_ sender: Any?) {
         activeController?.trashSelectedDocument()
     }
-    
+
     @objc func closeAllTabs() {
         activeController?.closeAllTabs()
     }
@@ -800,7 +800,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     @objc func closeAllUnchangedDocuments() {
         activeController?.closeMultipleDocuments(.unchanged)
     }
-    
+
     @objc func toggleFindBar() {
         activeController?.toggleFindBar()
     }
@@ -811,15 +811,15 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     @objc func toggleReplaceBar() {
         activeController?.toggleReplaceBar()
     }
-    
+
     @objc func findNext() {
         activeController?.findNext()
     }
-    
+
     @objc func findPrevious() {
         activeController?.findPrevious()
     }
-    
+
     @objc func toggleWordWrap() {
         activeController?.toggleWordWrap()
     }
@@ -882,7 +882,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         }
         return nil
     }
-    
+
     @objc func viewCurrentFileInBrowser(_ sender: NSMenuItem) {
         guard let controller = activeController,
               let url = controller.tabStore.selectedDocument?.filePath else { return }
@@ -936,15 +936,15 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         return defaultApplication.resolvingSymlinksInPath().standardizedFileURL.path
             != selfApplication.resolvingSymlinksInPath().standardizedFileURL.path
     }
-    
+
     @objc func zoomIn() {
         activeController?.zoomIn()
     }
-    
+
     @objc func zoomOut() {
         activeController?.zoomOut()
     }
-    
+
     @objc func resetZoom() {
         activeController?.resetZoom()
     }
@@ -1243,7 +1243,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         editor.scrollRangeToVisible(range)
         controller.view.window?.makeFirstResponder(editor)
     }
-    
+
     @objc func setLanguage(_ sender: NSMenuItem) {
         if let name = sender.representedObject as? String {
             activeController?.setLanguage(named: name)
@@ -1253,9 +1253,9 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         guard sender.tag >= 0, sender.tag < langs.count else { return }
         activeController?.setLanguage(langs[sender.tag])
     }
-    
+
     // MARK: - Open Recent
-    
+
     @objc private func openRecentFile(_ sender: NSMenuItem) {
         guard let path = sender.representedObject as? String else { return }
         activeController?.openFile(atPath: path)
@@ -1584,7 +1584,7 @@ extension HexpadAppDelegate: NSMenuDelegate {
         }
         guard menu === openRecentMenu else { return }
         menu.removeAllItems()
-        
+
         if recentFilesManager.recents.isEmpty {
             let emptyItem = NSMenuItem(title: "No Recent Files", action: nil, keyEquivalent: "")
             emptyItem.isEnabled = false
@@ -1594,7 +1594,7 @@ extension HexpadAppDelegate: NSMenuDelegate {
             }
             return
         }
-        
+
         for path in recentFilesManager.recents {
             let filename = (path as NSString).lastPathComponent
             let item = NSMenuItem(title: filename, action: #selector(openRecentFile(_:)), keyEquivalent: "")

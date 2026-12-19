@@ -128,7 +128,7 @@ final class SyntaxHighlightCache {
 }
 
 class MainWindowController: NSViewController {
-    
+
     /// The two tab groups. Two independent TabStore instances (rather than one
     /// store with group membership) keep every existing command path working
     /// against "the focused store"; a tab move between groups is a document
@@ -265,7 +265,7 @@ class MainWindowController: NSViewController {
 
     /// Whether the macro recorder is currently appending commands.
     var isRecordingMacro: Bool { macroRecorder.isRecording }
-    
+
     // Subviews. The focused group's views are reached through these computed
     // names, so the existing command paths follow focus without a second copy
     // of each action.
@@ -386,27 +386,27 @@ class MainWindowController: NSViewController {
     /// indices) so closing or reordering tabs cannot silently retarget an
     /// entry. Used only when `preferences.mruTabSwitching` is on.
     private var mruOrder = MRUOrder<UUID>()
-    
+
     // MARK: - Init
-    
+
     override init(nibName nibNameOrNil: NSNib.Name?, bundle nibBundleOrNil: Bundle?) {
         super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
     }
-    
+
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
-    
+
     init(window: MainWindow) {
         self.mainWindow = window
         super.init(nibName: nil, bundle: nil)
     }
-    
+
     override func loadView() {
         view = NSView(frame: NSRect(x: 0, y: 0, width: 1000, height: 700))
         setupUI()
     }
-    
+
     override func viewDidLoad() {
         super.viewDidLoad()
         addNewTab()
@@ -432,7 +432,7 @@ class MainWindowController: NSViewController {
             NotificationCenter.default.removeObserver(observer)
         }
     }
-    
+
     private func setupNotificationObservers() {
         NotificationCenter.default.addObserver(self, selector: #selector(handleTabCloseRequested(_:)), name: NSNotification.Name("TabCloseRequested"), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleDocumentModified(_:)), name: NSNotification.Name("DocumentModifiedDidChange"), object: nil)
@@ -679,7 +679,7 @@ class MainWindowController: NSViewController {
         guard preferences.backupOnSaveEnabled, let fileURL else { return }
         try? BackupManager.backupBeforeSave(fileURL: fileURL)
     }
-    
+
     @objc private func handleTabCloseRequested(_ notification: Notification) {
         // The close button can live in either group's bar. Focus that group
         // first so the index and the save prompt act on its store.
@@ -698,7 +698,7 @@ class MainWindowController: NSViewController {
         // land on this document wherever it is by then — not on whatever sits
         // at this index once the sheet dismisses.
         let doc = tabStore.documents[index]
-        
+
         if doc.unsavedChanges {
             let alert = NSAlert()
             alert.messageText = "Save changes to \(doc.name)?"
@@ -707,7 +707,7 @@ class MainWindowController: NSViewController {
             alert.addButton(withTitle: "Save")
             alert.addButton(withTitle: "Don't Save")
             alert.addButton(withTitle: "Cancel")
-            
+
             alert.beginSheetModal(for: mainWindow ?? NSApplication.shared.windows.first ?? NSWindow()) { response in
                 DispatchQueue.main.async {
                     switch response {
@@ -737,7 +737,7 @@ class MainWindowController: NSViewController {
             closeDocument(doc)
         }
     }
-    
+
     @objc private func handleDocumentModified(_ notification: Notification) {
         // Persist the session on the same notice that refreshes the tab dots.
         // SessionStore coalesces bursts into one write, so this is not a
@@ -859,9 +859,9 @@ class MainWindowController: NSViewController {
         // Tab dirty dots, the status bar, and FindBar counts all key off this.
         NotificationCenter.default.post(name: NSNotification.Name("DocumentModifiedDidChange"), object: nil)
     }
-    
+
     // MARK: - UI Setup
-    
+
     private func setupUI() {
         view.wantsLayer = true
         view.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
@@ -871,7 +871,7 @@ class MainWindowController: NSViewController {
         view.addSubview(primaryPane.tabScrollView)
         view.addSubview(primaryPane.editor)
         wire(primaryPane)
-        
+
         let status = StatusBar()
         view.addSubview(status)
         statusBar = status
@@ -879,7 +879,7 @@ class MainWindowController: NSViewController {
         status.onToggleOverwriteMode = { [weak self] in
             self?.toggleOverwriteMode()
         }
-        
+
         let find = FindBar()
         view.addSubview(find)
         findBar = find
@@ -1041,7 +1041,7 @@ class MainWindowController: NSViewController {
         menu.addItem(TabSortMenu.makeItem())
         return menu
     }
-    
+
     private func updateLayout() {
         guard let status = statusBar else { return }
 
@@ -1198,9 +1198,9 @@ class MainWindowController: NSViewController {
         super.viewDidLayout()
         updateLayout()
     }
-    
+
     // MARK: - Tab Management
-    
+
     func addNewTab() {
         let doc = DocumentModel(text: "",
                                 encoding: preferences.defaultEncoding,
@@ -1217,7 +1217,7 @@ class MainWindowController: NSViewController {
         updateStatusBar()
         postTabSelectionDidChange()
     }
-    
+
     func openFile() {
         let panel = NSOpenPanel()
         panel.title = "Open File"
@@ -1225,18 +1225,18 @@ class MainWindowController: NSViewController {
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         // Accept any file type so users can open documents of arbitrary kind.
-        
+
         guard panel.runModal() == .OK, let url = panel.url else { return }
         openFile(atURL: url)
     }
-    
+
     /// Open a file from a path string (used by Open Recent menu). No-op if file doesn't exist.
     func openFile(atPath path: String) {
         guard FileManager.default.fileExists(atPath: path) else { return }
         let url = URL(fileURLWithPath: path)
         openFile(atURL: url)
     }
-    
+
     /// Open a file and reveal a byte/char range (Find in Files jump target).
     func openFileAt(url: URL, revealing range: NSRange) {
         guard FileManager.default.fileExists(atPath: url.path) else { return }
@@ -1329,7 +1329,7 @@ class MainWindowController: NSViewController {
             showError("Failed to open file: \(error.localizedDescription)")
         }
     }
-    
+
     /// The open tab showing `path`, searching both split groups. The focused
     /// group is searched first so a legacy state that somehow holds two tabs for
     /// one file still resolves to the one the user is looking at.
@@ -1443,9 +1443,9 @@ class MainWindowController: NSViewController {
         let panel = NSSavePanel()
         panel.title = "Save As"
         panel.nameFieldStringValue = tabStore.selectedDocument?.name ?? "Untitled"
-        
+
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        
+
         guard let doc = tabStore.selectedDocument else { return }
         let oldPath = doc.filePath?.path
         backupBeforeSaveIfEnabled(fileURL: url)
@@ -1655,7 +1655,7 @@ class MainWindowController: NSViewController {
             showError("Failed to rename file: \(error.localizedDescription)")
         }
     }
-    
+
     // MARK: - External Change Conflicts
 
     /// Answers the conflict when `doc`'s backing file changed on disk while the
@@ -2051,16 +2051,16 @@ class MainWindowController: NSViewController {
     func canPrintDocument() -> Bool {
         tabStore.selectedDocument != nil
     }
-    
+
     // MARK: - Move to Trash (P16d-1)
-    
+
     /// File > Move to Trash. Notepad++ closes the tab *and* sends the backing
     /// file to the Trash. The dirty-document alert is the only untested seam:
     /// it produces a `TrashPromptResolution` and the work happens in
     /// `trashDocument(_:resolution:)`, which tests can drive headlessly.
     func trashSelectedDocument() {
         guard let doc = tabStore.selectedDocument, doc.filePath != nil else { return }
-        
+
         let resolution: TrashPromptResolution
         if doc.unsavedChanges {
             // Same three choices, in the same order, as the Close Tab prompt.
@@ -2079,10 +2079,10 @@ class MainWindowController: NSViewController {
         } else {
             resolution = .discard
         }
-        
+
         trashDocument(doc, resolution: resolution)
     }
-    
+
     /// Prompt-free core of Move to Trash. `resolution` is the already-resolved
     /// answer to the save question (`.discard` for a clean document). Returns
     /// true only when the file was trashed and the tab was closed; Cancel, a
@@ -2093,7 +2093,7 @@ class MainWindowController: NSViewController {
         // Validation disables the item for untitled buffers; guard anyway so a
         // direct call can never invent a path or close the wrong tab.
         guard let oldURL = doc.filePath else { return false }
-        
+
         if doc.unsavedChanges {
             switch resolution {
             case .cancel:
@@ -2106,14 +2106,14 @@ class MainWindowController: NSViewController {
                 guard saveDocument(doc) else { return false }
             }
         }
-        
+
         do {
             try FileManager.default.trashItem(at: oldURL, resultingItemURL: nil)
         } catch {
             showError("Failed to move file to Trash: \(error.localizedDescription)")
             return false
         }
-        
+
         // The document is clean (saved or deliberately discarded) and the file
         // is gone, so close through the exact internal path Close Tab uses.
         // No prompt here: re-running it would ask about a file we just trashed.
@@ -2122,7 +2122,7 @@ class MainWindowController: NSViewController {
         }
         return true
     }
-    
+
     func closeSelectedTab() {
         guard tabStore.count > 0 else { return }
         // Capture the document, not `tabStore.selectedIndex`: the prompt below
@@ -2131,7 +2131,7 @@ class MainWindowController: NSViewController {
         // was already closed) instead of on whatever is selected when the sheet
         // dismisses.
         guard let doc = tabStore.selectedDocument else { return }
-        
+
         if doc.unsavedChanges {
             let alert = NSAlert()
             alert.messageText = "Save changes to \(doc.name)?"
@@ -2140,7 +2140,7 @@ class MainWindowController: NSViewController {
             alert.addButton(withTitle: "Save")
             alert.addButton(withTitle: "Don't Save")
             alert.addButton(withTitle: "Cancel")
-            
+
             alert.beginSheetModal(for: mainWindow ?? NSApplication.shared.windows.first ?? NSWindow()) { response in
                 DispatchQueue.main.async {
                     switch response {
@@ -2204,7 +2204,7 @@ class MainWindowController: NSViewController {
             return false
         }
     }
-    
+
     /// Saves `doc` through the ordinary path and reports whether the write
     /// succeeded. Move to Trash needs that answer: a failed save must abort the
     /// trash rather than lose unsaved edits. Every Close caller guards it too
@@ -2297,7 +2297,7 @@ class MainWindowController: NSViewController {
         focusGroup(pane.group)
         closeTabAtIndex(index)
     }
-    
+
     func closeAllTabs() {
         // "All tabs" is window-scoped: close both split groups. Each group is
         // walked back-to-front so removing a higher index never shifts a lower
@@ -2357,7 +2357,7 @@ class MainWindowController: NSViewController {
                 alert.addButton(withTitle: "Save")
                 alert.addButton(withTitle: "Don't Save")
                 alert.addButton(withTitle: "Cancel")
-                
+
                 alert.beginSheetModal(for: mainWindow ?? NSApplication.shared.windows.first ?? NSWindow()) { response in
                     DispatchQueue.main.async {
                         switch response {
@@ -2398,7 +2398,7 @@ class MainWindowController: NSViewController {
                 closeNextTab()
             }
         }
-        
+
         closeNextTab()
     }
 
@@ -2535,7 +2535,7 @@ class MainWindowController: NSViewController {
         // so the FindBar and both tab bars need the same notice a move posts.
         postTabSelectionDidChange()
     }
-    
+
     func refreshTabBar() {
         allPanes.forEach { pane in
             // Interaction and caption options are live: the bar re-reads them
@@ -2562,7 +2562,7 @@ class MainWindowController: NSViewController {
         guard let doc = tabStore.selectedDocument else { return }
         mruOrder.touch(doc.id)
     }
-    
+
     func updateEditor(forceRebind: Bool = false) {
         // Tab switches, rebinds and focus changes funnel through here; a
         // completion list belongs to the document and caret it was computed
@@ -3090,7 +3090,7 @@ class MainWindowController: NSViewController {
             rehighlightAll(in: activePane.editor, document: doc)
         }
     }
-    
+
     // MARK: - Syntax highlighting
 
     /// Highlights only the visible line band (plus a margin). Typing passes the
@@ -3343,7 +3343,7 @@ class MainWindowController: NSViewController {
         let available = max(0, length - location)
         return NSRange(location: location, length: min(max(0, range.length), available))
     }
-    
+
     func updateStatusBar() {
         guard let status = statusBar, let editor = editorContainer else { return }
         let doc = tabStore.selectedDocument
@@ -3363,9 +3363,9 @@ class MainWindowController: NSViewController {
         // buffer, now in the new mode.
         view.window?.makeFirstResponder(editor.textView)
     }
-    
+
     // MARK: - Window title / edited state
-    
+
     /// Keeps the window title and edited flag in sync with the selected
     /// document using the AppKit document-window convention: the title is the
     /// document's filename (or "Untitled" when none), and `documentEdited` is
@@ -3378,9 +3378,9 @@ class MainWindowController: NSViewController {
         window.title = doc?.name ?? "Untitled"
         window.isDocumentEdited = doc?.unsavedChanges ?? false
     }
-    
+
     // MARK: - Find
-    
+
     /// Search > Find and the toolbar Find button: opens the bar query-only.
     /// Clicking Find again (or while replace mode is open) returns to the
     /// find-only mode; only a second click in the same mode closes the bar.
@@ -3409,11 +3409,11 @@ class MainWindowController: NSViewController {
         }
         updateLayout()
     }
-    
+
     func findNext() {
         findBar?.findNext()
     }
-    
+
     func findPrevious() {
         findBar?.findPrevious()
     }
@@ -3648,7 +3648,7 @@ class MainWindowController: NSViewController {
         }
         return nil
     }
-    
+
     // MARK: - Function List
 
     /// Whether any Function List surface is on screen. The refresh path uses
@@ -4532,7 +4532,7 @@ class MainWindowController: NSViewController {
         let visible = !preferences.showIndentGuide
         try? PreferencesStore.update { $0.showIndentGuide = visible }
     }
-    
+
     /// Applies `adjust` to the focused editor, then — when zoom-sync is on —
     /// copies the *resulting absolute scale* to every other open editor (both
     /// split groups) instead of stepping each pane by the same delta. Zoom is
@@ -4581,7 +4581,7 @@ class MainWindowController: NSViewController {
     @objc func showSummary(_ sender: Any?) {
         SummaryWindowController.showSummary(activeController: self)
     }
-    
+
     // MARK: - Encoding
 
     /// Encoding entries shared by the "Encode in" and "Convert to" submenus.
@@ -5457,7 +5457,7 @@ class MainWindowController: NSViewController {
     func sortLinesDescending() { performCommand(identifier: "sort-lines-descending") }
     func removeDuplicateLines() { performCommand(identifier: "remove-duplicate-lines") }
     func removeBlankLines() { performCommand(identifier: "remove-blank-lines") }
-    
+
     func setLanguage(named name: String) {
         if let doc = tabStore.selectedDocument {
             doc.setLanguage(name)
@@ -5471,7 +5471,7 @@ class MainWindowController: NSViewController {
     func setLanguage(_ lang: Language) {
         setLanguage(named: lang.rawValue)
     }
-    
+
     // MARK: - Session
 
     /// Set when an edit notice arrived and a debounced snapshot build is
@@ -5746,9 +5746,9 @@ class MainWindowController: NSViewController {
         outgoing.forEach { pruneIDKeyedCaches(for: $0) }
         return true
     }
-    
+
     // MARK: - Error
-    
+
     /// Drops the controller's strong reference to its window so a closed
     /// additional window can deallocate: the window retains this controller as
     /// its content view controller, so keeping `mainWindow` strong would leave
@@ -5764,7 +5764,7 @@ class MainWindowController: NSViewController {
         alert.alertStyle = .critical
         alert.runModal()
     }
-    
+
     // MARK: - Gutter Click
 
     /// Places the caret at a character index resolved by the gutter's layout
@@ -6209,7 +6209,7 @@ extension MainWindowController: NSTextViewDelegate {
         refreshWordCompletion()
         refreshCallTip()
     }
-    
+
     // MARK: - Word completion
 
     private func wordCompletionPopup() -> WordCompletionPopupController {
@@ -6404,7 +6404,7 @@ extension MainWindowController: NSTextViewDelegate {
 
         // Find the nearest unmatched '(' that encloses the caret so the tip
         // stays visible while arguments are typed or edited.
-        var openParenIndex: Int? = nil
+        var openParenIndex: Int?
         var depth = 0
         var index = caret - 1
         while index >= 0 {
@@ -6626,7 +6626,7 @@ extension MainWindowController: NSTextViewDelegate {
     static func backtabCheckRange(location: Int, textLength: Int, width: Int) -> NSRange {
         let start = max(0, location - width)
         let length = max(0, min(width, textLength - start))
-        return NSMakeRange(start, length)
+        return NSRange(location: start, length: length)
     }
 
     /// The predefined opener/closer pairs Auto-close understands.

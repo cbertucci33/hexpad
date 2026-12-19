@@ -3,7 +3,7 @@ import Foundation
 /// Search options for find operations
 public struct SearchOptions: OptionSet {
     public let rawValue: Int
-    
+
     public static let caseSensitive = SearchOptions(rawValue: 1 << 0)
     public static let wholeWord = SearchOptions(rawValue: 1 << 1)
     public static let regex = SearchOptions(rawValue: 1 << 2)
@@ -12,7 +12,7 @@ public struct SearchOptions: OptionSet {
     /// selection). The range itself is passed to `search`/`replace`; this flag
     /// is what the UI keeps in its option set.
     public static let inSelection = SearchOptions(rawValue: 1 << 4)
-    
+
     public init(rawValue: Int) {
         self.rawValue = rawValue
     }
@@ -82,7 +82,7 @@ public final class SearchEngine {
         cacheLock.unlock()
         return regex
     }
-    
+
     /// True when `pattern` compiles as a regex. SearchEngine falls back to a
     /// literal pass on failure, so callers need this to tell the user.
     public static func isValidRegex(_ pattern: String) -> Bool {
@@ -107,11 +107,11 @@ public final class SearchEngine {
         guard !pattern.isEmpty else { return matches }
         let maxMatches = limit.map { max(0, $0) } ?? Int.max
         guard maxMatches > 0 else { return matches }
-        
+
         let nsText = text as NSString
         let searchRange = clampedRange(range, length: nsText.length)
         guard searchRange.length > 0 else { return matches }
-        
+
         do {
             let regex = try compiledRegex(pattern: pattern, options: options)
             regex.enumerateMatches(in: text, options: [], range: searchRange) { result, _, stop in
@@ -137,10 +137,10 @@ public final class SearchEngine {
                 loc = found.location + max(found.length, 1)
             }
         }
-        
+
         return matches
     }
-    
+
     /// Options shared by search and replace. `.anchorsMatchLines` gives ^ and $
     /// Notepad++ semantics: they match at every line boundary, not only at the
     /// start/end of the whole buffer.
@@ -149,7 +149,7 @@ public final class SearchEngine {
         regexOptions.insert(.anchorsMatchLines)
         return regexOptions
     }
-    
+
     /// Builds the effective regex. Literal searches are escaped first; whole
     /// word wraps either mode so `foo` does not match inside `foobar`.
     private static func regexPattern(for pattern: String, options: SearchOptions) -> String {
@@ -157,7 +157,7 @@ public final class SearchEngine {
         guard options.contains(.wholeWord) else { return base }
         return "\\b(?:\(base))\\b"
     }
-    
+
     /// Clamps a caller-provided range to the buffer, treating a missing or
     /// invalid range as "the whole text".
     private static func clampedRange(_ range: NSRange?, length: Int) -> NSRange {
@@ -168,7 +168,7 @@ public final class SearchEngine {
         let clampedLength = max(0, min(range.length, length - location))
         return NSRange(location: location, length: clampedLength)
     }
-    
+
     /// Used only by the literal fallback for an invalid regex; `\b` handles the
     /// normal whole-word path, but the fallback never reaches that code.
     private static func isWholeWord(_ range: NSRange, in text: NSString) -> Bool {
@@ -186,7 +186,7 @@ public final class SearchEngine {
         }
         return true
     }
-    
+
     /// Replace a single range (already computed by a prior search) with a replacement.
     /// Operates on NSString ranges so multi-byte/emoji code units stay length-safe.
     /// The range is clamped to the text bounds so a stale match can't crash the caller.
@@ -203,11 +203,11 @@ public final class SearchEngine {
     public static func replace(_ text: String, pattern: String, replacement: String,
                                options: SearchOptions, range: NSRange? = nil) -> String {
         guard !pattern.isEmpty else { return text }
-        
+
         let nsText = text as NSString
         let searchRange = clampedRange(range, length: nsText.length)
         guard searchRange.length > 0 else { return text }
-        
+
         do {
             let regex = try compiledRegex(pattern: pattern, options: options)
             // Literal mode must treat the replacement as literal text too;
@@ -232,7 +232,7 @@ public final class SearchEngine {
             return before + slice.replacingOccurrences(of: pattern, with: replacement, options: compareOptions) + after
         }
     }
-    
+
     /// Search files in a directory recursively.
     /// Files over `maxBytes` are skipped and non-UTF-8 files are decoded via a
     /// lossy fallback, so a stray binary or a 200MB log cannot stall or crash

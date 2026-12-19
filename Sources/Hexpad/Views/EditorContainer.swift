@@ -2,7 +2,7 @@ import AppKit
 import HexpadKit
 
 class EditorContainer: NSView {
-    
+
     let scrollView: NSScrollView
     let textView: MultiCaretTextView
     let ruler: LineNumberGutter
@@ -409,7 +409,7 @@ class EditorContainer: NSView {
 
     private var viewportObservers: [NSObjectProtocol] = []
     private var pendingViewportUpdate = false
-    
+
     init() {
         scrollView = NSScrollView()
         let view = MultiCaretTextView()
@@ -418,12 +418,12 @@ class EditorContainer: NSView {
         smartHighlightOverlay = SmartHighlightOverlay(textView: view)
         ruler = LineNumberGutter(textView: view)
         minimap = MinimapView(textView: view, scrollView: scrollView)
-        
+
         super.init(frame: .zero)
         view.host = self
         setupUI()
     }
-    
+
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
@@ -750,11 +750,11 @@ class EditorContainer: NSView {
         storage.addAttribute(.font, value: bodyFont,
                              range: NSRange(location: 0, length: storage.length))
     }
-    
+
     private func setupUI() {
         wantsLayer = true
         layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
-        
+
         textView.font = bodyFont
         textView.backgroundColor = NSColor.textBackgroundColor
         textView.textColor = NSColor.textColor
@@ -767,7 +767,7 @@ class EditorContainer: NSView {
         textView.isHorizontallyResizable = true
         textView.isVerticallyResizable = true
         textView.autoresizingMask = [.width, .height]
-        
+
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalRuler = false
         scrollView.hasVerticalRuler = false
@@ -775,9 +775,9 @@ class EditorContainer: NSView {
         scrollView.borderType = .bezelBorder
         scrollView.documentView = textView
         scrollView.autoresizingMask = [.width, .height]
-        
+
         scrollView.frame = NSRect(x: LineNumberGutter.width, y: 0, width: 720, height: 500)
-        
+
         ruler.frame = NSRect(x: 0, y: 0, width: LineNumberGutter.width, height: 500)
         ruler.autoresizingMask = [.height]
         ruler.foldMarkersProvider = { [weak self] in

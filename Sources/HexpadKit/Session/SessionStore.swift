@@ -33,7 +33,7 @@ public final class SessionStore {
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             .appendingPathComponent("Hexpad")
     }
-    
+
     private static var sessionFile: URL {
         appSupportDir.appendingPathComponent("session.json")
     }
@@ -274,7 +274,7 @@ public final class SessionStore {
             }
         }
     }
-    
+
     /// Clear saved session
     public static func clear() throws {
         try queue.sync {
@@ -282,9 +282,9 @@ public final class SessionStore {
             try FileManager.default.removeItem(at: sessionFile)
         }
     }
-    
+
     // MARK: - Recent Files
-    
+
     /// Load recent file paths from session.json (most recent first)
     public static func loadRecents() -> [String] {
         queue.sync {
@@ -301,15 +301,15 @@ public final class SessionStore {
             }
         }
     }
-    
+
     /// Save recent file paths to session.json (preserving existing tabs/selectedIndex)
     public static func saveRecents(_ paths: [String]) throws {
         try queue.sync {
             try FileManager.default.createDirectory(at: appSupportDir, withIntermediateDirectories: true)
-            
+
             var data = readExistingLocked()
             data["recents"] = paths
-            
+
             let jsonData = try JSONSerialization.data(withJSONObject: data)
             try writeAtomicallyLocked(jsonData, to: sessionFile)
         }
@@ -341,7 +341,7 @@ public final class SessionStore {
     /// Must run on `queue`. Reads only the already-serialized snapshot.
     private static func writeSessionLocked(_ snapshot: Snapshot) throws {
         try FileManager.default.createDirectory(at: appSupportDir, withIntermediateDirectories: true)
-        
+
         // Preserve keys written by other writers (e.g. "recents" from
         // saveRecents). The shared encoder keeps this byte format identical to
         // an explicit session file's.

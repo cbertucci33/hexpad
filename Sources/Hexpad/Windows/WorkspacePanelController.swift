@@ -245,7 +245,7 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
             ("Rename", #selector(renameSelected)),
             ("Remove", #selector(removeSelected)),
             ("Move Up", #selector(moveSelectedUp)),
-            ("Move Down", #selector(moveSelectedDown)),
+            ("Move Down", #selector(moveSelectedDown))
         ]
 
         var x: CGFloat = 8
@@ -649,7 +649,7 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
                 imageView.heightAnchor.constraint(equalToConstant: 16),
                 textField.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: 4),
                 textField.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -2),
-                textField.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+                textField.centerYAnchor.constraint(equalTo: cell.centerYAnchor)
             ])
         }
 

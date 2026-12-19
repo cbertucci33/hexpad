@@ -11,7 +11,7 @@ extension HexpadAppDelegate {
         let findPrevItem = NSMenuItem(title: "Find Previous", action: #selector(findPrevious), keyEquivalent: "g")
         findPrevItem.keyEquivalentModifierMask = [.command, .shift]
         findPrevItem.target = self
-        
+
         searchMenu.addItem(findInDocItem)
         searchMenu.addItem(findNextItem)
         searchMenu.addItem(findPrevItem)

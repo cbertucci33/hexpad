@@ -66,7 +66,7 @@ final class TabContextMenuTests: XCTestCase {
             "Move to Trash",
             "Read-Only",
             "",
-            "Sort By",
+            "Sort By"
         ])
         XCTAssertEqual(menu.items.indices.filter { menu.items[$0].isSeparatorItem },
                        [6, 13, 15, 21])
@@ -85,7 +85,7 @@ final class TabContextMenuTests: XCTestCase {
             ("Rename…", #selector(HexpadAppDelegate.renameFile(_:))),
             ("Save a Copy As", #selector(HexpadAppDelegate.saveACopyAs(_:))),
             ("Move to Trash", #selector(HexpadAppDelegate.moveToTrash(_:))),
-            ("Read-Only", #selector(HexpadAppDelegate.toggleReadOnly)),
+            ("Read-Only", #selector(HexpadAppDelegate.toggleReadOnly))
         ]
         for (title, action) in delegateActions {
             let item = menu.item(withTitle: title)
@@ -103,7 +103,7 @@ final class TabContextMenuTests: XCTestCase {
             ("Print…", #selector(MainWindowController.printDocument(_:))),
             ("Move to Other View", #selector(MainWindowController.moveToOtherView(_:))),
             ("Move Tab to Start", #selector(MainWindowController.moveTabToStart(_:))),
-            ("Move Tab to End", #selector(MainWindowController.moveTabToEnd(_:))),
+            ("Move Tab to End", #selector(MainWindowController.moveTabToEnd(_:)))
         ]
         for (title, action) in responderActions {
             let item = menu.item(withTitle: title)
@@ -125,7 +125,7 @@ final class TabContextMenuTests: XCTestCase {
             ("Length (Ascending)", .length, true),
             ("Length (Descending)", .length, false),
             ("Modified (Ascending)", .modified, true),
-            ("Modified (Descending)", .modified, false),
+            ("Modified (Descending)", .modified, false)
         ]
         XCTAssertEqual(sortBy?.submenu?.items.map(\.title), expectedSortCommands.map(\.title))
         for (item, command) in zip(sortBy!.submenu!.items, expectedSortCommands) {

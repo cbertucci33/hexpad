@@ -20,13 +20,13 @@ enum SearchBarTiming {
 }
 
 class FindBar: NSView, NSSearchFieldDelegate {
-    
+
     var isVisible = false
     /// Find opens query-only; Replace opens the same bar with the replacement
     /// row visible and focused. The mode survives hide/show and is switched by
     /// ``showFind()`` / ``showReplace()``.
     private(set) var isReplaceMode = false
-    
+
     let searchField: NSSearchField
     /// Internal so the controller can focus it when Replace opens the bar.
     let replaceField: NSSearchField
@@ -43,7 +43,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
     private let replaceButton: NSButton
     private let replaceAllButton: NSButton
     private let closeButton: NSButton
-    
+
     private var currentMatchIndex = 0
     private var allMatches: [SearchMatch] = []
     /// True when the match list stopped at ``maximumMatchCount`` and the buffer
@@ -100,7 +100,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
     private static let searchHistoryLimit = 10
     private var searchHistory: [String] = []
     private var historyIndex: Int?
-    
+
     // Observers for document changes
     private var documentChangeObserver: NSObjectProtocol?
     private var tabSelectionObserver: NSObjectProtocol?
@@ -110,7 +110,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
     /// through ``SearchBarTiming``.
     private var pendingFindWorkItem: DispatchWorkItem?
     private static let debounceInterval = SearchBarTiming.debounceInterval
-    
+
     override init(frame frameRect: NSRect) {
         searchField = NSSearchField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
         replaceField = NSSearchField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
@@ -127,22 +127,22 @@ class FindBar: NSView, NSSearchFieldDelegate {
         replaceButton = NSButton(frame: NSRect(x: 0, y: 0, width: 70, height: 24))
         replaceAllButton = NSButton(frame: NSRect(x: 0, y: 0, width: 80, height: 24))
         closeButton = NSButton(frame: NSRect(x: 0, y: 0, width: 24, height: 24))
-        
+
         super.init(frame: frameRect)
         setupUI()
     }
-    
+
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
-    
+
     private func setupUI() {
         wantsLayer = true
         layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
-        
+
         let font = NSFont.systemFont(ofSize: 12)
         let yCenter: CGFloat = 6
-        
+
         searchField.placeholderString = "Find..."
         searchField.font = font
         searchField.frame = NSRect(x: 8, y: yCenter, width: 180, height: 24)
@@ -153,14 +153,14 @@ class FindBar: NSView, NSSearchFieldDelegate {
         searchField.delegate = self
         searchField.setAccessibilityLabel("Find")
         addSubview(searchField)
-        
+
         replaceField.placeholderString = "Replace..."
         replaceField.font = font
         replaceField.frame = NSRect(x: 196, y: yCenter, width: 180, height: 24)
         replaceField.target = self
         replaceField.action = #selector(replaceTextChanged)
         addSubview(replaceField)
-        
+
         literalButton.title = "Literal"
         literalButton.bezelStyle = .rounded
         literalButton.font = font
@@ -169,7 +169,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         literalButton.action = #selector(searchModeToggled(_:))
         literalButton.frame = NSRect(x: 384, y: yCenter, width: 60, height: 24)
         addSubview(literalButton)
-        
+
         extendedButton.title = "Extended"
         extendedButton.bezelStyle = .rounded
         extendedButton.font = font
@@ -179,7 +179,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         extendedButton.action = #selector(searchModeToggled(_:))
         extendedButton.frame = NSRect(x: 448, y: yCenter, width: 78, height: 24)
         addSubview(extendedButton)
-        
+
         regexButton.title = "Regex"
         regexButton.bezelStyle = .rounded
         regexButton.font = font
@@ -188,7 +188,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         regexButton.action = #selector(searchModeToggled(_:))
         regexButton.frame = NSRect(x: 530, y: yCenter, width: 60, height: 24)
         addSubview(regexButton)
-        
+
         matchCaseButton.title = "Match Case"
         matchCaseButton.bezelStyle = .rounded
         matchCaseButton.font = font
@@ -197,7 +197,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         matchCaseButton.action = #selector(matchCaseToggled)
         addSubview(matchCaseButton)
         restoreMatchCasePreference()
-        
+
         wholeWordButton.title = "Whole Word"
         wholeWordButton.bezelStyle = .rounded
         wholeWordButton.font = font
@@ -205,7 +205,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         wholeWordButton.target = self
         wholeWordButton.action = #selector(wholeWordToggled)
         addSubview(wholeWordButton)
-        
+
         inSelectionButton.title = "Selection"
         inSelectionButton.toolTip = "Search only inside the current selection"
         inSelectionButton.bezelStyle = .rounded
@@ -214,7 +214,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         inSelectionButton.target = self
         inSelectionButton.action = #selector(inSelectionToggled)
         addSubview(inSelectionButton)
-        
+
         matchCountLabel.font = font
         matchCountLabel.alignment = .center
         matchCountLabel.setAccessibilityLabel("Match count")
@@ -227,7 +227,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         wrapButton.target = self
         wrapButton.action = #selector(wrapToggled)
         addSubview(wrapButton)
-        
+
         findPrevButton.title = "Prev"
         findPrevButton.bezelStyle = .rounded
         findPrevButton.font = font
@@ -236,7 +236,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         findPrevButton.frame = NSRect(x: 596, y: yCenter, width: 60, height: 24)
         findPrevButton.setAccessibilityLabel("Previous match")
         addSubview(findPrevButton)
-        
+
         findNextButton.title = "Next"
         findNextButton.bezelStyle = .rounded
         findNextButton.font = font
@@ -245,7 +245,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         findNextButton.frame = NSRect(x: 660, y: yCenter, width: 60, height: 24)
         findNextButton.setAccessibilityLabel("Next match")
         addSubview(findNextButton)
-        
+
         replaceButton.title = "Replace"
         replaceButton.bezelStyle = .rounded
         replaceButton.font = font
@@ -253,7 +253,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         replaceButton.action = #selector(replaceAction)
         replaceButton.frame = NSRect(x: 724, y: yCenter, width: 70, height: 24)
         addSubview(replaceButton)
-        
+
         replaceAllButton.title = "Replace All"
         replaceAllButton.bezelStyle = .rounded
         replaceAllButton.font = font
@@ -261,7 +261,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         replaceAllButton.action = #selector(replaceAllAction)
         replaceAllButton.frame = NSRect(x: 800, y: yCenter, width: 80, height: 24)
         addSubview(replaceAllButton)
-        
+
         closeButton.title = "×"
         closeButton.bezelStyle = .regularSquare
         closeButton.isBordered = false
@@ -409,7 +409,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
             }
         }
     }
-    
+
     // Single source of truth for visibility. The view stays in its parent
     // hierarchy the whole time; show()/hide() only flip the custom flag and
     // AppKit's isHidden together so they can never diverge. There is no
@@ -495,7 +495,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
     override func cancelOperation(_ sender: Any?) {
         hide()
     }
-    
+
     @objc private func searchTextChanged() {
         historyIndex = nil
         // Enter fires this action too, after the delegate already advanced a
@@ -507,11 +507,11 @@ class FindBar: NSView, NSSearchFieldDelegate {
         }
         performFind()
     }
-    
+
     @objc private func replaceTextChanged() {
         // No action needed
     }
-    
+
     @objc private func searchModeToggled(_ sender: NSButton) {
         // A radio group: the clicked mode wins and the other two clear, so
         // Extended and Regex can never be active together.
@@ -569,7 +569,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
             searchOptions.remove(.wrapAround)
         }
     }
-    
+
     @objc private func wholeWordToggled() {
         if wholeWordButton.state == .on {
             searchOptions.insert(.wholeWord)
@@ -578,7 +578,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         }
         performFind()
     }
-    
+
     @objc private func inSelectionToggled() {
         if inSelectionButton.state == .on {
             searchOptions.insert(.inSelection)
@@ -590,15 +590,15 @@ class FindBar: NSView, NSSearchFieldDelegate {
         lastSelectedMatchRange = nil
         performFind()
     }
-    
+
     @objc private func findNextAction() {
         findNext()
     }
-    
+
     @objc private func findPreviousAction() {
         findPrevious()
     }
-    
+
     @objc private func replaceAction() {
         guard let doc = tabStore?.selectedDocument, !searchField.stringValue.isEmpty else { return }
         commitSearchHistory()
@@ -641,7 +641,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         // index now points at the following match.
         performFind()
     }
-    
+
     @objc private func replaceAllAction() {
         guard let doc = tabStore?.selectedDocument, !searchField.stringValue.isEmpty else { return }
         commitSearchHistory()
@@ -659,11 +659,11 @@ class FindBar: NSView, NSSearchFieldDelegate {
         performFind()
         matchCountLabel.stringValue = "\(matches.count) replaced"
     }
-    
+
     @objc private func closeAction() {
         hide()
     }
-    
+
     /// True when regex mode is on and the current pattern does not compile.
     /// The engine silently degrades an invalid regex to a literal pass, so the
     /// bar flags the regex button until the pattern is fixed or regex mode is
@@ -950,7 +950,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         }
         performFind()
     }
-    
+
     /// Ensures `allMatches` describes the focused document's current text.
     ///
     /// The bar can be hidden while the document keeps changing, and tab
@@ -976,7 +976,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         currentMatchIndex = (currentMatchIndex + 1) % allMatches.count
         updateMatchDisplay()
     }
-    
+
     func findPrevious() {
         guard prepareForNavigation() else { return }
         commitSearchHistory()
@@ -988,7 +988,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         currentMatchIndex = (currentMatchIndex - 1 + allMatches.count) % allMatches.count
         updateMatchDisplay()
     }
-    
+
     // MARK: - Select and Find / Find (Volatile)
 
     /// Search > Select and Find Next/Previous.
@@ -1101,7 +1101,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         return NSRange(location: location,
                        length: min(max(0, range.length), length - location))
     }
-    
+
     func setupObservers() {
         // Observe tab selection changes. Must listen to specific names only:
         // forName: nil catches every notification, including the selection-change
@@ -1116,7 +1116,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
             self?.lastSelectedMatchRange = nil
             self?.performFind()
         }
-        
+
         // Observe document text changes. Programmatic edits post this from
         // DocumentModel; typing is forwarded by MainWindowController's text
         // view delegate, so the count and highlights stay live either way.
@@ -1136,7 +1136,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
             performFind(select: false, debounce: true)
         }
     }
-    
+
     deinit {
         pendingFindWorkItem?.cancel()
         if let observer = documentChangeObserver {
@@ -1146,7 +1146,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
             NotificationCenter.default.removeObserver(observer)
         }
     }
-    
+
     // Enter/Shift+Enter while the search FIELD has focus are consumed by its
     // field editor (NSTextView), which consults this delegate BEFORE inserting
     // a newline — keyDown on the bar never sees them in that focus state.
@@ -1186,7 +1186,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         }
         return false
     }
-    
+
     func controlTextDidChange(_ obj: Notification) {
         // NSSearchField's action alone is not fired for every keystroke, so
         // hook the field editor for live counts and highlights while typing.
@@ -1194,14 +1194,14 @@ class FindBar: NSView, NSSearchFieldDelegate {
         historyIndex = nil
         performFind(debounce: true)
     }
-    
+
     // Direct references injected by MainWindowController. The responder-chain walks
     // are fallbacks only: sibling views (EditorContainer) never appear in the
     // responder chain, so without injection editorContainer resolved nil forever.
     weak var tabStoreRef: TabStore?
     weak var editorRef: EditorContainer?
     private var isFinding = false
-    
+
     var tabStore: TabStore? {
         if let tabStoreRef { return tabStoreRef }
         var responder: NSResponder? = self.nextResponder
@@ -1213,7 +1213,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         }
         return nil
     }
-    
+
     var editorContainer: EditorContainer? {
         if let editorRef { return editorRef }
         // Sibling views are not in the responder chain; walk the view hierarchy as fallback.
@@ -1222,7 +1222,7 @@ class FindBar: NSView, NSSearchFieldDelegate {
         }
         return nil
     }
-    
+
     private func findEditorContainer(in view: NSView) -> EditorContainer? {
         if let ec = view as? EditorContainer { return ec }
         for sub in view.subviews {

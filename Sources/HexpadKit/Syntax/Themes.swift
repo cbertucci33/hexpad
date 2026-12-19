@@ -7,9 +7,9 @@ public enum HexpadTheme: String, CaseIterable, Identifiable {
     case dark = "Dark"
     case classic = "Classic"
     case monokai = "Monokai"
-    
+
     public var id: String { rawValue }
-    
+
     /// Resolves the built-in theme for an AppKit appearance. System mode,
     /// explicit Light/Dark overrides, and high-contrast variants all land on a
     /// matching foreground/background pair instead of the old hardcoded dark

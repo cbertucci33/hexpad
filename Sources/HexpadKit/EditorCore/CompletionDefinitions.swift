@@ -177,7 +177,7 @@ public enum CompletionDefinitions {
         let sources: [(CompletionKind, [String])] = [
             (.function, functions(for: language)),
             (.keyword, keywords(for: language)),
-            (.word, documentWords),
+            (.word, documentWords)
         ]
         for (kind, texts) in sources {
             for text in texts where matches(text) {
@@ -464,7 +464,7 @@ public enum CompletionDefinitions {
         "dropFirst", "dropLast", "dump", "fatalError", "filter", "first", "forEach",
         "last", "map", "max", "min", "precondition", "preconditionFailure", "prefix",
         "print", "readLine", "reduce", "removeAll", "reversed", "sorted", "split",
-        "suffix",
+        "suffix"
     ]
 
     private static let pythonFunctions: [String] = [
@@ -475,7 +475,7 @@ public enum CompletionDefinitions {
         "KeyError", "len", "list", "map", "max", "memoryview", "min", "next", "object",
         "oct", "open", "ord", "pow", "print", "property", "range", "repr", "reversed",
         "round", "RuntimeError", "set", "setattr", "slice", "sorted", "staticmethod",
-        "str", "sum", "super", "tuple", "type", "TypeError", "ValueError", "vars", "zip",
+        "str", "sum", "super", "tuple", "type", "TypeError", "ValueError", "vars", "zip"
     ]
 
     private static let javascriptFunctions: [String] = [
@@ -485,12 +485,12 @@ public enum CompletionDefinitions {
         "isFinite", "isNaN", "log", "Map", "Number", "Object", "parseFloat", "parseInt",
         "print", "Promise", "Proxy", "queueMicrotask", "Reflect", "RegExp", "require",
         "requestAnimationFrame", "Set", "setInterval", "setTimeout", "String",
-        "structuredClone", "Symbol", "warn", "WeakMap", "WeakSet",
+        "structuredClone", "Symbol", "warn", "WeakMap", "WeakSet"
     ]
 
     private static let typescriptFunctions: [String] = javascriptFunctions + [
         "Awaited", "Exclude", "Extract", "InstanceType", "NonNullable", "Omit",
-        "Parameters", "Partial", "Pick", "Record", "Readonly", "Required", "ReturnType",
+        "Parameters", "Partial", "Pick", "Record", "Readonly", "Required", "ReturnType"
     ]
 
     private static let cFunctions: [String] = [
@@ -504,7 +504,7 @@ public enum CompletionDefinitions {
         "remove", "rename", "rewind", "scanf", "sin", "sinh", "sizeof", "snprintf",
         "sprintf", "sqrt", "srand", "sscanf", "strcat", "strchr", "strcmp", "strcpy",
         "strdup", "strerror", "strlen", "strncat", "strncmp", "strncpy", "strrchr",
-        "strstr", "strtok", "system", "tan", "tanh", "tolower", "toupper",
+        "strstr", "strtok", "system", "tan", "tanh", "tolower", "toupper"
     ]
 
     private static let cppFunctions: [String] = cFunctions + [
@@ -514,7 +514,7 @@ public enum CompletionDefinitions {
         "make_pair", "make_shared", "make_unique", "max_element", "min_element", "move",
         "none_of", "pop_back", "push_back", "remove", "replace", "reverse", "rotate",
         "sort", "stable_sort", "stod", "stof", "stoi", "stol", "stoll", "swap",
-        "to_string", "to_wstring", "transform", "unique", "upper_bound",
+        "to_string", "to_wstring", "transform", "unique", "upper_bound"
     ]
 
     private static let javaFunctions: [String] = [
@@ -524,7 +524,7 @@ public enum CompletionDefinitions {
         "min", "nanoTime", "parseDouble", "parseFloat", "parseInt", "parseLong", "pow",
         "print", "printf", "println", "random", "remove", "replace", "round", "set",
         "sin", "size", "sleep", "split", "sqrt", "startsWith", "substring", "tan",
-        "toLowerCase", "toString", "toUpperCase", "trim", "valueOf",
+        "toLowerCase", "toString", "toUpperCase", "trim", "valueOf"
     ]
 
     private static let csharpFunctions: [String] = [
@@ -534,7 +534,7 @@ public enum CompletionDefinitions {
         "Parse", "Pow", "Read", "ReadLine", "Remove", "Replace", "Reverse", "Round",
         "Select", "Single", "Sort", "Split", "StartsWith", "Substring", "Sum", "ToArray",
         "ToList", "ToLower", "ToString", "ToUpper", "Trim", "TryParse", "Where", "Write",
-        "WriteLine",
+        "WriteLine"
     ]
 
     private static let goFunctions: [String] = [
@@ -542,7 +542,7 @@ public enum CompletionDefinitions {
         "Fprint", "Fprintf", "Fprintln", "Fatal", "Fatalf", "Getenv", "imag", "Itoa",
         "len", "LookupEnv", "make", "max", "min", "new", "Now", "panic", "ParseFloat",
         "ParseInt", "print", "Print", "Printf", "println", "Println", "real", "recover",
-        "Sprint", "Sprintf", "Sscanf",
+        "Sprint", "Sprintf", "Sscanf"
     ]
 
     private static let rustFunctions: [String] = [
@@ -552,7 +552,7 @@ public enum CompletionDefinitions {
         "insert", "into", "into_iter", "iter", "len", "map", "new", "None", "ok",
         "Ok", "Option", "panic", "pop", "print", "println", "push", "remove", "Result",
         "Some", "String", "to_string", "todo", "unimplemented", "unreachable", "unwrap",
-        "vec", "Vec",
+        "vec", "Vec"
     ]
 
     private static let rubyFunctions: [String] = [
@@ -562,7 +562,7 @@ public enum CompletionDefinitions {
         "map", "module_function", "open", "p", "prepend", "print", "proc", "puts",
         "raise", "rand", "readline", "readlines", "reject", "require", "require_relative",
         "respond_to", "select", "size", "sprintf", "step", "tap", "times", "to_a", "to_f",
-        "to_h", "to_i", "to_s", "upto",
+        "to_h", "to_i", "to_s", "upto"
     ]
 
     private static let phpFunctions: [String] = [
@@ -577,7 +577,7 @@ public enum CompletionDefinitions {
         "rtrim", "serialize", "sort", "sprintf", "sqrt", "str_replace", "str_repeat",
         "str_split", "strchr", "strcmp", "strlen", "strtolower", "strpos", "strrpos",
         "strstr", "strtoupper", "strtotime", "substr", "time", "trim", "ucfirst",
-        "ucwords", "unserialize", "var_dump",
+        "ucwords", "unserialize", "var_dump"
     ]
 
     private static let sqlFunctions: [String] = [
@@ -587,7 +587,7 @@ public enum CompletionDefinitions {
         "LENGTH", "LOG", "LOWER", "LTRIM", "MAX", "MIN", "MINUTE", "MOD", "MONTH", "NOW",
         "NULLIF", "POWER", "RANDOM", "REPLACE", "RIGHT", "ROUND", "RTRIM", "SECOND",
         "SIGN", "SIN", "SQRT", "SUBSTRING", "SUBSTR", "SUM", "TAN", "TIME", "TIMESTAMP",
-        "TRIM", "UPPER", "USER", "YEAR",
+        "TRIM", "UPPER", "USER", "YEAR"
     ]
 
     // MARK: - Signature table contents
@@ -601,19 +601,19 @@ public enum CompletionDefinitions {
                               parameters: ["_ items: Any...",
                                            "separator: String = \" \"",
                                            "terminator: String = \"\\n\""],
-                              description: "Writes the items with the given separator and terminator."),
+                              description: "Writes the items with the given separator and terminator.")
         ],
         "abs": [
             FunctionSignature(name: "abs",
                               returnType: "T",
                               parameters: ["_ x: T"],
-                              description: "Returns the absolute value of x."),
+                              description: "Returns the absolute value of x.")
         ],
         "map": [
             FunctionSignature(name: "map",
                               returnType: "[T]",
                               parameters: ["_ transform: (Element) throws -> T"],
-                              description: "Returns an array containing the results of mapping transform over the sequence."),
+                              description: "Returns an array containing the results of mapping transform over the sequence.")
         ],
         "max": [
             FunctionSignature(name: "max",
@@ -623,7 +623,7 @@ public enum CompletionDefinitions {
             FunctionSignature(name: "max",
                               returnType: "T",
                               parameters: ["_ x: T", "_ y: T"],
-                              description: "Returns the greater of two comparable values."),
+                              description: "Returns the greater of two comparable values.")
         ],
         "min": [
             FunctionSignature(name: "min",
@@ -633,21 +633,21 @@ public enum CompletionDefinitions {
             FunctionSignature(name: "min",
                               returnType: "T",
                               parameters: ["_ x: T", "_ y: T"],
-                              description: "Returns the lesser of two comparable values."),
-        ],
+                              description: "Returns the lesser of two comparable values.")
+        ]
     ]
 
     private static let pythonSignatures: [String: [FunctionSignature]] = [
         "print": [
             FunctionSignature(name: "print",
                               parameters: ["*objects", "sep=' '", "end='\\n'"],
-                              description: "Prints objects to the text stream."),
+                              description: "Prints objects to the text stream.")
         ],
         "len": [
             FunctionSignature(name: "len",
                               returnType: "int",
                               parameters: ["obj"],
-                              description: "Return the number of items in a container."),
+                              description: "Return the number of items in a container.")
         ],
         "range": [
             FunctionSignature(name: "range",
@@ -657,25 +657,25 @@ public enum CompletionDefinitions {
             FunctionSignature(name: "range",
                               returnType: "range",
                               parameters: ["start", "stop", "step"],
-                              description: "Return an immutable sequence of integers."),
+                              description: "Return an immutable sequence of integers.")
         ],
         "abs": [
             FunctionSignature(name: "abs",
                               parameters: ["x"],
-                              description: "Return the absolute value of a number."),
+                              description: "Return the absolute value of a number.")
         ],
         "open": [
             FunctionSignature(name: "open",
                               returnType: "TextIOWrapper",
                               parameters: ["file", "mode='r'", "encoding=None"],
-                              description: "Open a file and return a corresponding file object."),
+                              description: "Open a file and return a corresponding file object.")
         ],
         "enumerate": [
             FunctionSignature(name: "enumerate",
                               returnType: "enumerate",
                               parameters: ["iterable", "start=0"],
-                              description: "Return an enumerate object yielding index and value pairs."),
-        ],
+                              description: "Return an enumerate object yielding index and value pairs.")
+        ]
     ]
 
     private static let javascriptSignatures: [String: [FunctionSignature]] = [
@@ -683,31 +683,31 @@ public enum CompletionDefinitions {
             FunctionSignature(name: "parseInt",
                               returnType: "number",
                               parameters: ["string", "radix"],
-                              description: "Parses a string argument and returns an integer."),
+                              description: "Parses a string argument and returns an integer.")
         ],
         "parseFloat": [
             FunctionSignature(name: "parseFloat",
                               returnType: "number",
                               parameters: ["string"],
-                              description: "Parses a string argument and returns a floating point number."),
+                              description: "Parses a string argument and returns a floating point number.")
         ],
         "setTimeout": [
             FunctionSignature(name: "setTimeout",
                               returnType: "number",
                               parameters: ["callback", "delay", "...args"],
-                              description: "Calls a function after a delay in milliseconds."),
+                              description: "Calls a function after a delay in milliseconds.")
         ],
         "fetch": [
             FunctionSignature(name: "fetch",
                               returnType: "Promise<Response>",
                               parameters: ["input", "init"],
-                              description: "Fetches a resource from the network."),
+                              description: "Fetches a resource from the network.")
         ],
         "log": [
             FunctionSignature(name: "log",
                               parameters: ["...data"],
-                              description: "Outputs a message to the console."),
-        ],
+                              description: "Outputs a message to the console.")
+        ]
     ]
 
     private static let cSignatures: [String: [FunctionSignature]] = [
@@ -715,32 +715,32 @@ public enum CompletionDefinitions {
             FunctionSignature(name: "printf",
                               returnType: "int",
                               parameters: ["format", "..."],
-                              description: "Prints formatted output to standard output."),
+                              description: "Prints formatted output to standard output.")
         ],
         "strlen": [
             FunctionSignature(name: "strlen",
                               returnType: "size_t",
                               parameters: ["str"],
-                              description: "Returns the length of a string."),
+                              description: "Returns the length of a string.")
         ],
         "snprintf": [
             FunctionSignature(name: "snprintf",
                               returnType: "int",
                               parameters: ["str", "size", "format", "..."],
-                              description: "Writes formatted output to a sized buffer."),
+                              description: "Writes formatted output to a sized buffer.")
         ],
         "malloc": [
             FunctionSignature(name: "malloc",
                               returnType: "void *",
                               parameters: ["size"],
-                              description: "Allocates size bytes of uninitialized memory."),
+                              description: "Allocates size bytes of uninitialized memory.")
         ],
         "memcpy": [
             FunctionSignature(name: "memcpy",
                               returnType: "void *",
                               parameters: ["dest", "src", "n"],
-                              description: "Copies n bytes from src to dest."),
-        ],
+                              description: "Copies n bytes from src to dest.")
+        ]
     ]
 
     private static let javaSignatures: [String: [FunctionSignature]] = [
@@ -750,24 +750,24 @@ public enum CompletionDefinitions {
                               description: "Prints a line terminator."),
             FunctionSignature(name: "println",
                               parameters: ["x"],
-                              description: "Prints a value and then terminates the line."),
+                              description: "Prints a value and then terminates the line.")
         ],
         "print": [
             FunctionSignature(name: "print",
                               parameters: ["x"],
-                              description: "Prints a value without terminating the line."),
+                              description: "Prints a value without terminating the line.")
         ],
         "parseInt": [
             FunctionSignature(name: "parseInt",
                               returnType: "int",
                               parameters: ["s", "radix"],
-                              description: "Parses a string as an integer in the given radix."),
+                              description: "Parses a string as an integer in the given radix.")
         ],
         "length": [
             FunctionSignature(name: "length",
                               returnType: "int",
                               parameters: [],
-                              description: "Returns the length of the sequence."),
+                              description: "Returns the length of the sequence.")
         ],
         "substring": [
             FunctionSignature(name: "substring",
@@ -777,14 +777,14 @@ public enum CompletionDefinitions {
             FunctionSignature(name: "substring",
                               returnType: "String",
                               parameters: ["beginIndex", "endIndex"],
-                              description: "Returns a substring in the given range."),
+                              description: "Returns a substring in the given range.")
         ],
         "format": [
             FunctionSignature(name: "format",
                               returnType: "String",
                               parameters: ["format", "args..."],
-                              description: "Formats a string using a format string and arguments."),
-        ],
+                              description: "Formats a string using a format string and arguments.")
+        ]
     ]
 
     private static let goSignatures: [String: [FunctionSignature]] = [
@@ -792,97 +792,97 @@ public enum CompletionDefinitions {
             FunctionSignature(name: "len",
                               returnType: "int",
                               parameters: ["v"],
-                              description: "Returns the length of v."),
+                              description: "Returns the length of v.")
         ],
         "append": [
             FunctionSignature(name: "append",
                               returnType: "Slice",
                               parameters: ["slice", "elems..."],
-                              description: "Appends elements to the end of a slice."),
+                              description: "Appends elements to the end of a slice.")
         ],
         "make": [
             FunctionSignature(name: "make",
                               returnType: "Type",
                               parameters: ["type", "len", "cap"],
-                              description: "Allocates and initializes a slice, map or channel."),
+                              description: "Allocates and initializes a slice, map or channel.")
         ],
         "copy": [
             FunctionSignature(name: "copy",
                               returnType: "int",
                               parameters: ["dst", "src"],
-                              description: "Copies elements from src into dst."),
+                              description: "Copies elements from src into dst.")
         ],
         "Printf": [
             FunctionSignature(name: "Printf",
                               returnType: "(n int, err error)",
                               parameters: ["format", "a..."],
-                              description: "Formats according to a format specifier and writes to standard output."),
-        ],
+                              description: "Formats according to a format specifier and writes to standard output.")
+        ]
     ]
 
     private static let rustSignatures: [String: [FunctionSignature]] = [
         "println!": [
             FunctionSignature(name: "println!",
                               parameters: ["format: &str", "..."],
-                              description: "Prints formatted text to stdout with a newline."),
+                              description: "Prints formatted text to stdout with a newline.")
         ],
         "format!": [
             FunctionSignature(name: "format!",
                               returnType: "String",
                               parameters: ["format: &str", "..."],
-                              description: "Creates a String using interpolation of runtime expressions."),
+                              description: "Creates a String using interpolation of runtime expressions.")
         ],
         "vec!": [
             FunctionSignature(name: "vec!",
                               returnType: "Vec<T>",
                               parameters: ["elem: T; n: usize"],
-                              description: "Creates a Vec containing n copies of elem."),
+                              description: "Creates a Vec containing n copies of elem.")
         ],
         "assert_eq!": [
             FunctionSignature(name: "assert_eq!",
                               parameters: ["left", "right"],
-                              description: "Asserts that two expressions are equal to each other."),
+                              description: "Asserts that two expressions are equal to each other.")
         ],
         "len": [
             FunctionSignature(name: "len",
                               returnType: "usize",
                               parameters: [],
-                              description: "Returns the number of elements in the collection."),
-        ],
+                              description: "Returns the number of elements in the collection.")
+        ]
     ]
 
     private static let sqlSignatures: [String: [FunctionSignature]] = [
         "count": [
             FunctionSignature(name: "COUNT",
                               parameters: ["expr"],
-                              description: "Returns the number of rows matching the expression."),
+                              description: "Returns the number of rows matching the expression.")
         ],
         "coalesce": [
             FunctionSignature(name: "COALESCE",
                               parameters: ["a", "b", "..."],
-                              description: "Returns the first non-null value in the list."),
+                              description: "Returns the first non-null value in the list.")
         ],
         "sum": [
             FunctionSignature(name: "SUM",
                               parameters: ["expr"],
-                              description: "Returns the sum of a numeric expression."),
+                              description: "Returns the sum of a numeric expression.")
         ],
         "avg": [
             FunctionSignature(name: "AVG",
                               parameters: ["expr"],
-                              description: "Returns the average value of an expression."),
+                              description: "Returns the average value of an expression.")
         ],
         "substring": [
             FunctionSignature(name: "SUBSTRING",
                               returnType: "string",
                               parameters: ["str", "start", "length"],
-                              description: "Returns part of a string."),
+                              description: "Returns part of a string.")
         ],
         "concat": [
             FunctionSignature(name: "CONCAT",
                               parameters: ["a", "b", "..."],
-                              description: "Concatenates two or more strings."),
-        ],
+                              description: "Concatenates two or more strings.")
+        ]
     ]
 
     private static let signatureTable: [Language: [String: [FunctionSignature]]] = [
@@ -894,7 +894,7 @@ public enum CompletionDefinitions {
         .java: javaSignatures,
         .go: goSignatures,
         .rust: rustSignatures,
-        .sql: sqlSignatures,
+        .sql: sqlSignatures
     ]
 
     private static let functionTable: [Language: [String]] = [
@@ -910,6 +910,6 @@ public enum CompletionDefinitions {
         .rust: rustFunctions,
         .ruby: rubyFunctions,
         .php: phpFunctions,
-        .sql: sqlFunctions,
+        .sql: sqlFunctions
     ]
 }

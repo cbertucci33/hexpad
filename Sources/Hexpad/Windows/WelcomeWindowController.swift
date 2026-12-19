@@ -143,7 +143,7 @@ final class WelcomeWindowController: NSWindowController, NSTextViewDelegate {
         textView.delegate = self
         textView.linkTextAttributes = [
             .foregroundColor: NSColor.linkColor,
-            .underlineStyle: NSUnderlineStyle.single.rawValue,
+            .underlineStyle: NSUnderlineStyle.single.rawValue
         ]
         textView.textStorage?.setAttributedString(makeAttributedCopy())
         scrollView.documentView = textView
@@ -201,7 +201,7 @@ final class WelcomeWindowController: NSWindowController, NSTextViewDelegate {
         let fullRange = NSRange(location: 0, length: attributed.length)
         attributed.addAttributes([
             .font: NSFont.systemFont(ofSize: 12),
-            .foregroundColor: NSColor.labelColor,
+            .foregroundColor: NSColor.labelColor
         ], range: fullRange)
         let linkRange = (Self.copyText as NSString).range(of: Self.githubURLString)
         if linkRange.location != NSNotFound, let url = URL(string: Self.githubURLString) {

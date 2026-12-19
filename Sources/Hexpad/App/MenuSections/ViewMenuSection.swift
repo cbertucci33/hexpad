@@ -118,7 +118,7 @@ extension HexpadAppDelegate {
         synchronizeZoomItem.target = nil
         let resetZoomItem = NSMenuItem(title: "Reset Zoom", action: #selector(resetZoom), keyEquivalent: "0")
         resetZoomItem.target = self
-        
+
         // Appearance submenu
         let appearanceItem = NSMenuItem(title: "Appearance", action: nil, keyEquivalent: "")
         let appearanceMenu = NSMenu(title: "Appearance")
@@ -137,7 +137,7 @@ extension HexpadAppDelegate {
         appearanceItem.submenu = appearanceMenu
         self.appearanceMenu = appearanceMenu
         updateAppearanceCheckmarks()
-        
+
         viewMenu.addItem(wordWrapItem)
         // Off by default (Notepad++'s Document Map is opt-in). Routed like
         // Word Wrap; the checkmark comes from menu validation.
