@@ -38,6 +38,14 @@ extension HexpadAppDelegate {
                                         action: #selector(openFolderAsWorkspace),
                                         keyEquivalent: "")
         openFolderItem.target = self
+        let openProjectWorkspaceItem = NSMenuItem(title: "Open Project Workspace…",
+                                                  action: #selector(openProjectWorkspace),
+                                                  keyEquivalent: "")
+        openProjectWorkspaceItem.target = self
+        let saveProjectWorkspaceItem = NSMenuItem(title: "Save Project Workspace…",
+                                                  action: #selector(saveProjectWorkspace),
+                                                  keyEquivalent: "")
+        saveProjectWorkspaceItem.target = self
         let saveItem = NSMenuItem(title: "Save", action: #selector(saveFile), keyEquivalent: "s")
         saveItem.target = self
         let saveAsItem = NSMenuItem(title: "Save As...", action: #selector(saveAsFile), keyEquivalent: "S")
@@ -144,6 +152,8 @@ extension HexpadAppDelegate {
         fileMenu.addItem(openContainingFolderItem)
         fileMenu.addItem(openRecentItem)
         fileMenu.addItem(openFolderItem)
+        fileMenu.addItem(openProjectWorkspaceItem)
+        fileMenu.addItem(saveProjectWorkspaceItem)
         fileMenu.addItem(openInDefaultViewerItem)
         fileMenu.addItem(saveItem)
         fileMenu.addItem(saveAsItem)

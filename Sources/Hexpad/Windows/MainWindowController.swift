@@ -1808,6 +1808,71 @@ class MainWindowController: NSViewController {
         workspace.window?.makeKeyAndOrderFront(nil)
     }
 
+    /// Ensures a workspace panel exists, reusing the existing one.
+    private func ensureWorkspacePanel() -> WorkspacePanelController {
+        if let existing = workspacePanelController {
+            return existing
+        }
+        let created = WorkspacePanelController(rootURL: URL(fileURLWithPath: NSHomeDirectory()), performInitialScan: false)
+        created.onOpenFile = { [weak self] path in
+            guard let self else { return }
+            self.openFile(atPath: path)
+            self.view.window?.makeKeyAndOrderFront(nil)
+        }
+        workspacePanelController = created
+        return created
+    }
+
+    /// File > Open Project Workspace…. Picks a .wkspc file and shows it in the
+    /// workspace panel. Malformed XML shows an alert and leaves the current tree intact.
+    @objc func openProjectWorkspace() {
+        let panel = NSOpenPanel()
+        panel.title = "Open Project Workspace"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowedFileTypes = ["wkspc"]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        do {
+            let loaded = try ProjectWorkspace.load(from: url)
+            let workspace = ensureWorkspacePanel()
+            workspace.show(workspace: loaded, url: url)
+            workspace.showWindow(nil)
+            workspace.window?.makeKeyAndOrderFront(nil)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Could not open project workspace"
+            alert.informativeText = "The file is not a valid .wkspc workspace.\n\n\(error.localizedDescription)"
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: "OK")
+            alert.runModal()
+        }
+    }
+
+    /// File > Save Project Workspace…. Writes the current project workspace to a picked .wkspc.
+    @objc func saveProjectWorkspace() {
+        guard let panelController = workspacePanelController, panelController.hasProjectWorkspace else {
+            NSSound.beep()
+            return
+        }
+        let savePanel = NSSavePanel()
+        savePanel.title = "Save Project Workspace"
+        savePanel.allowedFileTypes = ["wkspc"]
+        savePanel.nameFieldStringValue = panelController.suggestedWorkspaceFileName
+        guard savePanel.runModal() == .OK, let url = savePanel.url else { return }
+        do {
+            try panelController.saveWorkspace(to: url)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Could not save project workspace"
+            alert.informativeText = error.localizedDescription
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: "OK")
+            alert.runModal()
+        }
+    }
+
     // MARK: - Workspace panel toggle (Wave 6)
 
     /// View > Folder as Workspace. Toggles the existing workspace panel:

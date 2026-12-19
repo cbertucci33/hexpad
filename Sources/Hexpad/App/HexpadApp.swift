@@ -700,6 +700,14 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     @objc func openFolderAsWorkspace() {
         activeController?.openFolderAsWorkspace()
     }
+
+    @objc func openProjectWorkspace() {
+        activeController?.openProjectWorkspace()
+    }
+
+    @objc func saveProjectWorkspace() {
+        activeController?.saveProjectWorkspace()
+    }
     
     @objc func closeTab() {
         activeController?.closeSelectedTab()
