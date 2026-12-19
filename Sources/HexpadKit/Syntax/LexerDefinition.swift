@@ -250,7 +250,13 @@ public enum LexerDefinitions {
         .pascal,
         .ada,
         .diff,
-        .properties
+        .properties,
+        .d,
+        .fortran,
+        .lisp,
+        .scheme,
+        .verilog,
+        .vhdl
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {

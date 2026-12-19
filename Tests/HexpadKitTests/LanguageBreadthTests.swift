@@ -131,8 +131,8 @@ final class LanguageBreadthTests: XCTestCase {
         XCTAssertEqual(Array(Language.allCases.prefix(original.count)).map(\.rawValue),
                        original,
                        "existing cases must keep their order and raw values")
-        XCTAssertEqual(Language.allCases.count, 49,
-                       "11 built-ins, 15 additional languages, 8 extra grammars, and 15 batch languages")
+        XCTAssertEqual(Language.allCases.count, 55,
+                       "11 built-ins, 15 additional languages, 8 extra grammars, 15 batch languages, and 6 hardware/system languages")
     }
 
     // MARK: - Decoding and metadata

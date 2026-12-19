@@ -87,6 +87,14 @@ public enum Language: String, CaseIterable, Identifiable {
     case ada = "Ada"
     case diff = "Diff"
     case properties = "Properties"
+    // Additional language batch (appended in declaration order; earlier cases
+    // keep their raw values and positions).
+    case d = "D"
+    case fortran = "Fortran"
+    case lisp = "Lisp"
+    case scheme = "Scheme"
+    case verilog = "Verilog"
+    case vhdl = "VHDL"
     
     public var id: String { rawValue }
     
@@ -157,6 +165,13 @@ public enum Language: String, CaseIterable, Identifiable {
         case let x where x.hasSuffix(".adb") || x.hasSuffix(".ads"): return .ada
         case let x where x.hasSuffix(".diff") || x.hasSuffix(".patch"): return .diff
         case let x where x.hasSuffix(".properties"): return .properties
+        case let x where x.hasSuffix(".d"): return .d
+        case let x where x.hasSuffix(".f90") || x.hasSuffix(".f95")
+            || x.hasSuffix(".f03") || x.hasSuffix(".f08"): return .fortran
+        case let x where x.hasSuffix(".lisp") || x.hasSuffix(".lsp"): return .lisp
+        case let x where x.hasSuffix(".scm") || x.hasSuffix(".ss"): return .scheme
+        case let x where x.hasSuffix(".v"): return .verilog
+        case let x where x.hasSuffix(".vhd") || x.hasSuffix(".vhdl"): return .vhdl
         default: return .plain
         }
     }

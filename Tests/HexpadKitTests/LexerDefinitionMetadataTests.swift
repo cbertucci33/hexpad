@@ -194,7 +194,13 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .pascal: [paren, square],
             .ada: [paren],
             .diff: [],
-            .properties: []
+            .properties: [],
+            .d: allThree,
+            .fortran: [paren, square],
+            .lisp: [paren, square],
+            .scheme: [paren, square],
+            .verilog: allThree,
+            .vhdl: [paren]
         ]
 
         XCTAssertEqual(Set(expected.keys), Set(Language.allCases.filter { $0 != .plain }))
