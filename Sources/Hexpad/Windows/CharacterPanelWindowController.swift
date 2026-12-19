@@ -27,60 +27,11 @@ final class CharacterPanelWindowController: NSWindowController {
         var scalar: UnicodeScalar? { character.unicodeScalars.first }
     }
 
-    // MARK: - Data source
-
-    /// Fixed Unicode subset shown for every font: Basic Latin, Latin-1
-    /// Supplement, General Punctuation, Arrows, Mathematical Operators,
-    /// Geometric Shapes and Miscellaneous Symbols. The font only changes how
-    /// the glyphs are painted; the set stays stable so a panel opened against
-    /// any editor has the same characters.
-    private static let codePointRanges: [ClosedRange<UInt32>] = [
-        0x0020...0x007E,
-        0x00A0...0x00FF,
-        0x2010...0x2027,
-        0x2190...0x21FF,
-        0x2200...0x22FF,
-        0x25A0...0x25FF,
-        0x2600...0x26FF
-    ]
-
-    static func unicodeName(for scalar: UnicodeScalar) -> String {
-        String(scalar).applyingTransform(.toUnicodeName, reverse: false)
-            ?? String(scalar)
-    }
-
-    static func unicodeName(for character: Character) -> String {
-        guard let scalar = character.unicodeScalars.first else { return String(character) }
-        return unicodeName(for: scalar)
-    }
-
-    static func characters(for font: NSFont) -> [CharacterEntry] {
-        var result: [CharacterEntry] = []
-        var seen = Set<Character>()
-        for range in codePointRanges {
-            for value in range {
-                guard let scalar = UnicodeScalar(value) else { continue }
-                let character = Character(scalar)
-                guard !seen.contains(character) else { continue }
-                seen.insert(character)
-                result.append(CharacterEntry(character: character,
-                                            name: unicodeName(for: scalar)))
-            }
-        }
-        return result
-    }
-
-    // Aliases for the grid data source.
-    static func characterEntries(for font: NSFont) -> [CharacterEntry] { characters(for: font) }
-    static func allCharacters(for font: NSFont) -> [CharacterEntry] { characters(for: font) }
-    static func gridCharacters(for font: NSFont) -> [CharacterEntry] { characters(for: font) }
-    static func characterList(for font: NSFont) -> [CharacterEntry] { characters(for: font) }
-
     // MARK: - State
 
-    private(set) var font: NSFont
-    private(set) var characters: [CharacterEntry] = []
-    private(set) var filteredCharacters: [CharacterEntry] = []
+    var font: NSFont
+    var characters: [CharacterEntry] = []
+    var filteredCharacters: [CharacterEntry] = []
 
     var allCharacters: [CharacterEntry] { characters }
     var gridCharacters: [CharacterEntry] { characters }
@@ -117,7 +68,7 @@ final class CharacterPanelWindowController: NSWindowController {
 
     static let recentsUserDefaultsKey = "HexpadCharacterPanelRecents"
 
-    private(set) var recents: [Character] = []
+    var recents: [Character] = []
 
     var recentCharacters: [Character] { recents }
     var recentlyUsed: [Character] { recents }
@@ -263,16 +214,19 @@ final class CharacterPanelWindowController: NSWindowController {
         reloadRecentsUI()
     }
 
+}
+
+extension CharacterPanelWindowController {
     // MARK: - Filter
 
     func applyFilter() {
-        let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if q.isEmpty {
+        let queryText = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if queryText.isEmpty {
             filteredCharacters = characters
         } else {
             filteredCharacters = characters.filter { entry in
-                entry.name.lowercased().contains(q)
-                    || String(entry.character).lowercased().contains(q)
+                entry.name.lowercased().contains(queryText)
+                    || String(entry.character).lowercased().contains(queryText)
             }
         }
         gridView.items = filteredCharacters

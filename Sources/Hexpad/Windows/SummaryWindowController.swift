@@ -74,17 +74,25 @@ final class SummaryWindowController {
         return formatter.string(from: date)
     }
 
+    struct FileTimestamps {
+        let created: Date?
+        let modified: Date?
+        let accessed: Date?
+    }
+
     /// Created/modified come from `FileManager`'s item attributes. macOS does
     /// not expose an access date through `attributesOfItem`, so that one is
     /// read from the same file URL's resource values. All three are `nil` for
     /// an untitled document, which the report renders as "-".
-    static func fileTimestamps(for url: URL?) -> (created: Date?, modified: Date?, accessed: Date?) {
-        guard let url else { return (nil, nil, nil) }
+    static func fileTimestamps(for url: URL?) -> FileTimestamps {
+        guard let url else { return FileTimestamps(created: nil, modified: nil, accessed: nil) }
         let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
         let resources = try? url.resourceValues(forKeys: [.contentAccessDateKey])
-        return (attributes?[.creationDate] as? Date,
-                attributes?[.modificationDate] as? Date,
-                resources?.contentAccessDate)
+        return FileTimestamps(
+            created: attributes?[.creationDate] as? Date,
+            modified: attributes?[.modificationDate] as? Date,
+            accessed: resources?.contentAccessDate
+        )
     }
 
     /// The file's current on-disk size, which can differ from

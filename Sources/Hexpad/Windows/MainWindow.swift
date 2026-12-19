@@ -5,7 +5,12 @@ class MainWindow: NSWindow {
 
     init() {
         let rect = NSRect(x: 100, y: 100, width: 1000, height: 700)
-        super.init(contentRect: rect, styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+        super.init(
+            contentRect: rect,
+            styleMask: [.titled, .closable, .resizable, .miniaturizable],
+            backing: .buffered,
+            defer: false
+        )
 
         title = "Hexpad"
         isReleasedWhenClosed = false
@@ -158,14 +163,22 @@ extension MainWindow {
             // Hexpad has one scroll-sync toggle (vertical only). The horizontal
             // button keeps N++'s 20-button layout and reuses that single setting;
             // no separate horizontal action has been invented.
-            ToolbarItemSpec(identifier: .toolbarSyncVertical, label: "Synchronize Vertical Scrolling",
-                            toolTip: "View > Synchronize Scrolling: Syncs the two views' vertical scroll.",
-                            symbolName: "arrow.up.and.down",
-                            action: #selector(MainWindowController.toggleSynchronizeScrolling(_:)), targetsDelegate: false),
-            ToolbarItemSpec(identifier: .toolbarSyncHorizontal, label: "Synchronize Horizontal Scrolling",
-                            toolTip: "View > Synchronize Scrolling: Scroll synchronization (horizontal not yet shipped).",
-                            symbolName: "arrow.left.and.right",
-                            action: #selector(MainWindowController.toggleSynchronizeScrolling(_:)), targetsDelegate: false),
+            ToolbarItemSpec(
+                identifier: .toolbarSyncVertical,
+                label: "Synchronize Vertical Scrolling",
+                toolTip: "View > Synchronize Scrolling: Syncs the two views' vertical scroll.",
+                symbolName: "arrow.up.and.down",
+                action: #selector(MainWindowController.toggleSynchronizeScrolling(_:)),
+                targetsDelegate: false
+            ),
+            ToolbarItemSpec(
+                identifier: .toolbarSyncHorizontal,
+                label: "Synchronize Horizontal Scrolling",
+                toolTip: "View > Synchronize Scrolling: Scroll synchronization (horizontal not yet shipped).",
+                symbolName: "arrow.left.and.right",
+                action: #selector(MainWindowController.toggleSynchronizeScrolling(_:)),
+                targetsDelegate: false
+            ),
             ToolbarItemSpec(identifier: .toolbarWordWrap, label: "Word Wrap",
                             toolTip: "View > Word Wrap: Toggles line wrapping.",
                             symbolName: "arrow.turn.down.left",
@@ -218,21 +231,33 @@ extension MainWindow {
                             toolTip: "Macro > Play Last Macro: Plays the most recent macro.",
                             symbolName: "play.circle",
                             action: #selector(MainWindowController.playLastMacro(_:)), targetsDelegate: false),
-            ToolbarItemSpec(identifier: .toolbarRunMacroMultipleTimes, label: "Run a Macro Multiple Times…",
-                            toolTip: "Macro > Run a Macro Multiple Times…: Repeats the last macro.",
-                            symbolName: "repeat",
-                            action: #selector(MainWindowController.showRunMacroMultipleTimesDialog(_:)), targetsDelegate: false),
-            ToolbarItemSpec(identifier: .toolbarSaveMacro, label: "Save Current Recorded Macro…",
-                            toolTip: "Macro > Save Recording As…: Saves the current recording.",
-                            symbolName: "tray.and.arrow.down",
-                            action: #selector(MainWindowController.saveRecordingAs(_:)), targetsDelegate: false)
+            ToolbarItemSpec(
+                identifier: .toolbarRunMacroMultipleTimes,
+                label: "Run a Macro Multiple Times…",
+                toolTip: "Macro > Run a Macro Multiple Times…: Repeats the last macro.",
+                symbolName: "repeat",
+                action: #selector(MainWindowController.showRunMacroMultipleTimesDialog(_:)),
+                targetsDelegate: false
+            ),
+            ToolbarItemSpec(
+                identifier: .toolbarSaveMacro,
+                label: "Save Current Recorded Macro…",
+                toolTip: "Macro > Save Recording As…: Saves the current recording.",
+                symbolName: "tray.and.arrow.down",
+                action: #selector(MainWindowController.saveRecordingAs(_:)),
+                targetsDelegate: false
+            )
         ]
         return Dictionary(uniqueKeysWithValues: specs.map { ($0.identifier, $0) })
     }()
 }
 
 extension MainWindow: NSToolbarDelegate {
-    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar _: Bool) -> NSToolbarItem? {
+    func toolbar(
+        _ toolbar: NSToolbar,
+        itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+        willBeInsertedIntoToolbar _: Bool
+    ) -> NSToolbarItem? {
         // Standard spacing identifiers are built by AppKit itself; asking the
         // delegate for one would produce an empty custom item, i.e. chrome.
         if itemIdentifier == .space || itemIdentifier == .flexibleSpace {

@@ -33,7 +33,7 @@ enum RunCommandStore {
     /// How many saved commands are kept. Saving an eleventh drops the oldest.
     static let maxSavedCommands = 10
 
-    private static var appSupportDir: URL {
+    static var appSupportDir: URL {
         if let override = overrideDirectory { return override }
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             .appendingPathComponent("Hexpad")
@@ -123,7 +123,7 @@ enum RunCommandStore {
         try data.write(to: commandsFileURL, options: .atomic)
     }
 
-    private static func trimmed(_ value: String) -> String {
+    static func trimmed(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
@@ -147,7 +147,7 @@ enum RunCommandPolicy {
 /// Mirrors ``FindInFilesWindowController``/``FunctionListWindowController``:
 /// a separate, resizable window, one instance reused for the lifetime of the
 /// main window, and no interaction with the document's buffer or undo stack.
-/// The command runs through ``ExternalCommandRunner`` on its private queue, so
+/// The command runs through ``ExternalCommandRunner`` on its queue, so
 /// the panel stays responsive while the process runs.
 final class RunCommandWindowController: NSWindowController {
 
@@ -161,22 +161,22 @@ final class RunCommandWindowController: NSWindowController {
     var commandTimeout: TimeInterval = RunCommandPolicy.timeout
 
     /// Commands shown by the picker, newest first. Exposed for app tests.
-    private(set) var savedCommands: [SavedRunCommand] = []
+    var savedCommands: [SavedRunCommand] = []
 
     /// True while a subprocess is running; also disables the Run button.
-    private(set) var isRunning = false
+    var isRunning = false
 
     /// What the read-only output view currently shows. Exposed for app tests.
     var outputText: String { outputTextView.string }
 
-    private let commandField = NSTextField()
-    private let commandPicker = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let runButton = NSButton(title: "Run", target: nil, action: nil)
-    private let saveButton = NSButton(title: "Save Command…", target: nil, action: nil)
-    private let outputTextView = NSTextView()
-    private let statusLabel = NSTextField(labelWithString: "")
+    let commandField = NSTextField()
+    let commandPicker = NSPopUpButton(frame: .zero, pullsDown: false)
+    let runButton = NSButton(title: "Run", target: nil, action: nil)
+    let saveButton = NSButton(title: "Save Command…", target: nil, action: nil)
+    let outputTextView = NSTextView()
+    let statusLabel = NSTextField(labelWithString: "")
 
-    private static let pickerPlaceholder = "Saved Commands"
+    static let pickerPlaceholder = "Saved Commands"
 
     convenience init() {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 480),
@@ -194,10 +194,20 @@ final class RunCommandWindowController: NSWindowController {
 
     // MARK: - UI
 
-    private func buildUI() {
+    func buildUI() {
         guard let window, let content = window.contentView else { return }
         content.wantsLayer = true
+        buildCommandInputs(in: content)
+        buildOutputView(in: content)
+        statusLabel.font = NSFont.systemFont(ofSize: 11)
+        statusLabel.textColor = .secondaryLabelColor
+        statusLabel.lineBreakMode = .byTruncatingTail
+        statusLabel.frame = NSRect(x: 12, y: 12, width: 560, height: 16)
+        statusLabel.autoresizingMask = [.width]
+        content.addSubview(statusLabel)
+    }
 
+    func buildCommandInputs(in content: NSView) {
         let hint = NSTextField(labelWithString:
             "$(FULL_CURRENT_PATH)  $(CURRENT_DIRECTORY)  $(FILE_NAME)  $(NAME_PART)  $(EXT_PART)  $(CURRENT_LINE)")
         hint.font = NSFont.systemFont(ofSize: 11)
@@ -236,7 +246,9 @@ final class RunCommandWindowController: NSWindowController {
         saveButton.frame = NSRect(x: 470, y: 378, width: 126, height: 26)
         saveButton.autoresizingMask = [.minXMargin, .minYMargin]
         content.addSubview(saveButton)
+    }
 
+    func buildOutputView(in content: NSView) {
         let scroll = NSScrollView(frame: NSRect(x: 12, y: 34, width: 676, height: 336))
         scroll.autoresizingMask = [.width, .height]
         scroll.hasVerticalScroller = true
@@ -247,23 +259,17 @@ final class RunCommandWindowController: NSWindowController {
         outputTextView.isRichText = false
         outputTextView.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         outputTextView.minSize = NSSize(width: 0, height: 0)
-        outputTextView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude,
-                                        height: CGFloat.greatestFiniteMagnitude)
+        outputTextView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         outputTextView.isVerticallyResizable = true
         outputTextView.isHorizontallyResizable = false
         outputTextView.autoresizingMask = [.width]
         outputTextView.textContainer?.widthTracksTextView = true
-        outputTextView.textContainer?.containerSize = NSSize(width: scroll.contentSize.width,
-                                                             height: .greatestFiniteMagnitude)
+        outputTextView.textContainer?.containerSize = NSSize(
+            width: scroll.contentSize.width,
+            height: .greatestFiniteMagnitude
+        )
         scroll.documentView = outputTextView
         content.addSubview(scroll)
-
-        statusLabel.font = NSFont.systemFont(ofSize: 11)
-        statusLabel.textColor = .secondaryLabelColor
-        statusLabel.lineBreakMode = .byTruncatingTail
-        statusLabel.frame = NSRect(x: 12, y: 12, width: 560, height: 16)
-        statusLabel.autoresizingMask = [.width]
-        content.addSubview(statusLabel)
     }
 
     override func showWindow(_ sender: Any?) {
@@ -303,7 +309,7 @@ final class RunCommandWindowController: NSWindowController {
         }
     }
 
-    @objc private func chooseSavedCommand(_ sender: NSPopUpButton) {
+    @objc func chooseSavedCommand(_ sender: NSPopUpButton) {
         let index = sender.indexOfSelectedItem - 1
         guard index >= 0, index < savedCommands.count else {
             sender.selectItem(at: 0)
@@ -316,7 +322,7 @@ final class RunCommandWindowController: NSWindowController {
         focusCommandField()
     }
 
-    @objc private func saveCurrentCommand() {
+    @objc func saveCurrentCommand() {
         let command = commandField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !command.isEmpty else {
             statusLabel.stringValue = "Type a command before saving it"
@@ -359,108 +365,4 @@ final class RunCommandWindowController: NSWindowController {
         }
     }
 
-    // MARK: - Running
-
-    @objc private func runFromControls() {
-        executeCommand(commandField.stringValue)
-    }
-
-    /// Runs `command` with the dialog's policy timeout and shows the result.
-    ///
-    /// The placeholder context is resolved *now*, not when the panel opened.
-    /// The completion is delivered on the main queue after the output view and
-    /// status label have been updated; tests use it to await the subprocess.
-    func executeCommand(_ command: String,
-                        completion: ((Result<ExternalCommandResult, ExternalCommandError>) -> Void)? = nil) {
-        let trimmed = command.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isRunning else { return }
-
-        isRunning = true
-        runButton.isEnabled = false
-        statusLabel.stringValue = "Running…"
-        outputTextView.string = ""
-
-        let context = contextProvider?() ?? ExternalCommandContext()
-        let options = ExternalCommandOptions(timeout: commandTimeout)
-
-        ExternalCommandRunner.run(trimmed, context: context, options: options) { [weak self] outcome in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.finish(outcome)
-                completion?(outcome)
-            }
-        }
-    }
-
-    private func finish(_ outcome: Result<ExternalCommandResult, ExternalCommandError>) {
-        isRunning = false
-        runButton.isEnabled = true
-
-        switch outcome {
-        case .success(let result):
-            outputTextView.string = Self.outputText(for: result)
-            if result.didTimeOut {
-                statusLabel.stringValue = "Timed out after \(Self.durationText(result.duration))"
-            } else if result.succeeded {
-                statusLabel.stringValue = "Finished"
-            } else {
-                statusLabel.stringValue = "Exited with code \(result.exitCode)"
-            }
-        case .failure(.launchFailed(let shell, let reason)):
-            outputTextView.string = "Could not launch \(shell): \(reason)"
-            statusLabel.stringValue = "Command did not start"
-        }
-    }
-
-    // MARK: - Output formatting
-
-    /// Renders one runner result for the read-only output view. stdout and
-    /// stderr are kept visually distinct; the footer carries the exit code and
-    /// duration (or the timeout notice).
-    static func outputText(for result: ExternalCommandResult) -> String {
-        var parts: [String] = ["$ \(result.command)"]
-
-        if !result.standardOutput.isEmpty {
-            parts.append(result.standardOutput)
-        }
-        if !result.standardError.isEmpty {
-            parts.append("stderr:\n\(result.standardError)")
-        }
-        if result.standardOutput.isEmpty && result.standardError.isEmpty {
-            parts.append("(no output)")
-        }
-
-        let duration = durationText(result.duration)
-        if result.didTimeOut {
-            parts.append("--- Timed out after \(duration) (exit \(result.exitCode)) ---")
-        } else {
-            parts.append("--- Exit code: \(result.exitCode) (\(duration)) ---")
-        }
-        return parts.joined(separator: "\n")
-    }
-
-    private static func durationText(_ duration: TimeInterval) -> String {
-        String(format: "%.2f s", duration)
-    }
-}
-
-// MARK: - Placeholder context
-
-extension RunCommandWindowController {
-
-    /// Builds the `$(...)` context from a document and a caret location.
-    ///
-    /// The line number comes from the same ``LineIndex`` the status bar caches
-    /// (and the same one-based convention), so `$(CURRENT_LINE)` always agrees
-    /// with the Ln label on screen. Only reads the model; nothing here mutates
-    /// the document or its undo stack.
-    static func context(for document: DocumentModel,
-                        caretLocation: Int) -> ExternalCommandContext {
-        let text = document.text
-        let length = (text as NSString).length
-        let caret = min(max(0, caretLocation), length)
-        let line = LineIndex(text).line(of: caret)
-        return ExternalCommandContext(filePath: document.filePath?.path,
-                                      lineNumber: line)
-    }
 }

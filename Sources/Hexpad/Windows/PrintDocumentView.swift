@@ -307,8 +307,7 @@ final class PrintDocumentView: NSView {
 
         // Only this page's fragments are visited. The numbers and Y offsets are
         // the same ones the old whole-document pass recorded up front.
-        layoutManager.enumerateLineFragments(forGlyphRange: page.glyphRange) {
-            rect, _, _, glyphRange, _ in
+        layoutManager.enumerateLineFragments(forGlyphRange: page.glyphRange) { rect, _, _, glyphRange, _ in
             guard glyphRange.length > 0 else { return }
             let lineY = baseY + (rect.minY - page.originY)
 
@@ -341,6 +340,9 @@ final class PrintDocumentView: NSView {
         NSGraphicsContext.restoreGraphicsState()
     }
 
+}
+
+extension PrintDocumentView {
     /// Test seam (PrintHeaderFooterTests): the composed footer string.
     func footerText(pageIndex: Int) -> String {
         "Page \(pageIndex + 1) of \(pageCount)"
@@ -355,15 +357,15 @@ final class PrintDocumentView: NSView {
     /// Test seam: whether the lazy page index has been built yet.
     var hasPaginatedForTest: Bool { hasPaginated }
 
-    private func drawFooter(pageIndex: Int, pageOriginY: CGFloat) {
+    fileprivate func drawFooter(pageIndex: Int, pageOriginY: CGFloat) {
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 9),
             .foregroundColor: NSColor.darkGray
         ]
         let footer = footerText(pageIndex: pageIndex)
         let size = (footer as NSString).size(withAttributes: attributes)
-        let y = pageOriginY + Self.pageSize.height - Self.margin + 4
+        let footerY = pageOriginY + Self.pageSize.height - Self.margin + 4
         NSAttributedString(string: footer, attributes: attributes)
-            .draw(at: NSPoint(x: Self.pageSize.width - Self.margin - size.width, y: y))
+            .draw(at: NSPoint(x: Self.pageSize.width - Self.margin - size.width, y: footerY))
     }
 }

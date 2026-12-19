@@ -25,11 +25,14 @@ final class WelcomeWindowController: NSWindowController, NSTextViewDelegate {
     static let copyText = """
     Thank you for downloading!
 
-    Hexpad is a fast and focused text and source code editor. Get your work done easily and cleanly. And more importantly, it's free!
+    Hexpad is a fast and focused text and source code editor. Get your work done easily and \
+    cleanly. And more importantly, it's free!
 
-    I built Hexpad because Notepad++ doesn't have a native MacOS version and I just wasn't happy with the alternatives. I hope this app helps your work.
+    I built Hexpad because Notepad++ doesn't have a native MacOS version and I just wasn't \
+    happy with the alternatives. I hope this app helps your work.
 
-    Remember to check my GitHub for updates, post issues or requests, or find other useful software. https://github.com/cbertucci33
+    Remember to check my GitHub for updates, post issues or requests, or find other useful \
+    software. https://github.com/cbertucci33
     """
 
     /// "Start Editing" primary button. Exposed for tests to drive the same
@@ -45,7 +48,7 @@ final class WelcomeWindowController: NSWindowController, NSTextViewDelegate {
 
     /// The window's last presentation request (key vs. order-front only).
     /// Test seam for the "do not steal focus on a restored session" rule.
-    private(set) var lastPresentationRequestedKey = false
+    var lastPresentationRequestedKey = false
 
     // MARK: - First-launch rule
 
@@ -172,15 +175,15 @@ final class WelcomeWindowController: NSWindowController, NSTextViewDelegate {
         image.lockFocus()
         defer { image.unlockFocus() }
         let inset = size.width * 0.08
-        let w = size.width - inset * 2
-        let h = size.height - inset * 2
-        let cx = size.width / 2
-        let top = CGPoint(x: cx, y: size.height - inset)
-        let upperRight = CGPoint(x: cx + w / 2, y: size.height - inset - h * 0.25)
-        let lowerRight = CGPoint(x: cx + w / 2, y: inset + h * 0.25)
-        let bottom = CGPoint(x: cx, y: inset)
-        let lowerLeft = CGPoint(x: cx - w / 2, y: inset + h * 0.25)
-        let upperLeft = CGPoint(x: cx - w / 2, y: size.height - inset - h * 0.25)
+        let drawWidth = size.width - inset * 2
+        let drawHeight = size.height - inset * 2
+        let centerX = size.width / 2
+        let top = CGPoint(x: centerX, y: size.height - inset)
+        let upperRight = CGPoint(x: centerX + drawWidth / 2, y: size.height - inset - drawHeight * 0.25)
+        let lowerRight = CGPoint(x: centerX + drawWidth / 2, y: inset + drawHeight * 0.25)
+        let bottom = CGPoint(x: centerX, y: inset)
+        let lowerLeft = CGPoint(x: centerX - drawWidth / 2, y: inset + drawHeight * 0.25)
+        let upperLeft = CGPoint(x: centerX - drawWidth / 2, y: size.height - inset - drawHeight * 0.25)
         let path = NSBezierPath()
         path.move(to: top)
         path.line(to: upperRight)

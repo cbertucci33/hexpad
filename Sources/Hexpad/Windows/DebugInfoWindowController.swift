@@ -26,52 +26,78 @@ final class DebugInfoWindowController {
         let build = (bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
             .flatMap { $0.isEmpty ? nil : $0 } ?? "unknown"
         let bundleID = bundle.bundleIdentifier ?? "unknown"
-
         let process = ProcessInfo.processInfo
         let preferences = PreferencesStore.load()
 
         var lines: [String] = []
+        appendAppLines(&lines, appName: appName, version: version, build: build, bundleID: bundleID)
+        appendSystemLines(&lines, process: process)
+        appendSessionLines(&lines, activeController: activeController)
+        appendConfigurationLines(&lines, preferences: preferences)
+        lines.append("Server/Runtime")
+        lines.append("Process name: \(process.processName)")
+        lines.append("Process ID: \(process.processIdentifier)")
+        return lines.joined(separator: "\n")
+    }
 
+    private static func appendAppLines(
+        _ lines: inout [String],
+        appName: String,
+        version: String,
+        build: String,
+        bundleID: String
+    ) {
         lines.append("App")
         lines.append("Name: \(appName)")
         lines.append("Version: \(version)")
         lines.append("Build: \(build)")
         lines.append("Bundle Identifier: \(bundleID)")
         lines.append("")
+    }
 
+    private static func appendSystemLines(_ lines: inout [String], process: ProcessInfo) {
+        let memory = ByteCountFormatter.string(
+            fromByteCount: Int64(process.physicalMemory),
+            countStyle: .memory
+        )
         lines.append("System")
         lines.append("macOS: \(process.operatingSystemVersionString)")
         lines.append("Host: \(process.hostName)")
         lines.append("Model: \(hostModel())")
         lines.append("CPU count: \(process.processorCount)")
-        lines.append("Physical memory: \(ByteCountFormatter.string(fromByteCount: Int64(process.physicalMemory), countStyle: .memory))")
+        lines.append("Physical memory: \(memory)")
         lines.append("")
+    }
 
+    private static func appendSessionLines(_ lines: inout [String], activeController: MainWindowController?) {
         lines.append("Session")
-        if let controller = activeController {
-            for pane in controller.allPanes {
-                let label = pane.group == .primary ? "Group 1 (primary)" : "Group 2 (secondary)"
-                lines.append("\(label): \(pane.tabStore.count) tab(s)")
-            }
-            lines.append("Focused group: \(controller.focusedGroup == .primary ? "primary" : "secondary")")
-            if let doc = controller.tabStore.selectedDocument {
-                lines.append("Active document: \(doc.name)")
-                lines.append("Path: \(doc.filePath?.path ?? "(untitled)")")
-            } else {
-                lines.append("Active document: (none)")
-                lines.append("Path: (none)")
-            }
-            let unsaved = controller.allPanes.flatMap { $0.tabStore.documents }.filter { $0.unsavedChanges }.count
-            lines.append("Unsaved documents: \(unsaved)")
-        } else {
+        guard let controller = activeController else {
             lines.append("Open tabs: 0")
             lines.append("Focused group: (none)")
             lines.append("Active document: (none)")
             lines.append("Path: (none)")
             lines.append("Unsaved documents: 0")
+            lines.append("")
+            return
         }
+        for pane in controller.allPanes {
+            let label = pane.group == .primary ? "Group 1 (primary)" : "Group 2 (secondary)"
+            lines.append("\(label): \(pane.tabStore.count) tab(s)")
+        }
+        lines.append("Focused group: \(controller.focusedGroup == .primary ? "primary" : "secondary")")
+        if let doc = controller.tabStore.selectedDocument {
+            lines.append("Active document: \(doc.name)")
+            lines.append("Path: \(doc.filePath?.path ?? "(untitled)")")
+        } else {
+            lines.append("Active document: (none)")
+            lines.append("Path: (none)")
+        }
+        let unsaved = controller.allPanes.flatMap { $0.tabStore.documents }.filter { $0.unsavedChanges }.count
+        lines.append("Unsaved documents: \(unsaved)")
         lines.append("")
+    }
 
+    private static func appendConfigurationLines(_ lines: inout [String], preferences: Preferences) {
         lines.append("Configuration")
         lines.append("Theme: \(preferences.theme)")
         lines.append("Font family: \(preferences.fontFamily)")
@@ -87,12 +113,6 @@ final class DebugInfoWindowController {
         lines.append("Close button visibility: \(preferences.closeButtonVisibility)")
         lines.append("Session snapshot enabled: \(preferences.sessionSnapshotEnabled)")
         lines.append("")
-
-        lines.append("Server/Runtime")
-        lines.append("Process name: \(process.processName)")
-        lines.append("Process ID: \(process.processIdentifier)")
-
-        return lines.joined(separator: "\n")
     }
 
     // MARK: - Command Line Arguments text
