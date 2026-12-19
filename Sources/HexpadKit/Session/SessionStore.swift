@@ -53,15 +53,21 @@ public final class SessionStore {
         public let selectedIndex: Int
         public let secondaryTabs: [[String: Any]]
         public let secondarySelectedIndex: Int?
+        /// Per-window snapshots (primary first, then extras). Each entry uses
+        /// the same keys as a top-level window: tabs/selectedIndex and optional
+        /// secondaryTabs/secondarySelectedIndex. Empty when only one window.
+        public let windows: [[String: Any]]
 
         public init(tabs: [[String: Any]],
                     selectedIndex: Int,
                     secondaryTabs: [[String: Any]] = [],
-                    secondarySelectedIndex: Int? = nil) {
+                    secondarySelectedIndex: Int? = nil,
+                    windows: [[String: Any]] = []) {
             self.tabs = tabs
             self.selectedIndex = selectedIndex
             self.secondaryTabs = secondaryTabs
             self.secondarySelectedIndex = secondarySelectedIndex
+            self.windows = windows
         }
 
         /// Serializes `tabs` immediately, on the calling thread.
@@ -102,10 +108,12 @@ public final class SessionStore {
         }
         let secondaryTabs = dict["secondaryTabs"] as? [[String: Any]] ?? []
         let secondarySelectedIndex = dict["secondarySelectedIndex"] as? Int
+        let windows = dict["windows"] as? [[String: Any]] ?? []
         return Snapshot(tabs: tabs,
                         selectedIndex: selectedIndex,
                         secondaryTabs: secondaryTabs,
-                        secondarySelectedIndex: secondarySelectedIndex)
+                        secondarySelectedIndex: secondarySelectedIndex,
+                        windows: windows)
     }
 
     /// The one encoder for both the workspace file and explicit session files.
@@ -125,6 +133,11 @@ public final class SessionStore {
             dict["secondarySelectedIndex"] = secondarySelectedIndex
         } else {
             dict.removeValue(forKey: "secondarySelectedIndex")
+        }
+        if snapshot.windows.isEmpty {
+            dict.removeValue(forKey: "windows")
+        } else {
+            dict["windows"] = snapshot.windows
         }
         return try JSONSerialization.data(withJSONObject: dict)
     }

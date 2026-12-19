@@ -323,26 +323,28 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
             controller.captureSessionState()
         }
         let snapshots = controllers.map { $0.sessionSnapshot() }
-        var primaryTabs = snapshots.flatMap { $0.tabs }
-        var mergedSecondaryTabs: [[String: Any]] = []
-        var mergedSecondarySelectedIndex: Int? = nil
-        var keptSplit = false
-        for snapshot in snapshots {
-            guard !snapshot.secondaryTabs.isEmpty else { continue }
-            if !keptSplit {
-                mergedSecondaryTabs = snapshot.secondaryTabs
-                mergedSecondarySelectedIndex = snapshot.secondarySelectedIndex
-                keptSplit = true
-            } else {
-                // Preserve extra split groups by folding them into the primary list
-                // rather than dropping their tabs.
-                primaryTabs.append(contentsOf: snapshot.secondaryTabs)
+        let primary = snapshots.first
+        var windows: [[String: Any]] = []
+        if snapshots.count > 1 {
+            windows = snapshots.map { snap in
+                var dict: [String: Any] = [
+                    "tabs": snap.tabs,
+                    "selectedIndex": snap.selectedIndex
+                ]
+                if !snap.secondaryTabs.isEmpty {
+                    dict["secondaryTabs"] = snap.secondaryTabs
+                }
+                if let secondarySelectedIndex = snap.secondarySelectedIndex {
+                    dict["secondarySelectedIndex"] = secondarySelectedIndex
+                }
+                return dict
             }
         }
-        let merged = SessionStore.Snapshot(tabs: primaryTabs,
-                                           selectedIndex: snapshots.first?.selectedIndex ?? 0,
-                                           secondaryTabs: mergedSecondaryTabs,
-                                           secondarySelectedIndex: mergedSecondarySelectedIndex)
+        let merged = SessionStore.Snapshot(tabs: primary?.tabs ?? [],
+                                           selectedIndex: primary?.selectedIndex ?? 0,
+                                           secondaryTabs: primary?.secondaryTabs ?? [],
+                                           secondarySelectedIndex: primary?.secondarySelectedIndex,
+                                           windows: windows)
         try? SessionStore.save(merged)
     }
     
@@ -356,10 +358,12 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         guard PreferencesStore.load().sessionSnapshotEnabled else { return false }
         guard let snapshot = SessionStore.restoreSnapshot() else { return false }
         let tabs = TabStore.fromSessionData(snapshot.tabs)
-        return applyRestoredTabs(tabs,
-                                 selectedIndex: snapshot.selectedIndex,
-                                 secondaryTabsData: snapshot.secondaryTabs,
-                                 secondarySelectedIndex: snapshot.secondarySelectedIndex)
+        let restoredPrimary = applyRestoredTabs(tabs,
+                                                selectedIndex: snapshot.selectedIndex,
+                                                secondaryTabsData: snapshot.secondaryTabs,
+                                                secondarySelectedIndex: snapshot.secondarySelectedIndex)
+        restoreExtraWindows(from: snapshot)
+        return restoredPrimary
     }
 
     /// The session a launch starts from, following the command-line flags:
@@ -380,6 +384,39 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         return options.noSession ? false : restoreSession()
     }
 
+    /// Restores extra windows described by a per-window session snapshot.
+    /// The primary window (index 0) is restored by the caller; entries from
+    /// index 1 onward each become a new extra window.
+    private func restoreExtraWindows(from snapshot: SessionStore.Snapshot) {
+        guard snapshot.windows.count > 1 else { return }
+        for entry in snapshot.windows.dropFirst() {
+            let tabsData = entry["tabs"] as? [[String: Any]] ?? []
+            let selectedIndex = entry["selectedIndex"] as? Int ?? 0
+            let secondaryTabsData = entry["secondaryTabs"] as? [[String: Any]] ?? []
+            let secondarySelectedIndex = entry["secondarySelectedIndex"] as? Int
+            let tabs = TabStore.fromSessionData(tabsData)
+            let controller = newWindow()
+            let applied = applyRestoredTabs(tabs,
+                                            selectedIndex: selectedIndex,
+                                            secondaryTabsData: secondaryTabsData,
+                                            secondarySelectedIndex: secondarySelectedIndex,
+                                            to: controller)
+            if !applied {
+                closeExtraWindow(controller)
+            }
+        }
+    }
+
+    /// Closes an extra window created during restore that ended up empty.
+    /// Removes it from the controller registry before closing so the normal
+    /// close delegate path does not prompt or re-save.
+    private func closeExtraWindow(_ controller: MainWindowController) {
+        guard let idx = extraWindowControllers.firstIndex(where: { $0 === controller }) else { return }
+        let closing = extraWindowControllers.remove(at: idx)
+        closing.releaseWindowReference()
+        closing.mainWindow?.close()
+    }
+
     /// Loads an explicit session file (`-openSession`) through the same
     /// throwing decoder as File > Load Session…. Returns nil (after showing
     /// an alert) when the file cannot be read, so the caller can fall back
@@ -388,10 +425,12 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         do {
             let snapshot = try SessionStore.loadSnapshot(from: URL(fileURLWithPath: path))
             let tabs = TabStore.fromSessionData(snapshot.tabs)
-            return applyRestoredTabs(tabs,
-                                     selectedIndex: snapshot.selectedIndex,
-                                     secondaryTabsData: snapshot.secondaryTabs,
-                                     secondarySelectedIndex: snapshot.secondarySelectedIndex)
+            let restoredPrimary = applyRestoredTabs(tabs,
+                                                    selectedIndex: snapshot.selectedIndex,
+                                                    secondaryTabsData: snapshot.secondaryTabs,
+                                                    secondarySelectedIndex: snapshot.secondarySelectedIndex)
+            restoreExtraWindows(from: snapshot)
+            return restoredPrimary
         } catch {
             let alert = NSAlert()
             alert.messageText = "Could Not Open Session"
@@ -407,14 +446,16 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Applies restored tabs to the launch window: the restorable filter and
+    /// Applies restored tabs to a window: the restorable filter and
     /// selection resolution shared by the saved session and an explicit
     /// `-openSession` file. Returns whether any document survived.
     @discardableResult
     private func applyRestoredTabs(_ tabs: TabStore,
                                    selectedIndex index: Int,
                                    secondaryTabsData: [[String: Any]] = [],
-                                   secondarySelectedIndex: Int? = nil) -> Bool {
+                                   secondarySelectedIndex: Int? = nil,
+                                   to controller: MainWindowController? = nil) -> Bool {
+        let target = controller ?? windowController
         // Resolve the saved selection by identity in the pre-filter array.
         // Restored documents get fresh UUIDs, so the persisted id cannot be
         // used; filtering can also drop tabs before the selection, which is
@@ -443,12 +484,12 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         } ?? 0
         restoredTabs.selectedIndex = restoredIndex
 
-        windowController?.tabStore.documents = restoredTabs.documents
-        windowController?.tabStore.selectedIndex = restoredIndex
-        windowController?.refreshTabBar()
+        target?.tabStore.documents = restoredTabs.documents
+        target?.tabStore.selectedIndex = restoredIndex
+        target?.refreshTabBar()
         // Binding the selected tab is what materializes its buffer; the other
         // restored tabs stay as metadata until the user first displays them.
-        windowController?.updateEditor()
+        target?.updateEditor()
 
         var restoredSecondary = false
         if !secondaryTabsData.isEmpty {
@@ -463,8 +504,8 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
                 let restoredSecondaryIndex = secondarySelectedDocument.flatMap { selected in
                     validSecondary.firstIndex { $0 === selected }
                 } ?? 0
-                windowController?.restoreSecondaryGroup(documents: validSecondary,
-                                                        selectedIndex: restoredSecondaryIndex)
+                target?.restoreSecondaryGroup(documents: validSecondary,
+                                              selectedIndex: restoredSecondaryIndex)
                 restoredSecondary = true
             }
         }
@@ -634,7 +675,8 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         activeController?.addNewTab()
     }
     
-    @objc func newWindow() {
+    @discardableResult
+    @objc func newWindow() -> MainWindowController {
         // A real second window (Notepad++ File > New Window), not another tab.
         // It owns its own tab groups, editors and watchers; the primary
         // controller keeps the session writes and the quit path merges all
@@ -648,6 +690,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         extraWindowControllers.append(controller)
         window.makeKeyAndOrderFront(nil)
         controller.applyPreferences()
+        return controller
     }
     
     @objc func openFile() {
