@@ -458,9 +458,9 @@ enum PreferencesStore {
 /// re-highlight path instead.
 ///
 /// Deferred vs. done: theme persistence across tab switches is implemented (the
-/// controller re-resolves the global preference on every bind) and word wrap is
-/// applied live. Auto-indent, auto-close, tab width, and spaces/tabs are still
-/// stored only and are not applied anywhere yet.
+/// controller re-resolves the global preference on every bind). Word wrap,
+/// auto-indent, auto-close, tab width, and spaces/tabs are applied live through
+/// the preferences notification.
 enum PreferencesApplier {
 
     // MARK: Font
@@ -928,8 +928,9 @@ final class PreferencesWindowController: NSWindowController {
             + "The document map and the Show Symbol options are global, off by default, and apply "
             + "to every tab. New documents are seeded with the encoding and line endings chosen "
             + "above. "
-            + "Auto-indent, auto-close, tab width, and the spaces/tabs choice are saved now and "
-            + "will be wired into the editor in the follow-up slice."))
+            + "Auto-indent, auto-close, tab width, and the spaces/tabs choice apply to the active "
+            + "editor immediately: auto-indent and auto-close affect typing, and tab width and "
+            + "the spaces/tabs choice affect indentation."))
         return pane
     }
 
