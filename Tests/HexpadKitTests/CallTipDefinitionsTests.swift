@@ -54,7 +54,7 @@ final class CallTipDefinitionsTests: XCTestCase {
                             "expected non-empty description for \(signature.name)")
         }
 
-        let cPrintf = CompletionDefinitions.overloads(for: "printf", language: .c)
+        let cPrintf = CompletionDefinitions.overloads(for: "printf", language: .cLanguage)
         XCTAssertFalse(cPrintf.isEmpty)
         let hasFormatParameter = cPrintf.contains { $0.parameters.contains("format") }
         XCTAssertTrue(hasFormatParameter)
