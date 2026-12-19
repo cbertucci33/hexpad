@@ -19,13 +19,21 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:abstract|as|assert|async|await|base|break|case|catch|class|const|continue|covariant|default|deferred|do|dynamic|else|enum|export|extends|extension|external|factory|false|final|finally|for|Function|get|hide|if|implements|import|in|interface|is|late|library|mixin|new|null|on|operator|part|required|rethrow|return|sealed|set|show|static|super|switch|sync|this|throw|true|try|typedef|var|void|when|while|with|yield)\\b"
+            "\\b(?:abstract|as|assert|async|await|base|break|case|catch)\\b",
+            "\\b(?:class|const|continue|covariant|default|deferred|do)\\b",
+            "\\b(?:dynamic|else|enum|export|extends|extension|external)\\b",
+            "\\b(?:factory|false|final|finally|for|Function|get|hide)\\b",
+            "\\b(?:if|implements|import|in|interface|is|late|library)\\b",
+            "\\b(?:mixin|new|null|on|operator|part|required|rethrow|return)\\b",
+            "\\b(?:sealed|set|show|static|super|switch|sync|this|throw)\\b",
+            "\\b(?:true|try|typedef|var|void|when|while|with|yield)\\b"
           ]
         },
         {
           "name": "string",
           "patterns": [
-            "[rR]?'''(?:[^'\\\\]|\\\\.)*'''|[rR]?\"\"\"(?:[^\"\\\\]|\\\\.)*\"\"\"|[rR]?'(?:[^'\\\\]|\\\\.)*'|[rR]?\"(?:[^\"\\\\]|\\\\.)*\""
+            "[rR]?'''(?:[^'\\\\]|\\\\.)*'''|[rR]?\"\"\"(?:[^\"\\\\]|\\\\.)*\"\"\"",
+            "[rR]?'(?:[^'\\\\]|\\\\.)*'|[rR]?\"(?:[^\"\\\\]|\\\\.)*\""
           ]
         },
         {
@@ -43,7 +51,8 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(?:bool|int|double|num|String|List|Map|Set|Object|Null|Never|Future|Stream|Iterable|Iterator|Duration|DateTime|RegExp|Symbol|Type|Record|Comparable|Enum|Error|Exception)\\b"
+            "\\b(?:bool|int|double|num|String|List|Map|Set|Object|Null|Never|Future|Stream|Iterable)\\b",
+            "\\b(?:Iterator|Duration|DateTime|RegExp|Symbol|Type|Record|Comparable|Enum|Error|Exception)\\b"
           ]
         },
         {

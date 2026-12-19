@@ -19,13 +19,17 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:abstract|case|catch|class|def|do|else|enum|export|extends|extension|false|final|finally|for|forSome|given|if|implicit|import|inline|lazy|match|new|null|object|opaque|open|override|package|private|protected|return|sealed|super|then|this|throw|trait|transparent|true|try|type|using|val|var|while|with|yield|end)\\b"
+            "\\b(?:abstract|case|catch|class|def|do|else|enum|export|extends|extension|false)\\b",
+            "\\b(?:final|finally|for|forSome|given|if|implicit|import|inline|lazy|match|new|null)\\b",
+            "\\b(?:object|opaque|open|override|package|private|protected|return|sealed|super|then)\\b",
+            "\\b(?:this|throw|trait|transparent|true|try|type|using|val|var|while|with|yield|end)\\b"
           ]
         },
         {
           "name": "string",
           "patterns": [
-            "\"\"\"[\\s\\S]*?\"\"\"|\"(?:[^\"\\\\]|\\\\.)*\"|'(?:\\\\u[0-9a-fA-F]{4}|\\\\[^']+|[^'\\\\])'|'[A-Za-z_]\\w*"
+            "\"\"\"[\\s\\S]*?\"\"\"|\"(?:[^\"\\\\]|\\\\.)*\"",
+            "'(?:\\\\u[0-9a-fA-F]{4}|\\\\[^']+|[^'\\\\])'|'[A-Za-z_]\\w*"
           ]
         },
         {
@@ -43,7 +47,10 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(?:Int|Long|Short|Byte|Float|Double|Boolean|Char|String|Unit|Any|AnyRef|AnyVal|Nothing|Null|Array|Seq|IndexedSeq|List|Vector|Set|Map|Option|Some|None|Either|Left|Right|Future|Promise|Try|Success|Failure|BigInt|BigDecimal|Ordering|Numeric|ClassTag|Iterable|Iterator|Range|Tuple\\d*)\\b"
+            "\\b(?:Int|Long|Short|Byte|Float|Double|Boolean|Char|String|Unit|Any|AnyRef)\\b",
+            "\\b(?:AnyVal|Nothing|Null|Array|Seq|IndexedSeq|List|Vector|Set|Map|Option)\\b",
+            "\\b(?:Some|None|Either|Left|Right|Future|Promise|Try|Success|Failure|BigInt)\\b",
+            "\\b(?:BigDecimal|Ordering|Numeric|ClassTag|Iterable|Iterator|Range|Tuple\\d*)\\b"
           ]
         },
         {

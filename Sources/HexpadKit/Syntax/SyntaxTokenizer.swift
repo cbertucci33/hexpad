@@ -26,157 +26,6 @@ public struct Token: Identifiable {
     public let text: String
 }
 
-/// Language identifier
-public enum Language: String, CaseIterable, Identifiable {
-    case plain = "Plain Text"
-    case json = "JSON"
-    case python = "Python"
-    case javascript = "JavaScript"
-    case typescript = "TypeScript"
-    case html = "HTML"
-    case css = "CSS"
-    case markdown = "Markdown"
-    case xml = "XML"
-    case shell = "Shell"
-    case swift = "Swift"
-    // N++ top-20 breadth (appended in declaration order; earlier cases keep
-    // their raw values and positions).
-    case c = "C"
-    case cpp = "C++"
-    case csharp = "C#"
-    case java = "Java"
-    case kotlin = "Kotlin"
-    case ruby = "Ruby"
-    case go = "Go"
-    case rust = "Rust"
-    case php = "PHP"
-    case sql = "SQL"
-    case yaml = "YAML"
-    case toml = "TOML"
-    case ini = "INI"
-    case lua = "Lua"
-    case r = "R"
-    // Additional grammar breadth (appended in declaration order; earlier
-    // cases keep their raw values and positions).
-    case perl = "Perl"
-    case matlab = "MATLAB"
-    case haskell = "Haskell"
-    case scala = "Scala"
-    case clojure = "Clojure"
-    case dart = "Dart"
-    case ocaml = "OCaml"
-    case erlang = "Erlang"
-    // Additional language batch (appended in declaration order; earlier cases
-    // keep their raw values and positions).
-    case racket = "Racket"
-    case fsharp = "F#"
-    case groovy = "Groovy"
-    case nim = "Nim"
-    case zig = "Zig"
-    // Additional language batch (appended in declaration order; earlier cases
-    // keep their raw values and positions).
-    case batch = "Batch"
-    case cmake = "CMake"
-    case makefile = "Makefile"
-    case powershell = "PowerShell"
-    case latex = "LaTeX"
-    // Additional language batch (appended in declaration order; earlier cases
-    // keep their raw values and positions).
-    case objectivec = "Objective-C"
-    case pascal = "Pascal"
-    case ada = "Ada"
-    case diff = "Diff"
-    case properties = "Properties"
-    // Additional language batch (appended in declaration order; earlier cases
-    // keep their raw values and positions).
-    case d = "D"
-    case fortran = "Fortran"
-    case lisp = "Lisp"
-    case scheme = "Scheme"
-    case verilog = "Verilog"
-    case vhdl = "VHDL"
-
-    public var id: String { rawValue }
-
-    public static func fromFileName(_ name: String) -> Language {
-        let lower = name.lowercased()
-        switch lower {
-        case let x where x.hasSuffix(".json"): return .json
-        case let x where x.hasSuffix(".py"): return .python
-        case let x where x.hasSuffix(".js") || x.hasSuffix(".jsx"): return .javascript
-        case let x where x.hasSuffix(".ts") || x.hasSuffix(".tsx"): return .typescript
-        case let x where x.hasSuffix(".html") || x.hasSuffix(".htm"): return .html
-        case let x where x.hasSuffix(".css"): return .css
-        case let x where x.hasSuffix(".md"): return .markdown
-        case let x where x.hasSuffix(".xml"): return .xml
-        case let x where x.hasSuffix(".sh") || x.hasSuffix(".bash") || x.hasSuffix(".zsh"): return .shell
-        case let x where x.hasSuffix(".swift"): return .swift
-        case let x where x.hasSuffix(".c") || x.hasSuffix(".h"): return .c
-        case let x where x.hasSuffix(".cpp") || x.hasSuffix(".cc")
-            || x.hasSuffix(".hpp") || x.hasSuffix(".cxx"): return .cpp
-        case let x where x.hasSuffix(".cs"): return .csharp
-        case let x where x.hasSuffix(".java"): return .java
-        case let x where x.hasSuffix(".kt") || x.hasSuffix(".kts"): return .kotlin
-        case let x where x.hasSuffix(".rb"): return .ruby
-        case let x where x.hasSuffix(".go"): return .go
-        case let x where x.hasSuffix(".rs"): return .rust
-        case let x where x.hasSuffix(".php"): return .php
-        case let x where x.hasSuffix(".sql"): return .sql
-        case let x where x.hasSuffix(".yaml") || x.hasSuffix(".yml"): return .yaml
-        case let x where x.hasSuffix(".toml"): return .toml
-        case let x where x.hasSuffix(".ini") || x.hasSuffix(".cfg")
-            || x.hasSuffix(".conf"): return .ini
-        case let x where x.hasSuffix(".lua"): return .lua
-        case let x where x.hasSuffix(".r"): return .r
-        // `.m` is shared with Objective-C, which has no extension mapping in
-        // this table, so MATLAB takes it. A disambiguating sniff would be
-        // needed to hand `.m` back to Objective-C.
-        case let x where x.hasSuffix(".m") || x.hasSuffix(".matlab"): return .matlab
-        case let x where x.hasSuffix(".pl") || x.hasSuffix(".pm"): return .perl
-        case let x where x.hasSuffix(".hs") || x.hasSuffix(".lhs"): return .haskell
-        case let x where x.hasSuffix(".scala") || x.hasSuffix(".sc"): return .scala
-        case let x where x.hasSuffix(".clj") || x.hasSuffix(".cljs")
-            || x.hasSuffix(".cljc"): return .clojure
-        case let x where x.hasSuffix(".dart"): return .dart
-        case let x where x.hasSuffix(".ml") || x.hasSuffix(".mli"): return .ocaml
-        case let x where x.hasSuffix(".erl") || x.hasSuffix(".hrl"): return .erlang
-        case let x where x.hasSuffix(".rkt"): return .racket
-        case let x where x.hasSuffix(".fs") || x.hasSuffix(".fsi")
-            || x.hasSuffix(".fsx"): return .fsharp
-        case let x where x.hasSuffix(".groovy") || x.hasSuffix(".gradle"): return .groovy
-        case let x where x.hasSuffix(".nim") || x.hasSuffix(".nims"): return .nim
-        case let x where x.hasSuffix(".zig"): return .zig
-        case let x where x.hasSuffix(".bat") || x.hasSuffix(".cmd"): return .batch
-        case let x where x.hasSuffix(".cmake") || x.hasSuffix("cmakelists.txt"): return .cmake
-        case let x where x == "sconstruct" || x == "sconscript" || x == "wscript": return .python
-        case let x where x == "rakefile" || x == "vagrantfile": return .ruby
-        case let x where x == "crontab": return .shell
-        // Make's canonical filenames are matched case-sensitively against the
-        // original name; only the extension match is case-insensitive.
-        case let x where name.hasSuffix("Makefile") || name.hasSuffix("GNUmakefile"): return .makefile
-        case let x where x.hasSuffix(".mk"): return .makefile
-        case let x where x.hasSuffix(".ps1") || x.hasSuffix(".psm1"): return .powershell
-        case let x where x.hasSuffix(".tex") || x.hasSuffix(".latex"): return .latex
-        // `.m` remains MATLAB's (see the MATLAB case above), so Objective-C
-        // is reachable only through the unambiguous `.mm` extension.
-        case let x where x.hasSuffix(".mm"): return .objectivec
-        case let x where x.hasSuffix(".pas") || x.hasSuffix(".dpr")
-            || x.hasSuffix(".lpr"): return .pascal
-        case let x where x.hasSuffix(".adb") || x.hasSuffix(".ads"): return .ada
-        case let x where x.hasSuffix(".diff") || x.hasSuffix(".patch"): return .diff
-        case let x where x.hasSuffix(".properties"): return .properties
-        case let x where x.hasSuffix(".d"): return .d
-        case let x where x.hasSuffix(".f90") || x.hasSuffix(".f95")
-            || x.hasSuffix(".f03") || x.hasSuffix(".f08"): return .fortran
-        case let x where x.hasSuffix(".lisp") || x.hasSuffix(".lsp"): return .lisp
-        case let x where x.hasSuffix(".scm") || x.hasSuffix(".ss"): return .scheme
-        case let x where x.hasSuffix(".v"): return .verilog
-        case let x where x.hasSuffix(".vhd") || x.hasSuffix(".vhdl"): return .vhdl
-        default: return .plain
-        }
-    }
-}
-
 /// Resolves the comment tokens a document's language declares.
 ///
 /// Comment tokens are metadata, not syntax rules: they are the
@@ -252,24 +101,6 @@ public enum CommentPrefixResolver {
             return nil
         }
         return "\(delimiters.open) \(delimiters.close)"
-    }
-}
-
-/// Theme colors for syntax highlighting
-public struct Theme {
-    public let name: String
-    public let colors: [TokenType: NSColor]
-    public let background: NSColor
-    public let foreground: NSColor
-
-    public init(name: String,
-                colors: [TokenType: NSColor],
-                background: NSColor = .textBackgroundColor,
-                foreground: NSColor = .textColor) {
-        self.name = name
-        self.colors = colors
-        self.background = background
-        self.foreground = foreground
     }
 }
 
@@ -461,10 +292,19 @@ public final class SyntaxTokenizer {
         }
         guard range.length > 0 else { return [] }
 
-        // Collect each rule's matches once over the whole requested range, then
-        // merge them in document order. This replaces the old O(tokens × rules)
-        // loop, which recompiled every regex and rescanned the remainder of the
-        // document at every token boundary.
+        return mergedTokens(from: candidates(in: text, rules: rules, range: range),
+                            text: nsText,
+                            range: range)
+    }
+
+    /// Collects each rule's matches once over the whole requested range.
+    ///
+    /// Merging them in document order replaces the old O(tokens × rules) loop,
+    /// which recompiled every regex and rescanned the remainder of the document
+    /// at every token boundary.
+    private static func candidates(in text: String,
+                                   rules: [CompiledRule],
+                                   range: NSRange) -> [Candidate] {
         var candidates: [Candidate] = []
         for rule in rules {
             for match in rule.regex.matches(in: text, options: [], range: range)
@@ -482,7 +322,14 @@ public final class SyntaxTokenizer {
             }
             return lhs.type.rawValue < rhs.type.rawValue
         }
+        return candidates
+    }
 
+    /// Resolves overlapping candidates into non-overlapping tokens, filling the
+    /// gaps between them.
+    private static func mergedTokens(from candidates: [Candidate],
+                                     text nsText: NSString,
+                                     range: NSRange) -> [Token] {
         var tokens: [Token] = []
         tokens.reserveCapacity(candidates.count * 2 + 2)
         let limit = NSMaxRange(range)
@@ -510,243 +357,6 @@ public final class SyntaxTokenizer {
             appendGap(nsText, from: cursor, to: limit, into: &tokens)
         }
         return tokens
-    }
-
-    // MARK: - Embedded Languages
-
-    /// A region whose interior is tokenized by a different language.
-    private struct EmbeddedRegion {
-        let language: Language
-        let contentRange: NSRange
-    }
-
-    /// Tokenizes HTML/XML documents while delegating `<style>` interiors to the
-    /// CSS rules and `<script>` interiors to the JavaScript rules.
-    ///
-    /// The first pass locates the embedded interiors, skipping HTML comments and
-    /// quoted attribute values. The second pass tokenizes each markup gap with
-    /// the document language's rules and each interior with the embedded
-    /// language's rules. Both rule sets come from `compiledRules(for:)`, so the
-    /// regex cache is reused and nothing is recompiled per keystroke.
-    private static func tokenizeEmbeddedLanguages(_ text: String,
-                                                  language: Language,
-                                                  in range: NSRange) -> [Token] {
-        let nsText = text as NSString
-        let length = nsText.length
-        guard range.location >= 0, range.length >= 0,
-              range.location <= length,
-              range.length <= length - range.location else {
-            return []
-        }
-        let markupRules = compiledRules(for: language)
-        guard range.length > 0 else { return [] }
-
-        let regions = embeddedRegions(in: nsText)
-        let rangeEnd = NSMaxRange(range)
-        var interiors: [(range: NSRange, language: Language)] = []
-        for region in regions {
-            let start = max(region.contentRange.location, range.location)
-            let end = min(NSMaxRange(region.contentRange), rangeEnd)
-            if end > start {
-                interiors.append((NSRange(location: start, length: end - start),
-                                  region.language))
-            }
-        }
-
-        // Nothing embedded in the requested viewport: keep the plain HTML/XML
-        // path byte-for-byte identical.
-        guard !interiors.isEmpty else {
-            return tokenize(text, rules: markupRules, in: range)
-        }
-
-        interiors.sort { $0.range.location < $1.range.location }
-
-        var tokens: [Token] = []
-        var cursor = range.location
-        for interior in interiors {
-            if interior.range.location > cursor {
-                let gap = NSRange(location: cursor,
-                                  length: interior.range.location - cursor)
-                tokens.append(contentsOf: tokenize(text, rules: markupRules, in: gap))
-            }
-            tokens.append(contentsOf: tokenize(text,
-                                               rules: compiledRules(for: interior.language),
-                                               in: interior.range))
-            cursor = NSMaxRange(interior.range)
-        }
-        if cursor < rangeEnd {
-            let gap = NSRange(location: cursor, length: rangeEnd - cursor)
-            tokens.append(contentsOf: tokenize(text, rules: markupRules, in: gap))
-        }
-
-        tokens.sort { $0.range.location < $1.range.location }
-        return tokens
-    }
-
-    /// First pass: finds `<style>` and `<script>` interiors in document order.
-    ///
-    /// Comments (`<!-- ... -->`), declarations, processing instructions, and
-    /// quoted attribute values are skipped, so markup that merely mentions a
-    /// tag does not start an embedded region.
-    private static func embeddedRegions(in text: NSString) -> [EmbeddedRegion] {
-        var regions: [EmbeddedRegion] = []
-        let length = text.length
-        var index = 0
-
-        while index < length {
-            let searchRange = NSRange(location: index, length: length - index)
-            let tagStart = text.range(of: "<", options: [], range: searchRange)
-            guard tagStart.location != NSNotFound else { break }
-            let start = tagStart.location
-
-            if hasPrefix("<!--", in: text, at: start) {
-                let commentContent = start + 4
-                let rest = NSRange(location: commentContent, length: length - commentContent)
-                let close = text.range(of: "-->", options: [], range: rest)
-                index = close.location == NSNotFound ? length : NSMaxRange(close)
-                continue
-            }
-
-            if start + 1 < length {
-                let marker = text.character(at: start + 1)
-                if marker == 0x21 /* ! */ || marker == 0x3F /* ? */ {
-                    index = endOfTag(in: text, from: start + 2)
-                    continue
-                }
-                if marker == 0x2F /* / */ {
-                    index = endOfTag(in: text, from: start + 2)
-                    continue
-                }
-            }
-
-            guard let nameRange = tagNameRange(in: text, at: start) else {
-                index = start + 1
-                continue
-            }
-            let name = text.substring(with: nameRange).lowercased()
-            let tagEnd = endOfTag(in: text, from: NSMaxRange(nameRange))
-            guard tagEnd > start else { index = length; break }
-
-            // A slash immediately before `>` marks a self-closing tag, which
-            // has no embedded interior.
-            let closeBracket = tagEnd - 1
-            var last = closeBracket - 1
-            while last > start && isWhitespace(text.character(at: last)) {
-                last -= 1
-            }
-            let selfClosing = last > start && text.character(at: last) == 0x2F
-
-            if (name == "style" || name == "script") && !selfClosing {
-                let embeddedLanguage: Language = name == "style" ? .css : .javascript
-                let closing = closingTag(in: text, named: name, from: tagEnd)
-                if let closing {
-                    let contentLength = closing.location - tagEnd
-                    if contentLength > 0 {
-                        regions.append(EmbeddedRegion(
-                            language: embeddedLanguage,
-                            contentRange: NSRange(location: tagEnd, length: contentLength)
-                        ))
-                    }
-                    index = NSMaxRange(closing)
-                } else {
-                    if tagEnd < length {
-                        regions.append(EmbeddedRegion(
-                            language: embeddedLanguage,
-                            contentRange: NSRange(location: tagEnd, length: length - tagEnd)
-                        ))
-                    }
-                    index = length
-                }
-                continue
-            }
-
-            index = tagEnd
-        }
-
-        return regions
-    }
-
-    private static func hasPrefix(_ prefix: String, in text: NSString, at location: Int) -> Bool {
-        let prefixLength = (prefix as NSString).length
-        guard location >= 0, location + prefixLength <= text.length else { return false }
-        return text.compare(prefix,
-                            options: [],
-                            range: NSRange(location: location, length: prefixLength)) == .orderedSame
-    }
-
-    private static func tagNameRange(in text: NSString, at start: Int) -> NSRange? {
-        var index = start + 1
-        guard index < text.length, isLetter(text.character(at: index)) else { return nil }
-        index += 1
-        while index < text.length {
-            let character = text.character(at: index)
-            guard isLetter(character) || isDigit(character)
-                    || character == 0x2D /* - */ || character == 0x3A /* : */ else {
-                break
-            }
-            index += 1
-        }
-        return NSRange(location: start + 1, length: index - (start + 1))
-    }
-
-    /// Returns the offset just past the tag's closing `>`, ignoring `>` inside
-    /// single- or double-quoted attribute values.
-    private static func endOfTag(in text: NSString, from start: Int) -> Int {
-        var index = start
-        var quote: unichar = 0
-        while index < text.length {
-            let character = text.character(at: index)
-            if quote != 0 {
-                if character == quote { quote = 0 }
-            } else if character == 0x22 /* " */ || character == 0x27 /* ' */ {
-                quote = character
-            } else if character == 0x3E /* > */ {
-                return index + 1
-            }
-            index += 1
-        }
-        return text.length
-    }
-
-    /// Finds the `</name ...>` that closes an embedded block, case-insensitively,
-    /// and returns its full range (including the closing `>`).
-    private static func closingTag(in text: NSString, named name: String, from start: Int) -> NSRange? {
-        let needle = "</" + name
-        let length = text.length
-        var searchStart = start
-        while searchStart < length {
-            let searchRange = NSRange(location: searchStart, length: length - searchStart)
-            let match = text.range(of: needle, options: .caseInsensitive, range: searchRange)
-            guard match.location != NSNotFound else { return nil }
-            let afterName = NSMaxRange(match)
-            if afterName < length {
-                let character = text.character(at: afterName)
-                if character == 0x3E /* > */ {
-                    return NSRange(location: match.location,
-                                   length: afterName + 1 - match.location)
-                }
-                if character == 0x2F /* / */ || isWhitespace(character) {
-                    let end = endOfTag(in: text, from: afterName)
-                    return NSRange(location: match.location, length: end - match.location)
-                }
-            } else {
-                return NSRange(location: match.location, length: length - match.location)
-            }
-            searchStart = afterName
-        }
-        return nil
-    }
-
-    private static func isLetter(_ character: unichar) -> Bool {
-        (character >= 0x41 && character <= 0x5A) || (character >= 0x61 && character <= 0x7A)
-    }
-
-    private static func isDigit(_ character: unichar) -> Bool {
-        character >= 0x30 && character <= 0x39
-    }
-
-    private static func isWhitespace(_ character: unichar) -> Bool {
-        character == 0x20 || character == 0x09 || character == 0x0A || character == 0x0D
     }
 
     /// Emits the unmatched run between two matches as one token instead of one

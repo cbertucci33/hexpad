@@ -28,7 +28,19 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "(?i)\\b(?:program|end|subroutine|function|module|use|implicit|none|integer|real|double|precision|complex|logical|character|parameter|dimension|allocatable|pointer|target|intent|in|out|inout|optional|if|then|else|elseif|endif|do|enddo|while|select|case|default|where|elsewhere|forall|call|return|stop|continue|cycle|exit|print|read|write|open|close|allocate|deallocate|nullify|contains|interface|type|class|extends|abstract|procedure|public|private|associate|block|concurrent|codimension|contiguous|critical|error|enum|enumerator|equivalence|external|format|goto|import|include|intrinsic|namelist|only|operator|result|save|sequence|bind|value|volatile|pure|elemental|recursive|non_overridable|nopass|pass|deferred|final|kind|len|data|common)\\b"
+            "(?i)\\b(?:program|end|subroutine|function|module|use|implicit|none|integer|real|double|precision)\\b",
+            "(?i)\\b(?:complex|logical|character|parameter|dimension)\\b",
+            "(?i)\\b(?:allocatable|pointer|target|intent|in|out|inout)\\b",
+            "(?i)\\b(?:optional|if|then|else|elseif|endif|do|enddo)\\b",
+            "(?i)\\b(?:while|select|case|default|where|elsewhere|forall)\\b",
+            "(?i)\\b(?:call|return|stop|continue|cycle|exit|print|read)\\b",
+            "(?i)\\b(?:write|open|close|allocate|deallocate|nullify)\\b",
+            "(?i)\\b(?:contains|interface|type|class|extends|abstract|procedure|public|private|associate|block)\\b",
+            "(?i)\\b(?:concurrent|codimension|contiguous|critical|error)\\b",
+            "(?i)\\b(?:enum|enumerator|equivalence|external|format)\\b",
+            "(?i)\\b(?:goto|import|include|intrinsic|namelist|only)\\b",
+            "(?i)\\b(?:operator|result|save|sequence|bind|value|volatile)\\b",
+            "(?i)\\b(?:pure|elemental|recursive|non_overridable|nopass|pass|deferred|final|kind|len|data|common)\\b"
           ]
         },
         {

@@ -14,7 +14,14 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(abstract|actual|annotation|as|break|by|catch|class|companion|const|constructor|continue|crossinline|data|delegate|do|dynamic|else|enum|expect|external|false|field|final|finally|for|fun|get|if|import|in|infix|init|inline|inner|interface|internal|is|lateinit|noinline|null|object|open|operator|out|override|package|param|private|property|protected|public|reified|return|sealed|set|super|suspend|tailrec|this|throw|true|try|typealias|typeof|val|var|vararg|when|where|while)\\b"
+            "\\b(abstract|actual|annotation|as|break|by|catch|class|companion)\\b",
+            "\\b(const|constructor|continue|crossinline|data|delegate|do)\\b",
+            "\\b(dynamic|else|enum|expect|external|false|field|final|finally)\\b",
+            "\\b(for|fun|get|if|import|in|infix|init|inline|inner|interface)\\b",
+            "\\b(internal|is|lateinit|noinline|null|object|open|operator|out)\\b",
+            "\\b(override|package|param|private|property|protected|public)\\b",
+            "\\b(reified|return|sealed|set|super|suspend|tailrec|this|throw)\\b",
+            "\\b(true|try|typealias|typeof|val|var|vararg|when|where|while)\\b"
           ]
         },
         {
@@ -38,7 +45,10 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(Any|Boolean|Byte|Char|Double|Float|Int|Long|Short|String|Unit|Nothing|Array|List|MutableList|Set|MutableSet|Map|MutableMap|Pair|Triple|Sequence|Collection|Iterable|IntArray|LongArray|DoubleArray|BooleanArray|Result|Lazy|Regex|Exception|Throwable)\\b"
+            "\\b(Any|Boolean|Byte|Char|Double|Float|Int|Long|Short|String|Unit)\\b",
+            "\\b(Nothing|Array|List|MutableList|Set|MutableSet|Map|MutableMap)\\b",
+            "\\b(Pair|Triple|Sequence|Collection|Iterable|IntArray|LongArray)\\b",
+            "\\b(DoubleArray|BooleanArray|Result|Lazy|Regex|Exception|Throwable)\\b"
           ]
         },
         {

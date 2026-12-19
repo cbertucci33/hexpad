@@ -18,13 +18,24 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:my|our|local|state|sub|if|elsif|else|unless|while|until|for|foreach|do|last|next|redo|return|package|use|no|require|BEGIN|END|CHECK|INIT|UNITCHECK|and|or|not|xor|eq|ne|lt|gt|le|ge|cmp|isa|undef|defined|exists|delete|die|warn|eval|print|printf|say|chomp|chop|split|join|map|grep|sort|keys|values|each|push|pop|shift|unshift|splice|ref|bless|wantarray|scalar|caller|goto|given|when|default|continue|format)\\b"
+            "\\b(?:my|our|local|state|sub|if|elsif|else|unless|while)\\b",
+            "\\b(?:until|for|foreach|do|last|next|redo|return|package)\\b",
+            "\\b(?:use|no|require|BEGIN|END|CHECK|INIT|UNITCHECK|and)\\b",
+            "\\b(?:or|not|xor|eq|ne|lt|gt|le|ge|cmp|isa|undef|defined)\\b",
+            "\\b(?:exists|delete|die|warn|eval|print|printf|say|chomp)\\b",
+            "\\b(?:chop|split|join|map|grep|sort|keys|values|each|push)\\b",
+            "\\b(?:pop|shift|unshift|splice|ref|bless|wantarray|scalar)\\b",
+            "\\b(?:caller|goto|given|when|default|continue|format)\\b"
           ]
         },
         {
           "name": "string",
           "patterns": [
-            "(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|`(?:[^`\\\\]|\\\\.)*`|\\bq[qwx]?\\s*(?:\\([^)]*\\)|\\{[^}]*\\}|\\[[^\\]]*\\]|<[^>]*>|/[^/]*/))"
+            "(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|`(?:[^`\\\\]|\\\\.)*`|\\bq[qwx]?\\s*(?:\\([^)]*\\)))",
+            "(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|`(?:[^`\\\\]|\\\\.)*`|\\bq[qwx]?\\s*(?:\\{[^}]*\\}))",
+            "(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|`(?:[^`\\\\]|\\\\.)*`|\\bq[qwx]?\\s*(?:\\[[^\\]]*\\]))",
+            "(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|`(?:[^`\\\\]|\\\\.)*`|\\bq[qwx]?\\s*(?:<[^>]*>))",
+            "(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|`(?:[^`\\\\]|\\\\.)*`|\\bq[qwx]?\\s*(?:/[^/]*/))"
           ]
         },
         {

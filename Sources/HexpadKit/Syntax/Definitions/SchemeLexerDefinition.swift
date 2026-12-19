@@ -29,13 +29,28 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "(?<![\\w!?*+\\-=<>/])(?:define|define-syntax|syntax-rules|lambda|let|let\\*|letrec|letrec\\*|let-values|let\\*-values|if|cond|case|else|and|or|not|begin|do|delay|force|quote|quasiquote|unquote|unquote-splicing|set!|set-car!|set-cdr!|define-record-type|import|export|library|module|when|unless|guard|parameterize|map|for-each|apply|call/cc|call-with-current-continuation|values|call-with-values|eval|read|write|display|newline|cons|car|cdr|list|append|null\\?|pair\\?|eq\\?|eqv\\?|equal\\?|number\\?|string\\?|symbol\\?|boolean\\?|procedure\\?|vector\\?|#t|#f)(?![\\w!?*+\\-=<>/])"
+            "(?<![\\w!?*+\\-=<>/])(?:define|define-syntax|syntax-rules)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:lambda|let|let\\*|letrec|letrec\\*)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:let-values|let\\*-values|if|cond)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:case|else|and|or|not|begin|do)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:delay|force|quote|quasiquote|unquote)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:unquote-splicing|set!|set-car!)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:set-cdr!|define-record-type|import)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:export|library|module|when|unless)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:guard|parameterize|map|for-each|apply)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:call/cc|call-with-current-continuation)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:values|call-with-values|eval|read|write|display|newline)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:cons|car|cdr|list|append|null\\?)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:pair\\?|eq\\?|eqv\\?|equal\\?)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:number\\?|string\\?|symbol\\?)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:boolean\\?|procedure\\?|vector\\?|#t|#f)(?![\\w!?*+\\-=<>/])"
           ]
         },
         {
           "name": "number",
           "patterns": [
-            "(?<![\\w!?*+\\-=<>/])(?:[+-]?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?|#x[0-9a-fA-F]+|#b[01]+|#o[0-7]+)(?![\\w!?*+\\-=<>/])"
+            "(?<![\\w!?*+\\-=<>/])(?:[+-]?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:#x[0-9a-fA-F]+|#b[01]+|#o[0-7]+)(?![\\w!?*+\\-=<>/])"
           ]
         },
         {

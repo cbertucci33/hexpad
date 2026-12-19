@@ -14,7 +14,14 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:module|endmodule|input|output|inout|wire|reg|integer|real|time|realtime|parameter|localparam|genvar|assign|always|initial|begin|end|if|else|case|casez|casex|endcase|for|while|repeat|forever|function|endfunction|task|endtask|generate|endgenerate|posedge|negedge|or|and|not|nand|nor|xor|xnor|buf|bufif0|bufif1|notif0|notif1|pullup|pulldown|cmos|nmos|pmos|rcmos|rnmos|rpmos|tran|tranif0|tranif1|rtran|rtranif0|rtranif1|specify|endspecify|table|endtable|primitive|endprimitive|force|release|wait|fork|join|disable|deassign|defparam|signed|unsigned|automatic|supply0|supply1|tri|triand|trior|tri0|tri1|wand|wor|uwire|default|event)\\b"
+            "\\b(?:module|endmodule|input|output|inout|wire|reg|integer|real|time|realtime|parameter)\\b",
+            "\\b(?:localparam|genvar|assign|always|initial|begin|end|if|else|case|casez|casex)\\b",
+            "\\b(?:endcase|for|while|repeat|forever|function|endfunction|task|endtask|generate)\\b",
+            "\\b(?:endgenerate|posedge|negedge|or|and|not|nand|nor|xor|xnor|buf|bufif0|bufif1|notif0)\\b",
+            "\\b(?:notif1|pullup|pulldown|cmos|nmos|pmos|rcmos|rnmos|rpmos|tran|tranif0|tranif1)\\b",
+            "\\b(?:rtran|rtranif0|rtranif1|specify|endspecify|table|endtable|primitive|endprimitive)\\b",
+            "\\b(?:force|release|wait|fork|join|disable|deassign|defparam|signed|unsigned|automatic)\\b",
+            "\\b(?:supply0|supply1|tri|triand|trior|tri0|tri1|wand|wor|uwire|default|event)\\b"
           ]
         },
         {

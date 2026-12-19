@@ -14,7 +14,14 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(abstract|and|array|as|break|callable|case|catch|class|clone|const|continue|declare|default|do|echo|else|elseif|empty|enum|extends|final|finally|fn|for|foreach|function|global|goto|if|implements|include|include_once|instanceof|insteadof|interface|isset|list|match|namespace|new|or|print|private|protected|public|readonly|require|require_once|return|static|switch|throw|trait|try|unset|use|var|while|xor|yield|true|false|null)\\b"
+            "\\b(abstract|and|array|as|break|callable|case|catch|class)\\b",
+            "\\b(clone|const|continue|declare|default|do|echo|else)\\b",
+            "\\b(elseif|empty|enum|extends|final|finally|fn|for|foreach)\\b",
+            "\\b(function|global|goto|if|implements|include|include_once)\\b",
+            "\\b(instanceof|insteadof|interface|isset|list|match)\\b",
+            "\\b(namespace|new|or|print|private|protected|public|readonly)\\b",
+            "\\b(require|require_once|return|static|switch|throw|trait)\\b",
+            "\\b(try|unset|use|var|while|xor|yield|true|false|null)\\b"
           ]
         },
         {
@@ -38,7 +45,8 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(int|float|string|bool|array|object|callable|iterable|mixed|void|never|self|parent|static|false|true|null)\\b"
+            "\\b(int|float|string|bool|array|object|callable|iterable)\\b",
+            "\\b(mixed|void|never|self|parent|static|false|true|null)\\b"
           ]
         },
         {

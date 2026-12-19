@@ -14,7 +14,14 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(abstract|assert|boolean|break|byte|case|catch|char|class|const|continue|default|do|double|else|enum|extends|final|finally|float|for|goto|if|implements|import|instanceof|int|interface|long|native|new|package|private|protected|public|return|short|static|strictfp|super|switch|synchronized|this|throw|throws|transient|try|var|void|volatile|while|record|sealed|permits|non-sealed|yield|true|false|null)\\b"
+            "\\b(abstract|assert|boolean|break|byte|case|catch|char)\\b",
+            "\\b(class|const|continue|default|do|double|else|enum)\\b",
+            "\\b(extends|final|finally|float|for|goto|if|implements)\\b",
+            "\\b(import|instanceof|int|interface|long|native|new)\\b",
+            "\\b(package|private|protected|public|return|short)\\b",
+            "\\b(static|strictfp|super|switch|synchronized|this|throw)\\b",
+            "\\b(throws|transient|try|var|void|volatile|while|record)\\b",
+            "\\b(sealed|permits|non-sealed|yield|true|false|null)\\b"
           ]
         },
         {
@@ -38,7 +45,10 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(String|Object|Integer|Long|Short|Byte|Double|Float|Boolean|Character|Number|BigInteger|BigDecimal|List|ArrayList|LinkedList|Map|HashMap|TreeMap|Set|HashSet|TreeSet|Collection|Collections|Arrays|Optional|Stream|Function|Consumer|Supplier|Predicate|Thread|Runnable|Exception|RuntimeException|Error|System|Math)\\b"
+            "\\b(String|Object|Integer|Long|Short|Byte|Double|Float|Boolean|Character|Number)\\b",
+            "\\b(BigInteger|BigDecimal|List|ArrayList|LinkedList|Map|HashMap|TreeMap|Set|HashSet)\\b",
+            "\\b(TreeSet|Collection|Collections|Arrays|Optional|Stream|Function|Consumer)\\b",
+            "\\b(Supplier|Predicate|Thread|Runnable|Exception|RuntimeException|Error|System|Math)\\b"
           ]
         },
         {

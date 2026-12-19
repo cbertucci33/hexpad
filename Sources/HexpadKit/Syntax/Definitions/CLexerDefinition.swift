@@ -14,7 +14,10 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(auto|break|case|char|const|continue|default|do|double|else|enum|extern|float|for|goto|if|inline|int|long|register|restrict|return|short|signed|sizeof|static|struct|switch|typedef|union|unsigned|void|volatile|while|_Alignas|_Alignof|_Atomic|_Bool|_Complex|_Generic|_Imaginary|_Noreturn|_Static_assert|_Thread_local|bool|true|false|NULL)\\b"
+            "\\b(auto|break|case|char|const|continue|default|do|double|else|enum|extern|float|for)\\b",
+            "\\b(goto|if|inline|int|long|register|restrict|return|short|signed|sizeof|static|struct)\\b",
+            "\\b(switch|typedef|union|unsigned|void|volatile|while|_Alignas|_Alignof|_Atomic|_Bool)\\b",
+            "\\b(_Complex|_Generic|_Imaginary|_Noreturn|_Static_assert|_Thread_local|bool|true|false|NULL)\\b"
           ]
         },
         {
@@ -38,7 +41,8 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(size_t|ssize_t|ptrdiff_t|intptr_t|uintptr_t|int8_t|int16_t|int32_t|int64_t|uint8_t|uint16_t|uint32_t|uint64_t|wchar_t|FILE|va_list)\\b"
+            "\\b(size_t|ssize_t|ptrdiff_t|intptr_t|uintptr_t|int8_t|int16_t|int32_t)\\b",
+            "\\b(int64_t|uint8_t|uint16_t|uint32_t|uint64_t|wchar_t|FILE|va_list)\\b"
           ]
         },
         {
@@ -65,7 +69,7 @@ extension LexerDefinition {
     """#
 
     /// The decoded C definition. Decoding happens once, lazily.
-    public static let c: LexerDefinition = {
+    public static let cDefinition: LexerDefinition = {
         do {
             return try LexerDefinition(json: cSource)
         } catch {

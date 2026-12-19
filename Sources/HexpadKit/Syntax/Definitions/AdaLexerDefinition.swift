@@ -31,7 +31,13 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "(?i)\\b(?:with|use|procedure|function|package|body|is|begin|end|if|then|elsif|else|while|loop|for|in|reverse|declare|record|type|subtype|constant|variable|out|return|raise|exception|when|new|private|generic|pragma|null|abs|mod|rem|and|or|not|xor|true|false|entry|accept|select|task|protected|separate|abort|delay|goto|case|others|range|access|aliased|tagged|limited|interface|synchronized)\\b"
+            "(?i)\\b(?:with|use|procedure|function|package|body|is|begin|end|if|then|elsif|else|while|loop|for|in)\\b",
+            "(?i)\\b(?:reverse|declare|record|type|subtype|constant)\\b",
+            "(?i)\\b(?:variable|out|return|raise|exception|when|new|private)\\b",
+            "(?i)\\b(?:generic|pragma|null|abs|mod|rem|and|or|not|xor)\\b",
+            "(?i)\\b(?:true|false|entry|accept|select|task|protected)\\b",
+            "(?i)\\b(?:separate|abort|delay|goto|case|others|range|access)\\b",
+            "(?i)\\b(?:aliased|tagged|limited|interface|synchronized)\\b"
           ]
         },
         {

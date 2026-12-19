@@ -11,6 +11,12 @@ extension LexerDefinition {
     /// resource and would not ship in the built module. Keeping the grammar as
     /// an embedded string preserves the data-driven format while staying inside
     /// the Syntax scope.
+    /// The keyword regex stays one pattern (the legacy parity table compares
+    /// pattern arrays verbatim), concatenated across lines for the line limit.
+    private static let pythonKeywordPattern =
+        #"\\b(def|class|if|elif|else|while|for|in|return|import|from|as|with|try|except|finally|raise|pass|"#
+        + #"break|continue|and|or|not|is|None|True|False|lambda|yield|global|nonlocal|assert|del)\\b"#
+
     public static let pythonSource = #"""
     {
       "language": "Python",
@@ -18,7 +24,7 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(def|class|if|elif|else|while|for|in|return|import|from|as|with|try|except|finally|raise|pass|break|continue|and|or|not|is|None|True|False|lambda|yield|global|nonlocal|assert|del)\\b"
+            "\#(pythonKeywordPattern)"
           ]
         },
         {

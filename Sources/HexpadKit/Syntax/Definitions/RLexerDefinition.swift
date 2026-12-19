@@ -16,7 +16,8 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(if|else|repeat|while|function|for|in|next|break|TRUE|FALSE|NULL|Inf|NaN|NA|NA_integer_|NA_real_|NA_character_|NA_complex_|library|require|return)\\b"
+            "\\b(if|else|repeat|while|function|for|in|next|break|TRUE|FALSE|NULL|Inf|NaN)\\b",
+            "\\b(NA|NA_integer_|NA_real_|NA_character_|NA_complex_|library|require|return)\\b"
           ]
         },
         {
@@ -40,7 +41,8 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(character|numeric|double|integer|logical|complex|list|vector|matrix|array|data\\.frame|factor|environment|function)\\b"
+            "\\b(character|numeric|double|integer|logical|complex|list)\\b",
+            "\\b(vector|matrix|array|data\\.frame|factor|environment|function)\\b"
           ]
         },
         {
@@ -62,7 +64,7 @@ extension LexerDefinition {
     """#
 
     /// The decoded R definition. Decoding happens once, lazily.
-    public static let r: LexerDefinition = {
+    public static let rDefinition: LexerDefinition = {
         do {
             return try LexerDefinition(json: rSource)
         } catch {

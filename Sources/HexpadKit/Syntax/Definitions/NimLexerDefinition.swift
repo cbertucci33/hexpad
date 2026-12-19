@@ -18,7 +18,11 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:addr|and|as|asm|bind|block|break|case|cast|concept|const|continue|converter|defer|discard|distinct|div|do|elif|else|end|enum|except|export|finally|for|from|func|if|import|in|include|interface|is|isnot|iterator|let|macro|method|mixin|mod|nil|not|notin|object|of|or|out|proc|ptr|raise|ref|return|shl|shr|static|template|try|tuple|type|using|var|when|while|xor|yield|true|false)\\b"
+            "\\b(?:addr|and|as|asm|bind|block|break|case|cast|concept)\\b",
+            "\\b(?:const|continue|converter|defer|discard|distinct)\\b",
+            "\\b(?:div|do|elif|else|end|enum|except|export|finally|for|from|func|if|import|in|include|interface)\\b",
+            "\\b(?:is|isnot|iterator|let|macro|method|mixin|mod|nil|not|notin|object|of|or|out|proc|ptr|raise)\\b",
+            "\\b(?:ref|return|shl|shr|static|template|try|tuple|type|using|var|when|while|xor|yield|true|false)\\b"
           ]
         },
         {
@@ -38,13 +42,17 @@ extension LexerDefinition {
         {
           "name": "number",
           "patterns": [
-            "\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?)(?:'[if]?\\d+)?\\b"
+            "\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+)(?:'[if]?\\d+)?\\b",
+            "\\b(?:\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?)(?:'[if]?\\d+)?\\b"
           ]
         },
         {
           "name": "type",
           "patterns": [
-            "\\b(?:int|int8|int16|int32|int64|uint|uint8|uint16|uint32|uint64|float|float32|float64|bool|char|string|cstring|byte|Natural|Positive|seq|array|set|range|openArray|Table|OrderedTable|HashSet|Option|Result|ref|ptr|void)\\b"
+            "\\b(?:int|int8|int16|int32|int64|uint|uint8|uint16|uint32)\\b",
+            "\\b(?:uint64|float|float32|float64|bool|char|string|cstring)\\b",
+            "\\b(?:byte|Natural|Positive|seq|array|set|range|openArray)\\b",
+            "\\b(?:Table|OrderedTable|HashSet|Option|Result|ref|ptr|void)\\b"
           ]
         },
         {

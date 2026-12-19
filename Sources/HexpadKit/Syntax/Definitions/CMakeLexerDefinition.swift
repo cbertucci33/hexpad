@@ -20,7 +20,14 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "(?i)\\b(?:cmake_minimum_required|project|set|unset|add_executable|add_library|add_subdirectory|add_custom_command|add_custom_target|target_link_libraries|target_include_directories|target_compile_definitions|find_package|find_program|include|message|if|elseif|else|endif|while|endwhile|foreach|endforeach|function|endfunction|macro|endmacro|return|break|continue|option|install|configure_file|enable_testing|add_test)\\b"
+            "(?i)\\b(?:cmake_minimum_required|project|set|unset|add_executable)\\b",
+            "(?i)\\b(?:add_library|add_subdirectory|add_custom_command)\\b",
+            "(?i)\\b(?:add_custom_target|target_link_libraries)\\b",
+            "(?i)\\b(?:target_include_directories|target_compile_definitions)\\b",
+            "(?i)\\b(?:find_package|find_program|include|message|if|elseif)\\b",
+            "(?i)\\b(?:else|endif|while|endwhile|foreach|endforeach|function)\\b",
+            "(?i)\\b(?:endfunction|macro|endmacro|return|break|continue)\\b",
+            "(?i)\\b(?:option|install|configure_file|enable_testing|add_test)\\b"
           ]
         },
         {
