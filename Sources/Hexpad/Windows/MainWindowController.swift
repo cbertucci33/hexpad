@@ -324,6 +324,8 @@ class MainWindowController: NSViewController {
     /// Single reusable Function List panel. The View item is nil-targeted, so
     /// this controller owns both the toggle and the no-document validation.
     private var functionListController: FunctionListWindowController?
+    /// Single reusable Document List panel (N++ View > Document List).
+    private var documentListController: DocumentListWindowController?
     /// Reusable Open Folder as Workspace listing panel. v1 is a flat recursive
     /// list; tree expansion, watching and persistence are deferred.
     private var workspacePanelController: WorkspacePanelController?
@@ -2322,6 +2324,7 @@ class MainWindowController: NSViewController {
             pane.tabBar.reloadTabs()
         }
         synchronizeMRU()
+        refreshDocumentList()
     }
 
     /// Keeps the MRU stack aligned with the focused store (closed tabs pruned,
@@ -2430,6 +2433,7 @@ class MainWindowController: NSViewController {
         // Tab/language changes replace the outline rather than editing it, so
         // this path is not debounced. A no-op when the panel is closed.
         refreshFunctionListImmediately()
+        refreshDocumentList()
     }
 
     /// Refreshes after a tab bar mutates its own store (click, reorder, or a
@@ -3475,6 +3479,67 @@ class MainWindowController: NSViewController {
         functionListRefreshWorkItem = nil
         guard isFunctionListVisible else { return }
         functionListController?.update(document: tabStore.selectedDocument)
+    }
+
+    // MARK: - Document List
+
+    /// Whether the reusable panel is currently on screen. Menu validation uses
+    /// this to keep the View item's checkmark in step with the window.
+    var isDocumentListVisible: Bool {
+        documentListController?.window?.isVisible ?? false
+    }
+
+    /// View > Document List. Shows or hides the panel listing every open document.
+    @objc func toggleDocumentList(_ sender: Any?) {
+        if let controller = documentListController, controller.window?.isVisible == true {
+            controller.close()
+            return
+        }
+
+        let controller = documentListController ?? makeDocumentListController()
+        refreshDocumentList(using: controller)
+        controller.showWindow(nil)
+        controller.window?.makeKeyAndOrderFront(nil)
+        controller.focusTable()
+    }
+
+    /// Builds the reusable Document List panel and wires selection.
+    func makeDocumentListController() -> DocumentListWindowController {
+        let controller = DocumentListWindowController()
+        controller.onSelect = { [weak self] documentID in
+            guard let self else { return }
+            for pane in self.allPanes {
+                if let index = pane.tabStore.documents.firstIndex(where: { $0.id == documentID }) {
+                    self.focusGroup(pane.group)
+                    self.selectTab(at: index)
+                    self.view.window?.makeKeyAndOrderFront(nil)
+                    if let editor = self.editorContainer {
+                        self.view.window?.makeFirstResponder(editor.textView)
+                    }
+                    return
+                }
+            }
+        }
+        documentListController = controller
+        return controller
+    }
+
+    /// Rebuilds the Document List when it is visible so it tracks tab changes,
+    /// renames, and moves.
+    func refreshDocumentList() {
+        guard let controller = documentListController, isDocumentListVisible else { return }
+        refreshDocumentList(using: controller)
+    }
+
+    private func refreshDocumentList(using controller: DocumentListWindowController) {
+        let items = allPanes.flatMap { pane in
+            pane.tabStore.documents.map { doc in
+                DocumentListItem(documentID: doc.id,
+                                 name: doc.name,
+                                 path: doc.filePath?.path ?? "")
+            }
+        }
+        controller.update(items: items)
     }
 
     // MARK: - Run command
@@ -5512,6 +5577,10 @@ extension MainWindowController: NSMenuItemValidation {
         if menuItem.action == #selector(MainWindowController.toggleFunctionList(_:)) {
             menuItem.state = isFunctionListVisible ? .on : .off
             return canShowFunctionList()
+        }
+        if menuItem.action == #selector(MainWindowController.toggleDocumentList(_:)) {
+            menuItem.state = isDocumentListVisible ? .on : .off
+            return true
         }
         if menuItem.action == #selector(MainWindowController.toggleWorkspacePanel(_:)) {
             // Checkmarked while the workspace panel is open, like Document Map.

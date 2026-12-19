@@ -24,6 +24,11 @@ extension HexpadAppDelegate {
                                           keyEquivalent: "\u{F70F}")
         functionListItem.keyEquivalentModifierMask = [.command]
         functionListItem.target = nil
+        // View > Document List (N++ panel listing every open document).
+        let documentListItem = NSMenuItem(title: "Document List",
+                                          action: #selector(MainWindowController.toggleDocumentList(_:)),
+                                          keyEquivalent: "")
+        documentListItem.target = nil
         // Notepad++ folding convention (Alt+0 / Alt+Shift+0) expressed with
         // Option. Both are nil-targeted so MainWindowController disables them
         // when the selected document has no foldable ranges.
@@ -182,6 +187,7 @@ extension HexpadAppDelegate {
         showSymbolItem.submenu = showSymbolMenu
         viewMenu.addItem(showSymbolItem)
 
+        viewMenu.addItem(documentListItem)
         viewMenu.addItem(functionListItem)
         // Wave 6: Folder as Workspace's toggle. The panel itself shipped earlier
         // (openFolderAsWorkspace), but the View menu had no on/off item. Check-

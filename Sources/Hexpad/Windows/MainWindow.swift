@@ -70,7 +70,7 @@ extension MainWindow {
         .toolbarSyncVertical, .toolbarSyncHorizontal,
         .toolbarWordWrap, .toolbarShowAllCharacters,
         // N++ extended View/tools group (user-interface.txt:222-254).
-        .toolbarShowIndentGuide, .toolbarDocumentMap,
+        .toolbarShowIndentGuide, .toolbarDocumentMap, .toolbarDocumentList,
         .toolbarFunctionList, .toolbarFolderAsWorkspace,
         .toolbarMonitoring,
         .toolbarStartRecording, .toolbarStopRecording,
@@ -187,6 +187,10 @@ extension MainWindow {
                             toolTip: "View > Document Map: Toggles the document minimap.",
                             symbolName: "map",
                             action: #selector(HexpadAppDelegate.toggleDocumentMap), targetsDelegate: true),
+            ToolbarItemSpec(identifier: .toolbarDocumentList, label: "Document List",
+                            toolTip: "View > Document List: Shows every open document.",
+                            symbolName: "list.bullet",
+                            action: #selector(MainWindowController.toggleDocumentList(_:)), targetsDelegate: false),
             ToolbarItemSpec(identifier: .toolbarFunctionList, label: "Function List",
                             toolTip: "View > Function List: Shows the document outline.",
                             symbolName: "list.bullet.rectangle",
@@ -285,6 +289,7 @@ extension NSToolbarItem.Identifier {
     static let toolbarShowAllCharacters = NSToolbarItem.Identifier("toolbar.showAllCharacters")
     static let toolbarShowIndentGuide = NSToolbarItem.Identifier("toolbar.showIndentGuide")
     static let toolbarDocumentMap = NSToolbarItem.Identifier("toolbar.documentMap")
+    static let toolbarDocumentList = NSToolbarItem.Identifier("toolbar.documentList")
     static let toolbarFunctionList = NSToolbarItem.Identifier("toolbar.functionList")
     static let toolbarFolderAsWorkspace = NSToolbarItem.Identifier("toolbar.folderAsWorkspace")
     static let toolbarMonitoring = NSToolbarItem.Identifier("toolbar.monitoring")

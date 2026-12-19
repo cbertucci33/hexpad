@@ -69,6 +69,8 @@ final class ToolbarTests: XCTestCase {
              #selector(HexpadAppDelegate.toggleShowIndentGuide), false),
             (.toolbarDocumentMap, "Document Map",
              #selector(HexpadAppDelegate.toggleDocumentMap), true),
+            (.toolbarDocumentList, "Document List",
+             #selector(MainWindowController.toggleDocumentList(_:)), false),
             (.toolbarFunctionList, "Function List",
              #selector(MainWindowController.toggleFunctionList(_:)), false),
             (.toolbarFolderAsWorkspace, "Folder as Workspace",
@@ -98,7 +100,7 @@ final class ToolbarTests: XCTestCase {
             .toolbarZoomIn, .toolbarZoomOut,
             .toolbarSyncVertical, .toolbarSyncHorizontal,
             .toolbarWordWrap, .toolbarShowAllCharacters,
-            .toolbarShowIndentGuide, .toolbarDocumentMap,
+            .toolbarShowIndentGuide, .toolbarDocumentMap, .toolbarDocumentList,
             .toolbarFunctionList, .toolbarFolderAsWorkspace,
             .toolbarMonitoring,
             .toolbarStartRecording, .toolbarStopRecording,
@@ -108,11 +110,11 @@ final class ToolbarTests: XCTestCase {
     
     // MARK: - Ordering / customization
     
-    func testDefaultItemsAreTheThirtyNPlusButtonsInOrder() {
+    func testDefaultItemsAreTheThirtyOneNPlusButtonsInOrder() {
         let defaults = window.toolbarDefaultItemIdentifiers(toolbar)
         XCTAssertEqual(defaults, expectedDefaultIdentifiers)
-        XCTAssertEqual(defaults.count, 30, "30 buttons, no separator items: every spacing representation draws chrome on macOS 26")
-        XCTAssertEqual(Set(expectedButtons.map(\.0)).count, 30, "30 distinct buttons")
+        XCTAssertEqual(defaults.count, 31, "31 buttons, no separator items: every spacing representation draws chrome on macOS 26")
+        XCTAssertEqual(Set(expectedButtons.map(\.0)).count, 31, "31 distinct buttons")
     }
     
     func testAllowedItemsAreASupersetOfDefaultsAndIncludeFlexibleSpace() {
