@@ -298,6 +298,14 @@ class MainWindowController: NSViewController {
     /// not immediately re-show suggestions for the completed word.
     private var wordCompletionSuppressNextRefresh = false
 
+    /// Call-tip popup and its transient state. Created on first use;
+    /// `callTipAnchorRange` is the UTF-16 range of the function name through
+    /// its opening `(` that the current tip was computed for.
+    private var callTipPopupController: CallTipPopupController?
+    private var callTipSignatures: [FunctionSignature] = []
+    private var callTipSelectedIndex = 0
+    private var callTipAnchorRange = NSRange(location: NSNotFound, length: 0)
+
     /// View > Synchronize Scrolling. Defaults to on and is remembered in
     /// UserDefaults, alongside the other view-only state that is not part of
     /// the document/session model.
@@ -471,6 +479,7 @@ class MainWindowController: NSViewController {
     @objc private func handleWindowDidResignKey(_ notification: Notification) {
         guard let window = notification.object as? NSWindow, window === view.window else { return }
         dismissWordCompletion()
+        dismissCallTip()
     }
 
     /// Focuses the group whose tab bar or editor contains the click. Clicks on
@@ -572,6 +581,7 @@ class MainWindowController: NSViewController {
         if !preferences.wordCompletionEnabled {
             dismissWordCompletion()
         }
+        dismissCallTip()
         if previous.periodicBackupEnabled != preferences.periodicBackupEnabled
             || previous.periodicBackupIntervalMinutes != preferences.periodicBackupIntervalMinutes {
             updatePeriodicBackupTimer()
@@ -2424,6 +2434,7 @@ class MainWindowController: NSViewController {
         // completion list belongs to the document and caret it was computed
         // for, so it never survives a rebind.
         dismissWordCompletion()
+        dismissCallTip()
         bindChangedPanes(force: forceRebind)
         // Tab switches, language changes and focus changes all land here. The
         // registry is shared across documents, so retarget its comment command
@@ -5775,6 +5786,13 @@ extension MainWindowController: NSMenuItemValidation {
 // MARK: - NSTextViewDelegate
 
 extension MainWindowController: NSTextViewDelegate {
+    func textViewDidChangeSelection(_ notification: Notification) {
+        guard let textView = notification.object as? NSTextView,
+              textView === editorContainer?.textView else { return }
+        guard callTipPopupController?.isVisible == true || !callTipSignatures.isEmpty else { return }
+        refreshCallTip()
+    }
+
     func undoManager(for textView: NSTextView) -> UndoManager? {
         // Each group has its own bound document, so undo must resolve against
         // the text view that asked rather than whichever group is focused.
@@ -5904,6 +5922,7 @@ extension MainWindowController: NSTextViewDelegate {
                                         object: doc,
                                         userInfo: userInfo)
         refreshWordCompletion()
+        refreshCallTip()
     }
     
     // MARK: - Word completion
@@ -6043,6 +6062,106 @@ extension MainWindowController: NSTextViewDelegate {
             NSRange(location: range.location + (word as NSString).length, length: 0))
     }
 
+    // MARK: - Call tips
+
+    private func callTipPopup() -> CallTipPopupController {
+        if let existing = callTipPopupController { return existing }
+        let popup = CallTipPopupController()
+        callTipPopupController = popup
+        return popup
+    }
+
+    /// Hides the call tip and clears its transient state.
+    private func dismissCallTip() {
+        callTipSignatures = []
+        callTipSelectedIndex = 0
+        callTipAnchorRange = NSRange(location: NSNotFound, length: 0)
+        callTipPopupController?.dismiss()
+    }
+
+    /// Shows the signature for a function name immediately followed by `(` at
+    /// the collapsed caret, updates it while the anchor is unchanged, and
+    /// dismisses it when the caret moves away.
+    private func refreshCallTip() {
+        guard let doc = tabStore.selectedDocument,
+              let editor = editorContainer,
+              editor.multiCaretState.count == 1,
+              !doc.isReadOnly else {
+            dismissCallTip()
+            return
+        }
+
+        let textView = editor.textView
+        guard textView.selectedRange.length == 0,
+              !textView.hasMarkedText() else {
+            dismissCallTip()
+            return
+        }
+
+        let caret = textView.selectedRange.location
+        let nsText = textView.string as NSString
+        guard caret > 0, caret <= nsText.length,
+              nsText.character(at: caret - 1) == 40 /* "(" */ else {
+            dismissCallTip()
+            return
+        }
+
+        // Allow a Rust macro's trailing `!` before the opening paren.
+        var nameEnd = caret - 1
+        if nameEnd > 0, nsText.character(at: nameEnd - 1) == 33 /* "!" */ {
+            nameEnd -= 1
+        }
+        var start = nameEnd
+        while start > 0 {
+            guard Self.isWordCompletionCharacter(nsText.character(at: start - 1)) else { break }
+            start -= 1
+        }
+        guard start < nameEnd else {
+            dismissCallTip()
+            return
+        }
+
+        let identifier = nsText.substring(with: NSRange(location: start,
+                                                        length: nameEnd - start))
+        let name = nameEnd < caret - 1 ? identifier + "!" : identifier
+        let language = Language(rawValue: doc.language) ?? .plain
+        let signatures = CompletionDefinitions.overloads(for: name, language: language)
+        guard !signatures.isEmpty else {
+            dismissCallTip()
+            return
+        }
+
+        let anchor = NSRange(location: start, length: caret - start)
+        if callTipAnchorRange == anchor, callTipSignatures == signatures {
+            callTipSelectedIndex = min(max(callTipSelectedIndex, 0), signatures.count - 1)
+        } else {
+            callTipSelectedIndex = 0
+        }
+        callTipSignatures = signatures
+        callTipAnchorRange = anchor
+
+        let popup = callTipPopup()
+        popup.showsOverloadHint = signatures.count > 1
+        let text = signatures[callTipSelectedIndex].displayText
+        guard let screenPoint = Self.wordCompletionScreenPoint(belowCaretIn: textView,
+                                                               caret: caret),
+              let parent = textView.window else {
+            dismissCallTip()
+            return
+        }
+        popup.show(text, at: screenPoint, in: parent)
+    }
+
+    private func cycleCallTip(by delta: Int) {
+        guard !callTipSignatures.isEmpty else {
+            dismissCallTip()
+            return
+        }
+        let count = callTipSignatures.count
+        callTipSelectedIndex = ((callTipSelectedIndex + delta) % count + count) % count
+        refreshCallTip()
+    }
+
     /// Screen point just below the caret, via the layout manager's glyph
     /// rect for the insertion point, converted text view -> window -> screen.
     private static func wordCompletionScreenPoint(belowCaretIn textView: NSTextView,
@@ -6085,6 +6204,21 @@ extension MainWindowController: NSTextViewDelegate {
     }
 
     func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        if let popup = callTipPopupController, popup.isVisible {
+            if selector == #selector(cancelOperation(_:)) {
+                dismissCallTip()
+                return true
+            }
+            if selector == #selector(moveUp(_:)) || selector == #selector(moveDown(_:)) {
+                if NSApp.currentEvent?.modifierFlags.contains(.option) == true {
+                    cycleCallTip(by: selector == #selector(moveUp(_:)) ? -1 : 1)
+                    return true
+                }
+            }
+            // Other keys fall through; selection changes refresh or dismiss
+            // the tip and typing updates/hides it.
+        }
+
         if let popup = wordCompletionPopupController, popup.isVisible {
             if selector == #selector(insertTab(_:))
                 || selector == #selector(insertNewline(_:))
