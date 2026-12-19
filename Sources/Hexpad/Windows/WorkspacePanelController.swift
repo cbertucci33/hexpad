@@ -499,8 +499,9 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
 
     /// Offers Save / Don't Save / Cancel before an action replaces the project
     /// tree. Returns whether the caller may proceed; Save proceeds only when
-    /// the existing save flow actually wrote the file.
-    private func confirmReplacingWorkspace() -> Bool {
+    /// the existing save flow actually wrote the file. Internal so callers
+    /// outside the panel (File > Open Project Workspace…) can ask first too.
+    func confirmReplacingWorkspace() -> Bool {
         guard hasUnsavedChanges else { return true }
         let alert = NSAlert()
         alert.messageText = "Do you want to save the changes to “\(workspace?.name ?? "Project")”?"

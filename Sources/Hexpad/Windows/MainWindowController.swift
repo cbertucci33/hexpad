@@ -1883,6 +1883,8 @@ class MainWindowController: NSViewController {
         do {
             let loaded = try ProjectWorkspace.load(from: url)
             let workspace = ensureWorkspacePanel()
+            // Replacing the tree throws away unsaved project edits: ask first.
+            guard workspace.confirmReplacingWorkspace() else { return }
             workspace.show(workspace: loaded, url: url)
             workspace.showWindow(nil)
             workspace.window?.makeKeyAndOrderFront(nil)
