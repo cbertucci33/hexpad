@@ -287,6 +287,17 @@ class MainWindowController: NSViewController {
     /// window with no documents never pays for it.
     private var docSwitcherController: DocSwitcherWindowController?
 
+    /// Word completion popup and its transient state. Created on first use;
+    /// `wordCompletionPrefixRange` is the UTF-16 range before the caret being
+    /// completed, so acceptance can replace exactly the typed prefix.
+    private var wordCompletionPopupController: WordCompletionPopupController?
+    private var wordCompletionCandidates: [String] = []
+    private var wordCompletionSelectedIndex = 0
+    private var wordCompletionPrefixRange = NSRange(location: NSNotFound, length: 0)
+    /// Set while accepting a candidate: the resulting `textDidChange` must
+    /// not immediately re-show suggestions for the completed word.
+    private var wordCompletionSuppressNextRefresh = false
+
     /// View > Synchronize Scrolling. Defaults to on and is remembered in
     /// UserDefaults, alongside the other view-only state that is not part of
     /// the document/session model.
@@ -443,6 +454,14 @@ class MainWindowController: NSViewController {
         ) { [weak self] notification in
             self?.handleWindowDidExitFullScreen(notification)
         }
+        // The completion popup is a non-key panel; when this window resigns
+        // key status it must not linger over another window's editor.
+        NotificationCenter.default.addObserver(self, selector: #selector(handleWindowDidResignKey(_:)), name: NSWindow.didResignKeyNotification, object: nil)
+    }
+
+    @objc private func handleWindowDidResignKey(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === view.window else { return }
+        dismissWordCompletion()
     }
 
     /// Focuses the group whose tab bar or editor contains the click. Clicks on
@@ -540,6 +559,9 @@ class MainWindowController: NSViewController {
             || previous.doubleClickTabCloses != preferences.doubleClickTabCloses
             || previous.maxTabLabelLength != preferences.maxTabLabelLength {
             refreshTabBar()
+        }
+        if !preferences.wordCompletionEnabled {
+            dismissWordCompletion()
         }
     }
     
@@ -2300,6 +2322,10 @@ class MainWindowController: NSViewController {
     }
     
     func updateEditor(forceRebind: Bool = false) {
+        // Tab switches, rebinds and focus changes funnel through here; a
+        // completion list belongs to the document and caret it was computed
+        // for, so it never survives a rebind.
+        dismissWordCompletion()
         bindChangedPanes(force: forceRebind)
         // Tab switches, language changes and focus changes all land here. The
         // registry is shared across documents, so retarget its comment command
@@ -5713,9 +5739,206 @@ extension MainWindowController: NSTextViewDelegate {
         NotificationCenter.default.post(name: DocumentModel.textDidChangeNotification,
                                         object: doc,
                                         userInfo: userInfo)
+        refreshWordCompletion()
     }
     
+    // MARK: - Word completion
+
+    private func wordCompletionPopup() -> WordCompletionPopupController {
+        if let existing = wordCompletionPopupController { return existing }
+        let popup = WordCompletionPopupController()
+        popup.onAccept = { [weak self] word in
+            self?.acceptWordCompletion(word)
+        }
+        wordCompletionPopupController = popup
+        return popup
+    }
+
+    /// Hides the popup and clears its transient state. Safe to call when no
+    /// popup was ever shown; also the single exit used on tab switches,
+    /// rebinds, window resign-key and preference disable.
+    private func dismissWordCompletion() {
+        wordCompletionCandidates = []
+        wordCompletionSelectedIndex = 0
+        wordCompletionPrefixRange = NSRange(location: NSNotFound, length: 0)
+        wordCompletionPopupController?.dismiss()
+    }
+
+    /// Recomputes suggestions for the prefix before the caret and shows,
+    /// updates or dismisses the popup. Called after every text change, so
+    /// continued typing narrows the list and deleting the prefix hides it.
+    private func refreshWordCompletion() {
+        // Accepting a candidate already dismissed the popup; swallow the
+        // refresh its own edit triggers so the completed word does not
+        // immediately reopen suggestions for itself.
+        if wordCompletionSuppressNextRefresh {
+            wordCompletionSuppressNextRefresh = false
+            return
+        }
+
+        guard preferences.wordCompletionEnabled,
+              let doc = tabStore.selectedDocument,
+              let editor = editorContainer,
+              editor.multiCaretState.count == 1,
+              !doc.isReadOnly else {
+            dismissWordCompletion()
+            return
+        }
+
+        let textView = editor.textView
+        guard textView.selectedRange.length == 0,
+              !textView.hasMarkedText() else {
+            dismissWordCompletion()
+            return
+        }
+
+        let caret = textView.selectedRange.location
+        let nsText = textView.string as NSString
+        guard caret >= 0, caret <= nsText.length else {
+            dismissWordCompletion()
+            return
+        }
+
+        var start = caret
+        while start > 0 {
+            guard Self.isWordCompletionCharacter(nsText.character(at: start - 1)) else { break }
+            start -= 1
+        }
+        let prefixRange = NSRange(location: start, length: caret - start)
+        guard prefixRange.length >= preferences.wordCompletionMinLength else {
+            dismissWordCompletion()
+            return
+        }
+
+        let prefix = nsText.substring(with: prefixRange)
+        let suggestions = WordCompletionModel.suggestions(
+            prefix: prefix,
+            in: doc.text,
+            minimumLength: preferences.wordCompletionMinLength)
+        guard !suggestions.isEmpty else {
+            dismissWordCompletion()
+            return
+        }
+
+        wordCompletionCandidates = suggestions
+        wordCompletionPrefixRange = prefixRange
+
+        let popup = wordCompletionPopup()
+        if popup.isVisible {
+            popup.update(items: suggestions)
+            wordCompletionSelectedIndex = min(max(wordCompletionSelectedIndex, 0),
+                                              suggestions.count - 1)
+            popup.selectedIndex = wordCompletionSelectedIndex
+            wordCompletionSelectedIndex = popup.selectedIndex
+        } else {
+            guard let screenPoint = Self.wordCompletionScreenPoint(belowCaretIn: textView,
+                                                                   caret: caret),
+                  let parent = textView.window else {
+                dismissWordCompletion()
+                return
+            }
+            wordCompletionSelectedIndex = 0
+            popup.show(items: suggestions, at: screenPoint, in: parent)
+            wordCompletionSelectedIndex = popup.selectedIndex
+        }
+    }
+
+    private func acceptWordCompletion(_ word: String) {
+        guard let textView = editorContainer?.textView else {
+            dismissWordCompletion()
+            return
+        }
+        acceptWordCompletion(word, in: textView)
+    }
+
+    /// Replaces the stored prefix range with `word` through the text view's
+    /// edit path, so undo and change notifications behave like typing.
+    private func acceptWordCompletion(_ word: String, in textView: NSTextView) {
+        let range = wordCompletionPrefixRange
+        let textLength = (textView.string as NSString).length
+        guard range.location != NSNotFound,
+              range.location >= 0,
+              range.length >= 0,
+              range.location + range.length <= textLength else {
+            dismissWordCompletion()
+            return
+        }
+
+        wordCompletionSuppressNextRefresh = true
+        dismissWordCompletion()
+        textView.insertText(word, replacementRange: range)
+        textView.setSelectedRange(
+            NSRange(location: range.location + (word as NSString).length, length: 0))
+    }
+
+    /// Screen point just below the caret, via the layout manager's glyph
+    /// rect for the insertion point, converted text view -> window -> screen.
+    private static func wordCompletionScreenPoint(belowCaretIn textView: NSTextView,
+                                                  caret: Int) -> NSPoint? {
+        guard let window = textView.window,
+              let layoutManager = textView.layoutManager,
+              let textContainer = textView.textContainer else { return nil }
+
+        layoutManager.ensureLayout(for: textContainer)
+        let clampedCaret = min(max(caret, 0), (textView.string as NSString).length)
+        let glyphRange = layoutManager.glyphRange(
+            forCharacterRange: NSRange(location: clampedCaret, length: 0),
+            actualCharacterRange: nil)
+        var caretRect = layoutManager.boundingRect(forGlyphRange: glyphRange,
+                                                   in: textContainer)
+
+        if caretRect.height == 0, clampedCaret > 0 {
+            // Insertion-point glyph ranges can report an empty rect at the
+            // end of the buffer; fall back to the last real glyph.
+            let previousGlyphRange = layoutManager.glyphRange(
+                forCharacterRange: NSRange(location: clampedCaret - 1, length: 1),
+                actualCharacterRange: nil)
+            let previousRect = layoutManager.boundingRect(forGlyphRange: previousGlyphRange,
+                                                          in: textContainer)
+            caretRect = NSRect(x: previousRect.maxX, y: previousRect.minY,
+                               width: 0, height: previousRect.height)
+        }
+
+        let rectInWindow = textView.convert(caretRect, to: nil)
+        let rectInScreen = window.convertToScreen(rectInWindow)
+        return NSPoint(x: rectInScreen.minX, y: rectInScreen.minY - 2)
+    }
+
+    /// Word characters for completion prefixes: ASCII letters, digits, `_`.
+    static func isWordCompletionCharacter(_ character: unichar) -> Bool {
+        (character >= 65 && character <= 90)
+            || (character >= 97 && character <= 122)
+            || (character >= 48 && character <= 57)
+            || character == 95
+    }
+
     func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        if let popup = wordCompletionPopupController, popup.isVisible {
+            if selector == #selector(insertTab(_:))
+                || selector == #selector(insertNewline(_:))
+                || selector == #selector(insertNewlineIgnoringFieldEditor(_:)) {
+                let index = popup.selectedIndex
+                if wordCompletionCandidates.indices.contains(index) {
+                    acceptWordCompletion(wordCompletionCandidates[index], in: textView)
+                    return true
+                }
+                dismissWordCompletion()
+            } else if selector == #selector(moveDown(_:)) {
+                popup.moveSelection(by: 1)
+                wordCompletionSelectedIndex = popup.selectedIndex
+                return true
+            } else if selector == #selector(moveUp(_:)) {
+                popup.moveSelection(by: -1)
+                wordCompletionSelectedIndex = popup.selectedIndex
+                return true
+            } else if selector == #selector(cancelOperation(_:)) {
+                dismissWordCompletion()
+                return true
+            }
+            // Any other command falls through: typing continues in the
+            // editor and the next textDidChange refreshes or hides the list.
+        }
+
         if selector == #selector(insertNewline(_:))
             || selector == #selector(insertNewlineIgnoringFieldEditor(_:)) {
             // A marked (IME) composition owns its own range. Some input-manager

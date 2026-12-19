@@ -56,6 +56,8 @@ struct Preferences: Codable, Equatable {
     static let recentFilesMaxRange: ClosedRange<Int> = 0...100
     /// Tab caption truncation; 0 means unlimited.
     static let maxTabLabelLengthRange: ClosedRange<Int> = 0...200
+    /// Word completion minimum prefix length.
+    static let wordCompletionMinLengthRange: ClosedRange<Int> = 1...10
     /// Line-ending styles a new document can be seeded with.
     static let eolOptions = ["LF", "CRLF", "CR"]
 
@@ -137,6 +139,11 @@ struct Preferences: Codable, Equatable {
     /// Unicode pattern used by Edit > Insert > Date Time (customized).
     var dateFormatString: String
 
+    /// Whether typing shows word-completion suggestions from the document.
+    var wordCompletionEnabled: Bool
+    /// Minimum typed prefix length before suggestions appear. Clamped to 1...10.
+    var wordCompletionMinLength: Int
+
     init(fontFamily: String = "Menlo",
          fontSize: CGFloat = 13,
          wordWrap: Bool = false,
@@ -164,7 +171,9 @@ struct Preferences: Codable, Equatable {
          sessionSnapshotEnabled: Bool = true,
          recentFilesMax: Int = 10,
          mruTabSwitching: Bool = false,
-         dateFormatString: String = DateTimeInsert.defaultCustomPattern) {
+         dateFormatString: String = DateTimeInsert.defaultCustomPattern,
+         wordCompletionEnabled: Bool = false,
+         wordCompletionMinLength: Int = 2) {
         self.fontFamily = fontFamily
         self.fontSize = fontSize
         self.wordWrap = wordWrap
@@ -193,6 +202,8 @@ struct Preferences: Codable, Equatable {
         self.recentFilesMax = recentFilesMax
         self.mruTabSwitching = mruTabSwitching
         self.dateFormatString = dateFormatString
+        self.wordCompletionEnabled = wordCompletionEnabled
+        self.wordCompletionMinLength = wordCompletionMinLength
     }
 
     /// The values a fresh install starts with. Tests compare against this, so
@@ -250,6 +261,9 @@ struct Preferences: Codable, Equatable {
         result.customAutoClosePair1 = Self.normalizedPair(result.customAutoClosePair1)
         result.customAutoClosePair2 = Self.normalizedPair(result.customAutoClosePair2)
         result.customAutoClosePair3 = Self.normalizedPair(result.customAutoClosePair3)
+        result.wordCompletionMinLength = min(max(result.wordCompletionMinLength,
+                                                 Preferences.wordCompletionMinLengthRange.lowerBound),
+                                             Preferences.wordCompletionMinLengthRange.upperBound)
         result.version = Preferences.currentVersion
 
         return result
@@ -274,6 +288,7 @@ struct Preferences: Codable, Equatable {
         case defaultEncoding, defaultEOL
         case sessionSnapshotEnabled, recentFilesMax, mruTabSwitching
         case dateFormatString
+        case wordCompletionEnabled, wordCompletionMinLength
     }
 
     init(from decoder: Decoder) throws {
@@ -343,6 +358,10 @@ struct Preferences: Codable, Equatable {
             ?? fallback.mruTabSwitching
         dateFormatString = (try? container.decode(String.self, forKey: .dateFormatString))
             ?? fallback.dateFormatString
+        wordCompletionEnabled = (try? container.decode(Bool.self, forKey: .wordCompletionEnabled))
+            ?? fallback.wordCompletionEnabled
+        wordCompletionMinLength = (try? container.decode(Int.self, forKey: .wordCompletionMinLength))
+            ?? fallback.wordCompletionMinLength
 
         self = normalized()
     }
@@ -610,6 +629,10 @@ final class PreferencesWindowController: NSWindowController {
                                                target: nil, action: nil)
     private let minimapCheckbox = NSButton(checkboxWithTitle: "Show document map",
                                            target: nil, action: nil)
+    private let wordCompletionCheckbox = NSButton(checkboxWithTitle: "Word completion",
+                                                  target: nil, action: nil)
+    private let wordCompletionMinLengthField = NSTextField()
+    private let wordCompletionMinLengthStepper = NSStepper()
     private let tabSizeField = NSTextField()
     private let tabSizeStepper = NSStepper()
     private let useTabsPopup = NSPopUpButton()
@@ -787,7 +810,7 @@ final class PreferencesWindowController: NSWindowController {
 
         for checkbox in [wordWrapCheckbox, autoIndentCheckbox, autoCloseCheckbox,
                          whitespaceCheckbox, eolCheckbox, indentGuideCheckbox,
-                         minimapCheckbox] {
+                         minimapCheckbox, wordCompletionCheckbox] {
             checkbox.target = self
             checkbox.action = #selector(editorCheckboxChanged)
             pane.addArrangedSubview(checkbox)
@@ -807,6 +830,27 @@ final class PreferencesWindowController: NSWindowController {
         }
         pane.addArrangedSubview(hintLabel("Custom pairs: two characters, e.g. «» (leave empty to "
             + "disable). The first character opens and the second closes."))
+
+        wordCompletionMinLengthField.alignment = .right
+        wordCompletionMinLengthField.target = self
+        wordCompletionMinLengthField.action = #selector(wordCompletionMinLengthChanged)
+        let wordCompletionFormatter = NumberFormatter()
+        wordCompletionFormatter.allowsFloats = false
+        wordCompletionFormatter.minimum = NSNumber(value: Preferences.wordCompletionMinLengthRange.lowerBound)
+        wordCompletionFormatter.maximum = NSNumber(value: Preferences.wordCompletionMinLengthRange.upperBound)
+        wordCompletionMinLengthField.formatter = wordCompletionFormatter
+        wordCompletionMinLengthField.widthAnchor.constraint(equalToConstant: 52).isActive = true
+
+        wordCompletionMinLengthStepper.minValue = Double(Preferences.wordCompletionMinLengthRange.lowerBound)
+        wordCompletionMinLengthStepper.maxValue = Double(Preferences.wordCompletionMinLengthRange.upperBound)
+        wordCompletionMinLengthStepper.increment = 1
+        wordCompletionMinLengthStepper.target = self
+        wordCompletionMinLengthStepper.action = #selector(wordCompletionMinLengthChanged)
+
+        let wordCompletionRow = NSStackView(views: [wordCompletionMinLengthField, wordCompletionMinLengthStepper])
+        wordCompletionRow.orientation = .horizontal
+        wordCompletionRow.spacing = 4
+        pane.addArrangedSubview(row("Min. prefix:", wordCompletionRow))
 
         tabSizeField.alignment = .right
         tabSizeField.target = self
@@ -1001,6 +1045,9 @@ final class PreferencesWindowController: NSWindowController {
         eolCheckbox.state = preferences.showEOL ? .on : .off
         indentGuideCheckbox.state = preferences.showIndentGuide ? .on : .off
         minimapCheckbox.state = preferences.minimapVisible ? .on : .off
+        wordCompletionCheckbox.state = preferences.wordCompletionEnabled ? .on : .off
+        wordCompletionMinLengthField.integerValue = preferences.wordCompletionMinLength
+        wordCompletionMinLengthStepper.integerValue = preferences.wordCompletionMinLength
         tabSizeField.integerValue = preferences.tabSize
         tabSizeStepper.integerValue = preferences.tabSize
         useTabsPopup.selectItem(at: preferences.useTabs ? 1 : 0)
@@ -1063,6 +1110,7 @@ final class PreferencesWindowController: NSWindowController {
             $0.showEOL = eolCheckbox.state == .on
             $0.showIndentGuide = indentGuideCheckbox.state == .on
             $0.minimapVisible = minimapCheckbox.state == .on
+            $0.wordCompletionEnabled = wordCompletionCheckbox.state == .on
         }
     }
 
@@ -1075,6 +1123,12 @@ final class PreferencesWindowController: NSWindowController {
             $0.customAutoClosePair3 = customAutoClosePair3Field.stringValue
                 .trimmingCharacters(in: .whitespacesAndNewlines)
         }
+    }
+
+    @objc private func wordCompletionMinLengthChanged(_ sender: NSControl) {
+        let value = sender === wordCompletionMinLengthStepper ? wordCompletionMinLengthStepper.integerValue
+                                                               : wordCompletionMinLengthField.integerValue
+        persist { $0.wordCompletionMinLength = value }
     }
 
     @objc private func tabSizeChanged(_ sender: NSControl) {
