@@ -312,6 +312,32 @@ public final class SyntaxTokenizer {
         }
     }
 
+    // MARK: - User Defined Languages
+
+    /// Compiled rules for parsed Notepad++ UDLs, keyed by UDL name so repeated
+    /// keystrokes reuse the same regexes instead of recompiling them.
+    private final class UserDefineLangCache {
+        private let lock = NSLock()
+        private var cache: [String: [CompiledRule]] = [:]
+
+        func rules(for name: String, make: () -> [CompiledRule]) -> [CompiledRule] {
+            lock.lock()
+            defer { lock.unlock() }
+            if let cached = cache[name] { return cached }
+            let built = make()
+            cache[name] = built
+            return built
+        }
+    }
+
+    private static let userDefineLangCache = UserDefineLangCache()
+
+    static func compiledRules(for userDefineLang: UserDefineLang) -> [CompiledRule] {
+        userDefineLangCache.rules(for: userDefineLang.name) {
+            LexerDefinitionLoader.compiledRules(from: userDefineLang.lexerDefinition())
+        }
+    }
+
     // MARK: - Tokenizing
 
     /// Tokenize the whole text for a given language.
@@ -330,6 +356,22 @@ public final class SyntaxTokenizer {
         default:
             return tokenize(text, rules: compiledRules(for: language), in: range)
         }
+    }
+
+    /// Tokenize the whole text with a parsed Notepad++ user-defined language.
+    public static func tokenize(_ text: String, userDefineLang: UserDefineLang) -> [Token] {
+        let length = (text as NSString).length
+        return tokenize(text,
+                        userDefineLang: userDefineLang,
+                        in: NSRange(location: 0, length: length))
+    }
+
+    /// Tokenize only `range` of `text` with a parsed Notepad++ user-defined
+    /// language. The UDL's compiled rules are cached by language name.
+    public static func tokenize(_ text: String,
+                                userDefineLang: UserDefineLang,
+                                in range: NSRange) -> [Token] {
+        tokenize(text, rules: compiledRules(for: userDefineLang), in: range)
     }
 
     /// Tokenize `range` with an already-compiled rule set. This is the shared
