@@ -69,9 +69,9 @@ final class HelpMenuCoverageTests: XCTestCase {
         let bundle = Bundle.main
 
         XCTAssertEqual(bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
-                       "1.0")
+                       "1.0.2")
         XCTAssertEqual(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
-                       "1.0")
+                       "1.0.2")
         XCTAssertEqual(bundle.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String,
                        "© 2026 Carmen Bertucci. All rights reserved.")
         XCTAssertEqual(bundle.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String,

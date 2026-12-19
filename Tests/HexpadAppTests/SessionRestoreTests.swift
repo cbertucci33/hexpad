@@ -811,7 +811,7 @@ final class WelcomeSplashTests: XCTestCase {
 
         I built Hexpad because Notepad++ doesn't have a native MacOS version and I just wasn't happy with the alternatives. I hope this app helps your work.
 
-        Remember to check my GitHub for updates, post issues or requests, or find other useful software. https://github.com/cbertucci33/hexpad
+        Remember to check my GitHub for updates, post issues or requests, or find other useful software. https://github.com/cbertucci33
         """
         XCTAssertEqual(WelcomeWindowController.copyText, expected)
     }
