@@ -51,6 +51,33 @@ final class MultiCaretTextView: NSTextView {
         isOverwriteMode = isOverwrite
     }
 
+    // MARK: - Current line / caret appearance
+
+    /// How the active (caret) line is marked. Global preference, applied live.
+    var currentLineIndicator: CurrentLineIndicator = .none {
+        didSet { if oldValue != currentLineIndicator { needsDisplay = true } }
+    }
+    /// Frame stroke width (points) when `currentLineIndicator == .frame`.
+    var currentLineFrameWidth: Int = 1 {
+        didSet {
+            let clamped = min(max(1, currentLineFrameWidth), 3)
+            if clamped != currentLineFrameWidth { currentLineFrameWidth = clamped; return }
+            if oldValue != currentLineFrameWidth { needsDisplay = true }
+        }
+    }
+    /// Drawn insertion-point width in points.
+    var caretWidth: Int = 1 {
+        didSet {
+            let clamped = min(max(1, caretWidth), 3)
+            if clamped != caretWidth { caretWidth = clamped; return }
+            if oldValue != caretWidth { needsDisplay = true }
+        }
+    }
+    /// Drawn insertion-point shape.
+    var caretStyle: CaretStyle = .line {
+        didSet { if oldValue != caretStyle { needsDisplay = true } }
+    }
+
     // MARK: - Symbol rendering
     //
     // View > Show Symbol toggles. All five are drawn in `draw(_:)` from the
@@ -235,7 +262,87 @@ final class MultiCaretTextView: NSTextView {
     /// (NSTextView's drawViewBackgroundInRect: is Swift-renamed to drawBackground(in:).)
     override func drawBackground(in rect: NSRect) {
         super.drawBackground(in: rect)
+        drawCurrentLineIndicator(in: rect)
         drawTokenStyleBackgrounds(in: rect)
+    }
+
+    /// Paints a subtle band or frame over the line containing the caret.
+    /// Only when the selection is collapsed and this view is first responder.
+    private func drawCurrentLineIndicator(in dirtyRect: NSRect) {
+        guard currentLineIndicator != .none else { return }
+        guard window?.firstResponder === self else { return }
+        let selection = selectedRange()
+        guard selection.length == 0 else { return }
+        guard let lineRect = currentLineFragmentRect(forCharacterIndex: selection.location) else { return }
+
+        let band = NSRect(x: bounds.minX,
+                          y: lineRect.minY,
+                          width: bounds.width,
+                          height: lineRect.height)
+        guard band.intersects(dirtyRect) else { return }
+
+        switch currentLineIndicator {
+        case .none:
+            return
+        case .highlight:
+            NSColor.selectedTextBackgroundColor.withAlphaComponent(0.10).setFill()
+            band.fill()
+        case .frame:
+            let strokeWidth = CGFloat(min(max(1, currentLineFrameWidth), 3))
+            let inset = strokeWidth / 2
+            let frameRect = band.insetBy(dx: inset, dy: inset)
+            guard frameRect.width > 0, frameRect.height > 0 else { return }
+            let path = NSBezierPath(roundedRect: frameRect, xRadius: 2, yRadius: 2)
+            path.lineWidth = strokeWidth
+            NSColor.separatorColor.setStroke()
+            path.stroke()
+        }
+    }
+
+    /// Line-fragment rect (in view coordinates) containing `characterIndex`.
+    private func currentLineFragmentRect(forCharacterIndex characterIndex: Int) -> NSRect? {
+        guard let layoutManager, let textContainer else { return nil }
+        let length = (string as NSString).length
+        let index = min(max(0, characterIndex), length)
+        let origin = textContainerOrigin
+
+        // Extra line fragment (empty last line / empty document).
+        if index >= length,
+           let extraContainer = layoutManager.extraLineFragmentTextContainer,
+           extraContainer === textContainer {
+            let fragment = layoutManager.extraLineFragmentRect
+            if fragment.height > 0 {
+                return fragment.offsetBy(dx: origin.x, dy: origin.y)
+            }
+        }
+
+        let glyphCount = layoutManager.numberOfGlyphs
+        guard glyphCount > 0 else {
+            let height = defaultLineHeight()
+            return NSRect(x: origin.x, y: origin.y, width: bounds.width, height: height)
+        }
+
+        let glyphIndex: Int
+        if index < length {
+            glyphIndex = layoutManager.glyphIndexForCharacter(at: index)
+        } else {
+            // End of buffer with no extra line fragment (last char not a newline).
+            glyphIndex = max(0, glyphCount - 1)
+        }
+        var lineGlyphRange = NSRange()
+        let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex,
+                                                      effectiveRange: &lineGlyphRange,
+                                                      withoutAdditionalLayout: true)
+        let height = fragment.height > 0 ? fragment.height : defaultLineHeight()
+        return NSRect(x: origin.x + fragment.minX,
+                      y: origin.y + fragment.minY,
+                      width: fragment.width,
+                      height: height)
+    }
+
+    private func defaultLineHeight() -> CGFloat {
+        let f = font ?? NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        return layoutManager?.defaultLineHeight(for: f) ?? ceil(f.ascender - f.descender + f.leading)
     }
 
     private func drawTokenStyleBackgrounds(in dirtyRect: NSRect) {
@@ -291,6 +398,31 @@ final class MultiCaretTextView: NSTextView {
             in: textContainer
         ) { rect, _ in
             rect.offsetBy(dx: origin.x, dy: origin.y).fill()
+        }
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let result = super.becomeFirstResponder()
+        if result, currentLineIndicator != .none { needsDisplay = true }
+        return result
+    }
+
+    override func resignFirstResponder() -> Bool {
+        let result = super.resignFirstResponder()
+        if result, currentLineIndicator != .none { needsDisplay = true }
+        return result
+    }
+
+    override func setSelectedRanges(_ ranges: [NSValue],
+                                    affinity: NSSelectionAffinity,
+                                    stillSelecting stillSelectingFlag: Bool) {
+        let old = selectedRange()
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelectingFlag)
+        if currentLineIndicator != .none {
+            let new = selectedRange()
+            if old.location != new.location || old.length != new.length {
+                needsDisplay = true
+            }
         }
     }
 
@@ -460,6 +592,81 @@ final class MultiCaretTextView: NSTextView {
         host.applyMultiCaretInsertion(string)
     }
 
+    // MARK: - Caret rendering
+
+    override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {
+        guard flag else { return }
+        let caretColor = insertionPointColor ?? color
+        switch caretStyle {
+        case .line:
+            var lineRect = rect
+            lineRect.size.width = CGFloat(min(max(1, caretWidth), 3))
+            caretColor.setFill()
+            lineRect.fill()
+        case .block:
+            let blockRect = blockCaretRect(at: selectedRange().location,
+                                           lineHeight: rect.height,
+                                           fallbackX: rect.minX,
+                                           fallbackY: rect.minY)
+            caretColor.withAlphaComponent(0.35).setFill()
+            blockRect.fill()
+        }
+    }
+
+    /// Rect for a block caret covering the character under `characterIndex`.
+    private func blockCaretRect(at characterIndex: Int,
+                                lineHeight: CGFloat,
+                                fallbackX: CGFloat,
+                                fallbackY: CGFloat) -> NSRect {
+        let bodyFont = font ?? NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        let spaceWidth = (" " as NSString).size(withAttributes: [.font: bodyFont]).width
+        let fallback = NSRect(x: fallbackX, y: fallbackY, width: max(spaceWidth, 1), height: lineHeight)
+
+        guard let layoutManager, let textContainer else { return fallback }
+        let length = (string as NSString).length
+        let index = min(max(0, characterIndex), length)
+        let origin = textContainerOrigin
+
+        if index >= length {
+            if let extraContainer = layoutManager.extraLineFragmentTextContainer,
+               extraContainer === textContainer {
+                let fragment = layoutManager.extraLineFragmentRect
+                let h = fragment.height > 0 ? fragment.height : lineHeight
+                return NSRect(x: origin.x + fragment.minX,
+                              y: origin.y + fragment.minY,
+                              width: max(spaceWidth, 1),
+                              height: h)
+            }
+            return fallback
+        }
+
+        let text = string as NSString
+        let ch = text.character(at: index)
+        if ch == 0x0A || ch == 0x0D {
+            return NSRect(x: fallbackX, y: fallbackY, width: max(spaceWidth, 1), height: lineHeight)
+        }
+
+        let glyphIndex = layoutManager.glyphIndexForCharacter(at: index)
+        let loc = layoutManager.location(forGlyphAt: glyphIndex)
+        var width = spaceWidth
+        if glyphIndex + 1 < layoutManager.numberOfGlyphs {
+            let nextLoc = layoutManager.location(forGlyphAt: glyphIndex + 1)
+            let delta = nextLoc.x - loc.x
+            if delta > 0 { width = delta }
+        } else {
+            let used = layoutManager.lineFragmentUsedRect(forGlyphAt: glyphIndex, effectiveRange: nil)
+            let delta = used.maxX - loc.x
+            if delta > 0 { width = delta }
+        }
+
+        let glyphRect = layoutManager.boundingRect(forGlyphRange: NSRange(location: glyphIndex, length: 1),
+                                                   in: textContainer)
+        if glyphRect.height > 0 {
+            return NSRect(x: fallbackX, y: origin.y + glyphRect.minY, width: max(width, 1), height: glyphRect.height)
+        }
+        return NSRect(x: fallbackX, y: fallbackY, width: max(width, 1), height: lineHeight)
+    }
+
     // MARK: - Extra-caret rendering
 
     override func draw(_ dirtyRect: NSRect) {
@@ -478,6 +685,7 @@ final class MultiCaretTextView: NSTextView {
 
         let selectionColor = NSColor.selectedTextBackgroundColor.withAlphaComponent(0.22)
         let caretColor = insertionPointColor ?? .textColor
+        let fillColor = (caretStyle == .block) ? caretColor.withAlphaComponent(0.35) : caretColor
 
         for caret in state.carets.dropFirst() {
             if caret.length > 0 {
@@ -487,7 +695,7 @@ final class MultiCaretTextView: NSTextView {
                 }
             }
             guard let rect = caretRect(at: caret.location) else { continue }
-            caretColor.setFill()
+            fillColor.setFill()
             rect.fill()
         }
     }
@@ -499,7 +707,7 @@ final class MultiCaretTextView: NSTextView {
         let length = (string as NSString).length
         let index = min(max(0, characterIndex), length)
         let origin = textContainerOrigin
-        let caretWidth: CGFloat = 2
+        let width = CGFloat(min(max(1, caretWidth), 3))
 
         // End of document: TextKit exposes an extra line fragment for the empty
         // line after a trailing newline and for an empty document.
@@ -507,36 +715,42 @@ final class MultiCaretTextView: NSTextView {
            let extraContainer = layoutManager.extraLineFragmentTextContainer,
            extraContainer === textContainer {
             let fragment = layoutManager.extraLineFragmentRect
-            return NSRect(x: origin.x + fragment.minX,
-                          y: origin.y + fragment.minY,
-                          width: caretWidth,
-                          height: max(fragment.height, 1))
+            let h = max(fragment.height, 1)
+            if caretStyle == .block {
+                let bodyFont = font ?? NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+                let spaceWidth = (" " as NSString).size(withAttributes: [.font: bodyFont]).width
+                return NSRect(x: origin.x + fragment.minX, y: origin.y + fragment.minY, width: max(spaceWidth, 1), height: h)
+            }
+            return NSRect(x: origin.x + fragment.minX, y: origin.y + fragment.minY, width: width, height: h)
         }
 
         let glyphCount = layoutManager.numberOfGlyphs
         guard glyphCount > 0 else {
             let height = (font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize))
                 .boundingRectForFont.height
-            return NSRect(x: origin.x + textContainer.lineFragmentPadding,
-                          y: origin.y,
-                          width: caretWidth,
-                          height: max(height, 1))
+            if caretStyle == .block {
+                let bodyFont = font ?? NSFont.monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+                let spaceWidth = (" " as NSString).size(withAttributes: [.font: bodyFont]).width
+                return NSRect(x: origin.x + textContainer.lineFragmentPadding, y: origin.y, width: max(spaceWidth, 1), height: max(height, 1))
+            }
+            return NSRect(x: origin.x + textContainer.lineFragmentPadding, y: origin.y, width: width, height: max(height, 1))
         }
 
         let glyphIndex = index < length
             ? layoutManager.glyphIndexForCharacter(at: index)
             : glyphCount - 1
-        let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex,
-                                                      effectiveRange: nil)
+        let fragment = layoutManager.lineFragmentRect(forGlyphAt: glyphIndex, effectiveRange: nil)
         let x = index < length
             ? layoutManager.location(forGlyphAt: glyphIndex).x
-            : layoutManager.lineFragmentUsedRect(forGlyphAt: glyphIndex,
-                                                 effectiveRange: nil).maxX
+            : layoutManager.lineFragmentUsedRect(forGlyphAt: glyphIndex, effectiveRange: nil).maxX
 
-        return NSRect(x: origin.x + x,
-                      y: origin.y + fragment.minY,
-                      width: caretWidth,
-                      height: max(fragment.height, 1))
+        if caretStyle == .block {
+            return blockCaretRect(at: index,
+                                  lineHeight: max(fragment.height, 1),
+                                  fallbackX: origin.x + x,
+                                  fallbackY: origin.y + fragment.minY)
+        }
+        return NSRect(x: origin.x + x, y: origin.y + fragment.minY, width: width, height: max(fragment.height, 1))
     }
 
     /// Rects covering a non-primary selection, in view coordinates.

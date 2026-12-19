@@ -566,6 +566,17 @@ class MainWindowController: NSViewController {
                 pane.editor.smartHighlightEnabled = preferences.smartHighlightEnabled
                 pane.editor.matchTagHighlightEnabled = preferences.matchTagHighlightEnabled
             }
+
+            if previous.currentLineIndicator != preferences.currentLineIndicator
+                || previous.currentLineFrameWidth != preferences.currentLineFrameWidth
+                || previous.caretWidth != preferences.caretWidth
+                || previous.caretStyle != preferences.caretStyle {
+                pane.editor.setCaretAndCurrentLineAppearance(
+                    currentLineIndicator: CurrentLineIndicator(rawValue: preferences.currentLineIndicator) ?? .none,
+                    currentLineFrameWidth: preferences.currentLineFrameWidth,
+                    caretWidth: preferences.caretWidth,
+                    caretStyle: CaretStyle(rawValue: preferences.caretStyle) ?? .line)
+            }
         }
 
         if previous.theme != preferences.theme {
@@ -3020,6 +3031,11 @@ class MainWindowController: NSViewController {
                               tabSize: preferences.tabSize)
         editor.smartHighlightEnabled = preferences.smartHighlightEnabled
         editor.matchTagHighlightEnabled = preferences.matchTagHighlightEnabled
+        editor.setCaretAndCurrentLineAppearance(
+            currentLineIndicator: CurrentLineIndicator(rawValue: preferences.currentLineIndicator) ?? .none,
+            currentLineFrameWidth: preferences.currentLineFrameWidth,
+            caretWidth: preferences.caretWidth,
+            caretStyle: CaretStyle(rawValue: preferences.caretStyle) ?? .line)
     }
 
     /// Re-applies persisted preferences to the editors. The app delegate calls

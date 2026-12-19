@@ -579,6 +579,35 @@ class EditorContainer: NSView {
                                      tabSize: tabSize)
     }
 
+    /// Current-line / caret appearance (mirrors the text view).
+    var currentLineIndicator: CurrentLineIndicator {
+        get { textView.currentLineIndicator }
+        set { textView.currentLineIndicator = newValue }
+    }
+    var currentLineFrameWidth: Int {
+        get { textView.currentLineFrameWidth }
+        set { textView.currentLineFrameWidth = newValue }
+    }
+    var caretWidth: Int {
+        get { textView.caretWidth }
+        set { textView.caretWidth = newValue }
+    }
+    var caretStyle: CaretStyle {
+        get { textView.caretStyle }
+        set { textView.caretStyle = newValue }
+    }
+
+    /// Applies current-line indicator and caret appearance preferences.
+    func setCaretAndCurrentLineAppearance(currentLineIndicator: CurrentLineIndicator,
+                                          currentLineFrameWidth: Int,
+                                          caretWidth: Int,
+                                          caretStyle: CaretStyle) {
+        textView.currentLineIndicator = currentLineIndicator
+        textView.currentLineFrameWidth = currentLineFrameWidth
+        textView.caretWidth = caretWidth
+        textView.caretStyle = caretStyle
+    }
+
     /// Applies a zoom multiplier over the base font and persists it on the
     /// bound document, so the View > Zoom commands survive a tab switch.
     func setZoomScale(_ scale: CGFloat) {

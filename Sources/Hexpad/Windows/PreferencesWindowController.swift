@@ -40,6 +40,19 @@ enum ThemePreference: String, CaseIterable {
     }
 }
 
+/// How the line containing the caret is marked. Global editor preference.
+enum CurrentLineIndicator: String, CaseIterable {
+    case none = "None"
+    case highlight = "Highlight Background"
+    case frame = "Frame"
+}
+
+/// Drawn caret shape. Global editor preference.
+enum CaretStyle: String, CaseIterable {
+    case line = "Line"
+    case block = "Block"
+}
+
 /// User-facing editor preferences persisted in
 /// `Application Support/Hexpad/preferences.json`.
 ///
@@ -58,6 +71,9 @@ struct Preferences: Codable, Equatable {
     static let maxTabLabelLengthRange: ClosedRange<Int> = 0...200
     /// Word completion minimum prefix length.
     static let wordCompletionMinLengthRange: ClosedRange<Int> = 1...10
+    /// Current-line frame and caret width (points/px). Clamped to 1...3.
+    static let caretWidthRange: ClosedRange<Int> = 1...3
+    static let currentLineFrameWidthRange: ClosedRange<Int> = 1...3
     /// Periodic backup interval in minutes. Clamped to 1...60.
     static let periodicBackupIntervalRange: ClosedRange<Int> = 1...60
     /// Line-ending styles a new document can be seeded with.
@@ -158,6 +174,15 @@ struct Preferences: Codable, Equatable {
     /// Minimum typed prefix length before suggestions appear. Clamped to 1...10.
     var wordCompletionMinLength: Int
 
+    /// How the active line is marked (none / highlight / frame).
+    var currentLineIndicator: String
+    /// Frame stroke width in points when currentLineIndicator is .frame. 1...3.
+    var currentLineFrameWidth: Int
+    /// Drawn caret width in points. 1...3.
+    var caretWidth: Int
+    /// Drawn caret shape ("Line" or "Block").
+    var caretStyle: String
+
     init(fontFamily: String = "Menlo",
          fontSize: CGFloat = 13,
          wordWrap: Bool = false,
@@ -192,7 +217,11 @@ struct Preferences: Codable, Equatable {
          periodicBackupIntervalMinutes: Int = 5,
          dateFormatString: String = DateTimeInsert.defaultCustomPattern,
          wordCompletionEnabled: Bool = false,
-         wordCompletionMinLength: Int = 2) {
+         wordCompletionMinLength: Int = 2,
+         currentLineIndicator: String = CurrentLineIndicator.none.rawValue,
+         currentLineFrameWidth: Int = 1,
+         caretWidth: Int = 1,
+         caretStyle: String = CaretStyle.line.rawValue) {
         self.fontFamily = fontFamily
         self.fontSize = fontSize
         self.wordWrap = wordWrap
@@ -228,6 +257,10 @@ struct Preferences: Codable, Equatable {
         self.dateFormatString = dateFormatString
         self.wordCompletionEnabled = wordCompletionEnabled
         self.wordCompletionMinLength = wordCompletionMinLength
+        self.currentLineIndicator = currentLineIndicator
+        self.currentLineFrameWidth = currentLineFrameWidth
+        self.caretWidth = caretWidth
+        self.caretStyle = caretStyle
     }
 
     /// The values a fresh install starts with. Tests compare against this, so
@@ -295,6 +328,18 @@ struct Preferences: Codable, Equatable {
         result.periodicBackupIntervalMinutes = min(max(result.periodicBackupIntervalMinutes,
                                                        Preferences.periodicBackupIntervalRange.lowerBound),
                                                    Preferences.periodicBackupIntervalRange.upperBound)
+        if CurrentLineIndicator(rawValue: result.currentLineIndicator) == nil {
+            result.currentLineIndicator = Preferences.defaults.currentLineIndicator
+        }
+        result.currentLineFrameWidth = min(max(result.currentLineFrameWidth,
+                                               Preferences.currentLineFrameWidthRange.lowerBound),
+                                           Preferences.currentLineFrameWidthRange.upperBound)
+        result.caretWidth = min(max(result.caretWidth,
+                                    Preferences.caretWidthRange.lowerBound),
+                                Preferences.caretWidthRange.upperBound)
+        if CaretStyle(rawValue: result.caretStyle) == nil {
+            result.caretStyle = Preferences.defaults.caretStyle
+        }
         result.version = Preferences.currentVersion
 
         return result
@@ -322,6 +367,7 @@ struct Preferences: Codable, Equatable {
         case backupOnSaveEnabled, periodicBackupEnabled, periodicBackupIntervalMinutes
         case dateFormatString
         case wordCompletionEnabled, wordCompletionMinLength
+        case currentLineIndicator, currentLineFrameWidth, caretWidth, caretStyle
     }
 
     init(from decoder: Decoder) throws {
@@ -406,6 +452,14 @@ struct Preferences: Codable, Equatable {
             ?? fallback.wordCompletionEnabled
         wordCompletionMinLength = (try? container.decode(Int.self, forKey: .wordCompletionMinLength))
             ?? fallback.wordCompletionMinLength
+        currentLineIndicator = (try? container.decode(String.self, forKey: .currentLineIndicator))
+            ?? fallback.currentLineIndicator
+        currentLineFrameWidth = (try? container.decode(Int.self, forKey: .currentLineFrameWidth))
+            ?? fallback.currentLineFrameWidth
+        caretWidth = (try? container.decode(Int.self, forKey: .caretWidth))
+            ?? fallback.caretWidth
+        caretStyle = (try? container.decode(String.self, forKey: .caretStyle))
+            ?? fallback.caretStyle
 
         self = normalized()
     }
@@ -681,6 +735,12 @@ final class PreferencesWindowController: NSWindowController {
                                                   target: nil, action: nil)
     private let wordCompletionMinLengthField = NSTextField()
     private let wordCompletionMinLengthStepper = NSStepper()
+    private let currentLineIndicatorPopup = NSPopUpButton()
+    private let currentLineFrameWidthField = NSTextField()
+    private let currentLineFrameWidthStepper = NSStepper()
+    private let caretStylePopup = NSPopUpButton()
+    private let caretWidthField = NSTextField()
+    private let caretWidthStepper = NSStepper()
     private let tabSizeField = NSTextField()
     private let tabSizeStepper = NSStepper()
     private let useTabsPopup = NSPopUpButton()
@@ -906,6 +966,58 @@ final class PreferencesWindowController: NSWindowController {
         wordCompletionRow.orientation = .horizontal
         wordCompletionRow.spacing = 4
         pane.addArrangedSubview(row("Min. prefix:", wordCompletionRow))
+
+        currentLineIndicatorPopup.addItems(withTitles: CurrentLineIndicator.allCases.map(\.rawValue))
+        currentLineIndicatorPopup.target = self
+        currentLineIndicatorPopup.action = #selector(currentLineIndicatorChanged)
+        pane.addArrangedSubview(row("Current line indicator:", currentLineIndicatorPopup))
+
+        currentLineFrameWidthField.alignment = .right
+        currentLineFrameWidthField.target = self
+        currentLineFrameWidthField.action = #selector(currentLineFrameWidthChanged)
+        let frameWidthFormatter = NumberFormatter()
+        frameWidthFormatter.allowsFloats = false
+        frameWidthFormatter.minimum = NSNumber(value: Preferences.currentLineFrameWidthRange.lowerBound)
+        frameWidthFormatter.maximum = NSNumber(value: Preferences.currentLineFrameWidthRange.upperBound)
+        currentLineFrameWidthField.formatter = frameWidthFormatter
+        currentLineFrameWidthField.widthAnchor.constraint(equalToConstant: 52).isActive = true
+
+        currentLineFrameWidthStepper.minValue = Double(Preferences.currentLineFrameWidthRange.lowerBound)
+        currentLineFrameWidthStepper.maxValue = Double(Preferences.currentLineFrameWidthRange.upperBound)
+        currentLineFrameWidthStepper.increment = 1
+        currentLineFrameWidthStepper.target = self
+        currentLineFrameWidthStepper.action = #selector(currentLineFrameWidthChanged)
+
+        let frameWidthRow = NSStackView(views: [currentLineFrameWidthField, currentLineFrameWidthStepper])
+        frameWidthRow.orientation = .horizontal
+        frameWidthRow.spacing = 4
+        pane.addArrangedSubview(row("Frame width:", frameWidthRow))
+
+        caretStylePopup.addItems(withTitles: CaretStyle.allCases.map(\.rawValue))
+        caretStylePopup.target = self
+        caretStylePopup.action = #selector(caretStyleChanged)
+        pane.addArrangedSubview(row("Caret style:", caretStylePopup))
+
+        caretWidthField.alignment = .right
+        caretWidthField.target = self
+        caretWidthField.action = #selector(caretWidthChanged)
+        let caretWidthFormatter = NumberFormatter()
+        caretWidthFormatter.allowsFloats = false
+        caretWidthFormatter.minimum = NSNumber(value: Preferences.caretWidthRange.lowerBound)
+        caretWidthFormatter.maximum = NSNumber(value: Preferences.caretWidthRange.upperBound)
+        caretWidthField.formatter = caretWidthFormatter
+        caretWidthField.widthAnchor.constraint(equalToConstant: 52).isActive = true
+
+        caretWidthStepper.minValue = Double(Preferences.caretWidthRange.lowerBound)
+        caretWidthStepper.maxValue = Double(Preferences.caretWidthRange.upperBound)
+        caretWidthStepper.increment = 1
+        caretWidthStepper.target = self
+        caretWidthStepper.action = #selector(caretWidthChanged)
+
+        let caretWidthRow = NSStackView(views: [caretWidthField, caretWidthStepper])
+        caretWidthRow.orientation = .horizontal
+        caretWidthRow.spacing = 4
+        pane.addArrangedSubview(row("Caret width:", caretWidthRow))
 
         tabSizeField.alignment = .right
         tabSizeField.target = self
@@ -1138,6 +1250,16 @@ final class PreferencesWindowController: NSWindowController {
         wordCompletionCheckbox.state = preferences.wordCompletionEnabled ? .on : .off
         wordCompletionMinLengthField.integerValue = preferences.wordCompletionMinLength
         wordCompletionMinLengthStepper.integerValue = preferences.wordCompletionMinLength
+        let indicatorTitle = CurrentLineIndicator(rawValue: preferences.currentLineIndicator)?.rawValue
+            ?? Preferences.defaults.currentLineIndicator
+        currentLineIndicatorPopup.selectItem(withTitle: indicatorTitle)
+        currentLineFrameWidthField.integerValue = preferences.currentLineFrameWidth
+        currentLineFrameWidthStepper.integerValue = preferences.currentLineFrameWidth
+        let caretStyleTitle = CaretStyle(rawValue: preferences.caretStyle)?.rawValue
+            ?? Preferences.defaults.caretStyle
+        caretStylePopup.selectItem(withTitle: caretStyleTitle)
+        caretWidthField.integerValue = preferences.caretWidth
+        caretWidthStepper.integerValue = preferences.caretWidth
         tabSizeField.integerValue = preferences.tabSize
         tabSizeStepper.integerValue = preferences.tabSize
         useTabsPopup.selectItem(at: preferences.useTabs ? 1 : 0)
@@ -1239,6 +1361,29 @@ final class PreferencesWindowController: NSWindowController {
 
     @objc private func useTabsChanged() {
         persist { $0.useTabs = useTabsPopup.indexOfSelectedItem == 1 }
+    }
+
+    @objc private func currentLineIndicatorChanged() {
+        guard let title = currentLineIndicatorPopup.titleOfSelectedItem else { return }
+        persist { $0.currentLineIndicator = title }
+    }
+
+    @objc private func currentLineFrameWidthChanged(_ sender: NSControl) {
+        let value = sender === currentLineFrameWidthStepper
+            ? currentLineFrameWidthStepper.integerValue
+            : currentLineFrameWidthField.integerValue
+        persist { $0.currentLineFrameWidth = value }
+    }
+
+    @objc private func caretStyleChanged() {
+        guard let title = caretStylePopup.titleOfSelectedItem else { return }
+        persist { $0.caretStyle = title }
+    }
+
+    @objc private func caretWidthChanged(_ sender: NSControl) {
+        let value = sender === caretWidthStepper ? caretWidthStepper.integerValue
+                                                 : caretWidthField.integerValue
+        persist { $0.caretWidth = value }
     }
 
     @objc private func tabBarCheckboxChanged() {
