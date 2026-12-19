@@ -14,7 +14,7 @@ final class CallTipPopupController: NSWindowController {
     }
 
     private let textLabel = NSTextField(labelWithString: "")
-    private let hintLabel = NSTextField(labelWithString: "▲▼ cycle   esc dismiss")
+    private let hintLabel = NSTextField(labelWithString: "⌥↑↓ cycle   esc dismiss")
 
     private static let textFont = NSFont.systemFont(ofSize: 12.5)
     private static let hintFont = NSFont.systemFont(ofSize: 10.5)

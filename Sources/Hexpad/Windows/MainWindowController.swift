@@ -294,6 +294,9 @@ class MainWindowController: NSViewController {
     private var wordCompletionCandidates: [String] = []
     private var wordCompletionSelectedIndex = 0
     private var wordCompletionPrefixRange = NSRange(location: NSNotFound, length: 0)
+    /// The prefix text that produced `wordCompletionCandidates`; acceptance
+    /// refuses to overwrite when the buffer no longer matches it.
+    private var wordCompletionPrefix: String = ""
     /// Set while accepting a candidate: the resulting `textDidChange` must
     /// not immediately re-show suggestions for the completed word.
     private var wordCompletionSuppressNextRefresh = false
@@ -3002,6 +3005,10 @@ class MainWindowController: NSViewController {
                                                    documents.count - 1)
         secondaryPane.editor.bind(to: secondaryPane.tabStore.selectedDocument)
         secondaryPane.boundDocument = secondaryPane.tabStore.selectedDocument
+        applyPreferences(to: secondaryPane.editor, for: secondaryPane.tabStore.selectedDocument)
+        if let doc = secondaryPane.tabStore.selectedDocument {
+            applySyntaxHighlighting(to: secondaryPane.editor, for: doc, forceReset: true)
+        }
         refreshTabBar()
         updateStatusBar()
     }
@@ -5498,6 +5505,11 @@ class MainWindowController: NSViewController {
     /// the write. The trailing edge builds once and hands the finished
     /// snapshot to the store, which then writes without a second interval.
     private func scheduleSessionSave() {
+        guard !HexpadAppDelegate.launchOptions.noSession else {
+            cancelPendingSessionSnapshot()
+            SessionStore.cancelScheduledSave()
+            return
+        }
         // A second window writing its own tabs would replace the primary
         // window's session. The app delegate merges every window instead.
         guard !isAdditionalWindow else { return }
@@ -5574,12 +5586,13 @@ class MainWindowController: NSViewController {
         saveSessionFile(to: url)
     }
 
-    /// Writes the focused group's tabs to `url` through the shared Snapshot
-    /// encoder, so an explicit session file is byte-compatible with the
-    /// workspace file. No dirty flags, paths or recents are touched.
+    /// Writes the window's tabs (primary and any secondary split group) to
+    /// `url` through the shared Snapshot encoder, so an explicit session file
+    /// is byte-compatible with the workspace file. No dirty flags, paths or
+    /// recents are touched.
     func saveSessionFile(to url: URL) {
         do {
-            try SessionStore.saveSnapshot(SessionStore.Snapshot.make(from: tabStore), to: url)
+            try SessionStore.saveSnapshot(sessionSnapshot(), to: url)
         } catch {
             showError("Failed to save session: \(error.localizedDescription)")
         }
@@ -6036,6 +6049,18 @@ extension MainWindowController: NSTextViewDelegate {
     func textViewDidChangeSelection(_ notification: Notification) {
         guard let textView = notification.object as? NSTextView,
               textView === editorContainer?.textView else { return }
+
+        if wordCompletionPopupController?.isVisible == true {
+            let range = wordCompletionPrefixRange
+            let caret = textView.selectedRange
+            let atEndOfPrefix = caret.length == 0
+                && range.location != NSNotFound
+                && caret.location == NSMaxRange(range)
+            if !atEndOfPrefix {
+                dismissWordCompletion()
+            }
+        }
+
         guard callTipPopupController?.isVisible == true || !callTipSignatures.isEmpty else { return }
         refreshCallTip()
     }
@@ -6091,6 +6116,17 @@ extension MainWindowController: NSTextViewDelegate {
             let customPairs = [preferences.customAutoClosePair1,
                                preferences.customAutoClosePair2,
                                preferences.customAutoClosePair3]
+
+            // Skip over an existing auto-close closer instead of inserting a
+            // duplicate (e.g. typing " before the final " in "abc").
+            if preferences.autoCloseBrackets,
+               let next,
+               replacement == next,
+               Self.isAutoCloseCloser(replacement, customPairs: customPairs) {
+                textView.setSelectedRange(
+                    NSRange(location: location + (next as NSString).length, length: 0))
+                return false
+            }
 
             if preferences.autoCloseBrackets,
                let pair = Self.autoClosePair(for: replacement, customPairs: customPairs),
@@ -6191,6 +6227,7 @@ extension MainWindowController: NSTextViewDelegate {
         wordCompletionCandidates = []
         wordCompletionSelectedIndex = 0
         wordCompletionPrefixRange = NSRange(location: NSNotFound, length: 0)
+        wordCompletionPrefix = ""
         wordCompletionPopupController?.dismiss()
     }
 
@@ -6260,6 +6297,7 @@ extension MainWindowController: NSTextViewDelegate {
 
         wordCompletionCandidates = suggestions
         wordCompletionPrefixRange = prefixRange
+        wordCompletionPrefix = prefix
 
         let popup = wordCompletionPopup()
         if popup.isVisible {
@@ -6293,11 +6331,21 @@ extension MainWindowController: NSTextViewDelegate {
     /// edit path, so undo and change notifications behave like typing.
     private func acceptWordCompletion(_ word: String, in textView: NSTextView) {
         let range = wordCompletionPrefixRange
-        let textLength = (textView.string as NSString).length
-        guard range.location != NSNotFound,
-              range.location >= 0,
-              range.length >= 0,
-              range.location + range.length <= textLength else {
+        let nsText = textView.string as NSString
+        let textLength = nsText.length
+        let caret = textView.selectedRange
+        let atEndOfPrefix = caret.length == 0
+            && range.location != NSNotFound
+            && range.location >= 0
+            && range.length >= 0
+            && NSMaxRange(range) <= textLength
+            && caret.location == NSMaxRange(range)
+        guard atEndOfPrefix else {
+            dismissWordCompletion()
+            return
+        }
+        let currentPrefix = nsText.substring(with: range)
+        guard currentPrefix == wordCompletionPrefix else {
             dismissWordCompletion()
             return
         }
@@ -6326,9 +6374,9 @@ extension MainWindowController: NSTextViewDelegate {
         callTipPopupController?.dismiss()
     }
 
-    /// Shows the signature for a function name immediately followed by `(` at
-    /// the collapsed caret, updates it while the anchor is unchanged, and
-    /// dismisses it when the caret moves away.
+    /// Shows the signature for the call whose argument list encloses the
+    /// collapsed caret, updates it while the anchor is unchanged, and
+    /// dismisses it when the caret leaves that call.
     private func refreshCallTip() {
         guard let doc = tabStore.selectedDocument,
               let editor = editorContainer,
@@ -6347,14 +6395,37 @@ extension MainWindowController: NSTextViewDelegate {
 
         let caret = textView.selectedRange.location
         let nsText = textView.string as NSString
-        guard caret > 0, caret <= nsText.length,
-              nsText.character(at: caret - 1) == 40 /* "(" */ else {
+        guard caret >= 0, caret <= nsText.length else {
+            dismissCallTip()
+            return
+        }
+
+        // Find the nearest unmatched '(' that encloses the caret so the tip
+        // stays visible while arguments are typed or edited.
+        var openParenIndex: Int? = nil
+        var depth = 0
+        var index = caret - 1
+        while index >= 0 {
+            let ch = nsText.character(at: index)
+            if ch == 10 /* \n */ || ch == 13 /* \r */ { break }
+            if ch == 41 /* ) */ {
+                depth += 1
+            } else if ch == 40 /* ( */ {
+                if depth == 0 {
+                    openParenIndex = index
+                    break
+                }
+                depth -= 1
+            }
+            index -= 1
+        }
+        guard let openParenIndex else {
             dismissCallTip()
             return
         }
 
         // Allow a Rust macro's trailing `!` before the opening paren.
-        var nameEnd = caret - 1
+        var nameEnd = openParenIndex
         if nameEnd > 0, nsText.character(at: nameEnd - 1) == 33 /* "!" */ {
             nameEnd -= 1
         }
@@ -6370,7 +6441,7 @@ extension MainWindowController: NSTextViewDelegate {
 
         let identifier = nsText.substring(with: NSRange(location: start,
                                                         length: nameEnd - start))
-        let name = nameEnd < caret - 1 ? identifier + "!" : identifier
+        let name = nameEnd < openParenIndex ? identifier + "!" : identifier
         let language = Language(rawValue: doc.language) ?? .plain
         let signatures = CompletionDefinitions.overloads(for: name, language: language)
         guard !signatures.isEmpty else {
@@ -6378,7 +6449,7 @@ extension MainWindowController: NSTextViewDelegate {
             return
         }
 
-        let anchor = NSRange(location: start, length: caret - start)
+        let anchor = NSRange(location: start, length: openParenIndex + 1 - start)
         if callTipAnchorRange == anchor, callTipSignatures == signatures {
             callTipSelectedIndex = min(max(callTipSelectedIndex, 0), signatures.count - 1)
         } else {
@@ -6584,6 +6655,20 @@ extension MainWindowController: NSTextViewDelegate {
             return (opener, String(characters[1]))
         }
         return nil
+    }
+
+    /// Whether `replacement` is the closing character of any built-in or
+    /// configured auto-close pair (used for skip-over when the closer is
+    /// already present at the caret).
+    static func isAutoCloseCloser(_ replacement: String,
+                                  customPairs: [String] = []) -> Bool {
+        if autoClosePairs.contains(where: { $0.closer == replacement }) { return true }
+        for raw in customPairs {
+            let characters = Array(raw)
+            guard characters.count == 2 else { continue }
+            if String(characters[1]) == replacement { return true }
+        }
+        return false
     }
 
     /// N++ context rules: insert a closer only when the caret sits inside an
