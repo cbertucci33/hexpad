@@ -86,13 +86,23 @@ public struct FunctionListModel {
 
     /// Builds an outline using an explicit lexer definition.
     public init(text: String, definition: LexerDefinition) {
+        let flat = FunctionListModel.extractSymbols(from: text, definition: definition)
+        self.init(text: text,
+                  definition: definition,
+                  symbols: flat,
+                  roots: FunctionListModel.buildHierarchy(flat,
+                                                          text: text,
+                                                          definition: definition))
+    }
+
+    private init(text: String,
+                 definition: LexerDefinition,
+                 symbols: [FunctionSymbol],
+                 roots: [FunctionSymbol]) {
         self.text = text
         self.definition = definition
-        let flat = FunctionListModel.extractSymbols(from: text, definition: definition)
-        self.symbols = flat
-        self.roots = FunctionListModel.buildHierarchy(flat,
-                                                      text: text,
-                                                      definition: definition)
+        self.symbols = symbols
+        self.roots = roots
     }
 
     /// Builds an outline for a language through the definition registry.
@@ -103,6 +113,39 @@ public struct FunctionListModel {
         let definition = LexerDefinitions.definition(for: language)
             ?? LexerDefinition(language: language.rawValue, rules: [])
         self.init(text: text, definition: definition)
+    }
+
+    /// Builds an outline for a language name, preferring a user-defined
+    /// `functionList.xml` parser association when one exists.
+    ///
+    /// When `functionList.xml` defines rules for `languageName`, those rules are
+    /// used directly (first capture group = symbol name) and the built-in lexer
+    /// symbol metadata is ignored. Otherwise this falls back to the built-in
+    /// language/definition path, preserving existing behaviour.
+    public init(text: String, languageName: String) {
+        let builtInLanguage = Language(rawValue: languageName)
+        let definition = builtInLanguage.flatMap { LexerDefinitions.definition(for: $0) }
+            ?? LexerDefinition(language: languageName, rules: [])
+
+        if let rules = FunctionListDefinitions.load().rules(forLanguage: languageName),
+           !rules.isEmpty {
+            let flat = FunctionListModel.extractSymbols(from: text,
+                                                        rules: rules,
+                                                        definition: definition)
+            self.init(text: text,
+                      definition: definition,
+                      symbols: flat,
+                      roots: FunctionListModel.buildHierarchy(flat,
+                                                              text: text,
+                                                              definition: definition))
+            return
+        }
+
+        if let builtInLanguage {
+            self.init(text: text, language: builtInLanguage)
+        } else {
+            self.init(text: text, definition: definition)
+        }
     }
 
     /// Whether the document produced no symbols.
@@ -188,6 +231,80 @@ public struct FunctionListModel {
             }
         }
 
+        return dedupedSymbols(from: candidates)
+    }
+
+    /// Extracts symbols using explicit user-defined rules. Each rule's regex is
+    /// run over the text and the first capture group is taken as the symbol
+    /// name. Comment/string spans from `definition` are skipped where available.
+    private static func extractSymbols(from text: String,
+                                       rules: [FunctionListRule],
+                                       definition: LexerDefinition) -> [FunctionSymbol] {
+        let nsText = text as NSString
+        guard nsText.length > 0, !rules.isEmpty else {
+            return []
+        }
+
+        let lineIndex = LineIndex(text)
+
+        let blockSpans = blockCommentSpans(in: nsText, comments: definition.comments)
+        let commentSpans = mergedSpans(
+            blockSpans
+                + lineCommentSpans(in: nsText,
+                                   prefix: definition.comments?.linePrefix,
+                                   excluding: blockSpans)
+        )
+        let stringSpans = mergedSpans(matchesForRules(named: ["string"],
+                                                      in: text,
+                                                      definition: definition))
+        let keywordSpans = mergedSpans(matchesForRules(named: ["keyword", "type", "number"],
+                                                       in: text,
+                                                       definition: definition))
+
+        var candidates: [Candidate] = []
+        for (ruleOrder, symbolRule) in rules.enumerated() {
+            guard let regex = try? NSRegularExpression(pattern: symbolRule.pattern) else {
+                continue
+            }
+            let fullRange = NSRange(location: 0, length: nsText.length)
+            for match in regex.matches(in: text, options: [], range: fullRange)
+            where match.range.length > 0 {
+                guard match.numberOfRanges > 1 else { continue }
+                let nameRange = match.range(at: 1)
+                guard nameRange.location != NSNotFound, nameRange.length > 0 else { continue }
+
+                let rawName = nsText.substring(with: nameRange)
+                let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !name.isEmpty else { continue }
+
+                // Comments and strings win over every symbol rule.
+                guard !overlaps(nameRange, commentSpans),
+                      !overlaps(nameRange, stringSpans) else {
+                    continue
+                }
+                // A keyword/type/number token at the same location is a
+                // construct, not a declared symbol. Swift initializers are the
+                // one callable keyword worth keeping.
+                if name != "init", overlaps(nameRange, keywordSpans) {
+                    continue
+                }
+
+                let line = lineIndex.line(of: nameRange.location)
+                candidates.append(Candidate(
+                    symbol: FunctionSymbol(name: name,
+                                           kind: symbolRule.kind,
+                                           line: line,
+                                           range: nameRange),
+                    ruleOrder: ruleOrder
+                ))
+            }
+        }
+
+        return dedupedSymbols(from: candidates)
+    }
+
+    private static func dedupedSymbols(from candidates: [Candidate]) -> [FunctionSymbol] {
+        var candidates = candidates
         candidates.sort { lhs, rhs in
             if lhs.symbol.range.location != rhs.symbol.range.location {
                 return lhs.symbol.range.location < rhs.symbol.range.location

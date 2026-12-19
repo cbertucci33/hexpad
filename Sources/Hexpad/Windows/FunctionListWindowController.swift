@@ -80,21 +80,24 @@ final class FunctionListWindowController: NSWindowController {
             return
         }
 
-        let currentLanguage = Language(rawValue: document.language) ?? .plain
+        let languageName = document.language
+        let currentLanguage = Language(rawValue: languageName) ?? .plain
         if lastDocumentID == document.id,
            lastRevision == document.textRevision,
-           lastLanguageName == document.language {
+           lastLanguageName == languageName {
             return
         }
 
         lastDocumentID = document.id
         lastRevision = document.textRevision
-        lastLanguageName = document.language
+        lastLanguageName = languageName
         hasDocument = true
         language = currentLanguage
-        hasSymbolMetadata = !(LexerDefinitions.definition(for: currentLanguage)?.symbols?.isEmpty ?? true)
+        let hasCustomRules = !(FunctionListDefinitions.load().rules(forLanguage: languageName)?.isEmpty ?? true)
+        let hasBuiltInSymbols = !(LexerDefinitions.definition(for: currentLanguage)?.symbols?.isEmpty ?? true)
+        hasSymbolMetadata = hasCustomRules || hasBuiltInSymbols
 
-        let model = FunctionListModel(text: document.text, language: currentLanguage)
+        let model = FunctionListModel(text: document.text, languageName: languageName)
         symbols = model.symbols
         symbolDepths = Self.depths(of: model.roots)
         tableView.reloadData()

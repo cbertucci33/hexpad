@@ -101,22 +101,25 @@ final class FunctionListSidebarView: NSView {
             return
         }
 
+        let languageName = document.language
         if lastDocumentID == document.id,
            lastRevision == document.textRevision,
-           lastLanguageName == document.language {
+           lastLanguageName == languageName {
             return
         }
 
         lastDocumentID = document.id
         lastRevision = document.textRevision
-        lastLanguageName = document.language
+        lastLanguageName = languageName
         hasDocument = true
 
-        let currentLanguage = Language(rawValue: document.language) ?? .plain
+        let currentLanguage = Language(rawValue: languageName) ?? .plain
         language = currentLanguage
-        hasSymbolMetadata = !(LexerDefinitions.definition(for: currentLanguage)?.symbols?.isEmpty ?? true)
+        let hasCustomRules = !(FunctionListDefinitions.load().rules(forLanguage: languageName)?.isEmpty ?? true)
+        let hasBuiltInSymbols = !(LexerDefinitions.definition(for: currentLanguage)?.symbols?.isEmpty ?? true)
+        hasSymbolMetadata = hasCustomRules || hasBuiltInSymbols
 
-        let model = FunctionListModel(text: document.text, language: currentLanguage)
+        let model = FunctionListModel(text: document.text, languageName: languageName)
         self.model = model
         roots = model.roots.map(Node.init)
         outlineView.reloadData()
