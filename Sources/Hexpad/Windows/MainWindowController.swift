@@ -1310,6 +1310,7 @@ class MainWindowController: NSViewController {
         let oldPath = doc.filePath?.path
         do {
             try doc.saveAs(to: url)
+            reDetectLanguageAfterSave(doc, url: url)
             recordSavePoint(for: doc)
             recentFilesManager?.replaceRecent(oldPath: oldPath, newPath: url.path)
             NotificationCenter.default.post(name: NSNotification.Name("DocumentModifiedDidChange"), object: nil)
@@ -1317,6 +1318,20 @@ class MainWindowController: NSViewController {
             updateStatusBar()
         } catch {
             showError("Failed to save file: \(error.localizedDescription)")
+        }
+    }
+
+    /// Re-runs language detection against the new name and contents after a
+    /// Save As. Resets styling only when the resolved language actually
+    /// changes, so ordinary saves stay untouched.
+    private func reDetectLanguageAfterSave(_ doc: DocumentModel, url: URL) {
+        let data = Data(doc.text.utf8)
+        let resolved = ContentSniffer.resolveLanguage(fileName: url.lastPathComponent, data: data)
+        guard resolved.rawValue != doc.language else { return }
+        doc.setLanguage(resolved.rawValue)
+        docThemeNames.removeValue(forKey: doc.id)
+        if tabStore.selectedDocument?.id == doc.id {
+            updateEditor(forceRebind: true)
         }
     }
 
@@ -1634,6 +1649,7 @@ class MainWindowController: NSViewController {
         let oldPath = doc.filePath?.path
         do {
             try doc.saveAs(to: url)
+            reDetectLanguageAfterSave(doc, url: url)
             recordSavePoint(for: doc)
             recentFilesManager?.replaceRecent(oldPath: oldPath, newPath: url.path)
             NotificationCenter.default.post(name: NSNotification.Name("DocumentModifiedDidChange"), object: nil)

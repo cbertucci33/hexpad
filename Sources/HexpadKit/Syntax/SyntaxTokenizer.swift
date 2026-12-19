@@ -140,6 +140,9 @@ public enum Language: String, CaseIterable, Identifiable {
         case let x where x.hasSuffix(".zig"): return .zig
         case let x where x.hasSuffix(".bat") || x.hasSuffix(".cmd"): return .batch
         case let x where x.hasSuffix(".cmake") || x.hasSuffix("cmakelists.txt"): return .cmake
+        case let x where x == "sconstruct" || x == "sconscript" || x == "wscript": return .python
+        case let x where x == "rakefile" || x == "vagrantfile": return .ruby
+        case let x where x == "crontab": return .shell
         // Make's canonical filenames are matched case-sensitively against the
         // original name; only the extension match is case-insensitive.
         case let x where name.hasSuffix("Makefile") || name.hasSuffix("GNUmakefile"): return .makefile

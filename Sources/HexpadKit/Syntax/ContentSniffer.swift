@@ -28,15 +28,25 @@ public enum ContentSniffer {
         let lines = sample.components(separatedBy: "\n")
         guard !lines.isEmpty else { return nil }
 
-        // 1. Shebang line
+        // 1. Shebang line. Specific interpreters are checked before the
+        // generic shell match so `env node`, `env ruby`, etc. never fall
+        // through to `.shell` via the `sh` substring.
         if lines[0].hasPrefix("#!") {
             let shebang = lines[0].lowercased()
             if shebang.contains("python") { return .python }
+            if shebang.contains("perl") { return .perl }
+            if shebang.contains("ruby") { return .ruby }
+            if shebang.contains("node") { return .javascript }
+            if shebang.contains("php") { return .php }
             if shebang.contains("bash") || shebang.contains("sh") { return .shell }
         }
 
         // 2. XML declaration
         if sample.hasPrefix("<?xml") { return .xml }
+
+        // 2b. PHP prolog (including short open tags), after `<?xml` so XML
+        // declarations keep their language.
+        if sample.hasPrefix("<?") { return .php }
 
         // 3. HTML doctype or html tag
         if sample.hasPrefix("<!DOCTYPE html") || sample.hasPrefix("<html") { return .html }
