@@ -20,17 +20,29 @@ public struct FunctionSymbol: Hashable {
     /// UTF-16 range of the symbol's name in the document.
     public let range: NSRange
 
+    /// Nested outline entries owned by this symbol, in document order.
+    ///
+    /// A type owns the methods, properties and nested types inside its brace
+    /// body; a Markdown heading owns the deeper headings below it. Symbols
+    /// without a structure around them have no children.
+    public let children: [FunctionSymbol]
+
     /// Alias for `line`, matching the "line number" wording used by editors.
     public var lineNumber: Int { line }
 
     /// Alias for `range`, making the UTF-16 unit explicit at call sites.
     public var utf16Range: NSRange { range }
 
-    public init(name: String, kind: SymbolKind, line: Int, range: NSRange) {
+    public init(name: String,
+                kind: SymbolKind,
+                line: Int,
+                range: NSRange,
+                children: [FunctionSymbol] = []) {
         self.name = name
         self.kind = kind
         self.line = line
         self.range = range
+        self.children = children
     }
 }
 
@@ -50,8 +62,11 @@ public struct FunctionSymbol: Hashable {
 ///   one entry per line so a declaration's body on the same line cannot add
 ///   extra entries.
 ///
-/// The result is sorted by document position. The model has no `NSTextView`
-/// dependency; the app can build it from text and hand its entries to a panel.
+/// The result is sorted by document position. ``symbols`` keeps that flat
+/// order for list-style callers; ``roots`` nests the same entries for outline
+/// UIs (a type owns the methods inside its brace body, a Markdown heading owns
+/// the deeper headings below it). The model has no `NSTextView` dependency; the
+/// app can build it from text and hand its entries to a panel.
 public struct FunctionListModel {
 
     /// The document text the outline was computed from.
@@ -60,14 +75,24 @@ public struct FunctionListModel {
     /// The grammar whose rules and `symbols` metadata drive the outline.
     public let definition: LexerDefinition
 
-    /// Outline entries sorted by document position.
+    /// Outline entries sorted by document position, flattened: roots and all
+    /// descendants in document order. Callers that only need a list keep the
+    /// behaviour they had before the hierarchy existed.
     public let symbols: [FunctionSymbol]
+
+    /// Top-level outline entries with their descendants nested in
+    /// ``FunctionSymbol/children``.
+    public let roots: [FunctionSymbol]
 
     /// Builds an outline using an explicit lexer definition.
     public init(text: String, definition: LexerDefinition) {
         self.text = text
         self.definition = definition
-        self.symbols = FunctionListModel.extractSymbols(from: text, definition: definition)
+        let flat = FunctionListModel.extractSymbols(from: text, definition: definition)
+        self.symbols = flat
+        self.roots = FunctionListModel.buildHierarchy(flat,
+                                                      text: text,
+                                                      definition: definition)
     }
 
     /// Builds an outline for a language through the definition registry.
@@ -269,6 +294,213 @@ public struct FunctionListModel {
         let absoluteRange = NSRange(location: match.range.location + localRange.location,
                                     length: localRange.length)
         return (name, absoluteRange)
+    }
+
+    // MARK: - Hierarchy
+
+    /// A matched `{ ... }` pair. Pairs are sorted by opener location.
+    private struct BracePair {
+        let open: NSRange
+        let close: NSRange
+    }
+
+    /// Nests the flat extraction into roots.
+    ///
+    /// Two rules drive the tree, each with its own stack:
+    ///
+    /// - A `.type` symbol owns following `.method`, `.property` and `.type`
+    ///   symbols whose position falls inside the type's brace body.
+    /// - A `.section` whose source line is an ATX heading owns deeper headings
+    ///   until a heading of the same or a shallower level appears.
+    ///
+    /// Every symbol is visited once and can be attached only to an earlier
+    /// symbol, so malformed documents (unbalanced braces, a level jump, a
+    /// closing brace before its opener) degrade to a flatter tree; they cannot
+    /// loop or create a cycle. Depth is bounded by the document's own brace and
+    /// heading structure.
+    private static func buildHierarchy(_ symbols: [FunctionSymbol],
+                                       text: String,
+                                       definition: LexerDefinition) -> [FunctionSymbol] {
+        guard symbols.contains(where: { $0.kind == .type || $0.kind == .section }) else {
+            return symbols
+        }
+
+        let nsText = text as NSString
+        let lineIndex = symbols.contains(where: { $0.kind == .section })
+            ? LineIndex(text)
+            : nil
+        let bracePairs = symbols.contains(where: { $0.kind == .type })
+            ? matchedBracePairs(in: nsText, definition: definition)
+            : []
+
+        var parents = [Int?](repeating: nil, count: symbols.count)
+        var typeStack: [(index: Int, bodyEnd: Int)] = []
+        var headingStack: [(level: Int, index: Int)] = []
+
+        for (index, symbol) in symbols.enumerated() {
+            // A symbol after the body's closing brace is no longer owned by
+            // that type. Popping before the switch also keeps the stack in
+            // step for nested types.
+            while let top = typeStack.last, top.bodyEnd <= symbol.range.location {
+                typeStack.removeLast()
+            }
+
+            switch symbol.kind {
+            case .method, .property, .type:
+                if let owner = typeStack.last?.index {
+                    parents[index] = owner
+                }
+                if symbol.kind == .type,
+                   let body = bracePair(after: NSMaxRange(symbol.range), in: bracePairs) {
+                    typeStack.append((index, NSMaxRange(body.close)))
+                }
+
+            case .section:
+                guard let lineIndex else { break }
+                let level = headingLevel(of: symbol, in: nsText, lineIndex: lineIndex)
+                guard level > 0 else { break }
+                while let top = headingStack.last, top.level >= level {
+                    headingStack.removeLast()
+                }
+                if let owner = headingStack.last?.index {
+                    parents[index] = owner
+                }
+                headingStack.append((level, index))
+
+            default:
+                break
+            }
+        }
+
+        var childIndices = [[Int]](repeating: [], count: symbols.count)
+        for (index, parent) in parents.enumerated() {
+            if let parent {
+                childIndices[parent].append(index)
+            }
+        }
+
+        // Materialize bottom-up: a parent always precedes its children in the
+        // flat list, so the reverse pass has every child's subtree ready.
+        // Iterative on purpose: nesting depth is document-controlled and must
+        // not become call-stack depth.
+        var built = symbols
+        for index in stride(from: symbols.count - 1, through: 0, by: -1) {
+            let symbol = symbols[index]
+            let children = childIndices[index].map { built[$0] }
+            built[index] = FunctionSymbol(name: symbol.name,
+                                          kind: symbol.kind,
+                                          line: symbol.line,
+                                          range: symbol.range,
+                                          children: children)
+        }
+
+        var roots: [FunctionSymbol] = []
+        roots.reserveCapacity(symbols.count)
+        for index in symbols.indices where parents[index] == nil {
+            roots.append(built[index])
+        }
+        return roots
+    }
+
+    /// First matched brace pair whose opener starts at or after `location`.
+    private static func bracePair(after location: Int,
+                                  in pairs: [BracePair]) -> BracePair? {
+        var low = 0
+        var high = pairs.count
+        while low < high {
+            let mid = (low + high) / 2
+            if pairs[mid].open.location < location {
+                low = mid + 1
+            } else {
+                high = mid
+            }
+        }
+        return low < pairs.count ? pairs[low] : nil
+    }
+
+    /// Matches `{`/`}` outside comments and strings with a stack.
+    ///
+    /// Unmatched closers are ignored and an unclosed opener simply never
+    /// produces a pair, so a truncated or malformed file cannot trap the scan.
+    private static func matchedBracePairs(in text: NSString,
+                                          definition: LexerDefinition) -> [BracePair] {
+        let length = text.length
+        guard length > 0 else { return [] }
+
+        let blockSpans = blockCommentSpans(in: text, comments: definition.comments)
+        let commentSpans = mergedSpans(
+            blockSpans
+                + lineCommentSpans(in: text,
+                                   prefix: definition.comments?.linePrefix,
+                                   excluding: blockSpans)
+        )
+        let stringSpans = mergedSpans(
+            matchesForRules(named: ["string"], in: text as String, definition: definition)
+        )
+        let skipped = mergedSpans(commentSpans + stringSpans)
+
+        var pairs: [BracePair] = []
+        var openStack: [Int] = []
+        var skipIndex = 0
+        var index = 0
+
+        while index < length {
+            while skipIndex < skipped.count, NSMaxRange(skipped[skipIndex]) <= index {
+                skipIndex += 1
+            }
+            if skipIndex < skipped.count {
+                let span = skipped[skipIndex]
+                if span.location <= index, index < NSMaxRange(span) {
+                    index = NSMaxRange(span)
+                    continue
+                }
+            }
+
+            switch text.character(at: index) {
+            case 0x7B: // "{"
+                openStack.append(index)
+            case 0x7D: // "}"
+                if let open = openStack.popLast() {
+                    pairs.append(BracePair(open: NSRange(location: open, length: 1),
+                                           close: NSRange(location: index, length: 1)))
+                }
+            default:
+                break
+            }
+            index += 1
+        }
+
+        pairs.sort { $0.open.location < $1.open.location }
+        return pairs
+    }
+
+    /// ATX heading level of the symbol's source line (count of leading `#`),
+    /// or 0 when the line is not a heading.
+    private static func headingLevel(of symbol: FunctionSymbol,
+                                     in text: NSString,
+                                     lineIndex: LineIndex) -> Int {
+        let line = symbol.line
+        guard line >= 1, line <= lineIndex.count else { return 0 }
+        let start = lineIndex.firstCharIndex(of: line)
+        let end = line < lineIndex.count ? lineIndex.lineStarts[line] : lineIndex.textLength
+        guard end > start else { return 0 }
+
+        var index = start
+        // Markdown permits a few leading spaces before an ATX heading; accept
+        // them so indented headings keep their nesting instead of dropping out.
+        var leadingWhitespace = 0
+        while index < end, leadingWhitespace < 4,
+              text.character(at: index) == 0x20 || text.character(at: index) == 0x09 {
+            index += 1
+            leadingWhitespace += 1
+        }
+
+        var level = 0
+        while index < end, text.character(at: index) == 0x23 { // "#"
+            level += 1
+            index += 1
+        }
+        return level
     }
 
     // MARK: - Span helpers

@@ -25,6 +25,11 @@ final class FunctionListWindowController: NSWindowController {
 
     private let tableView = FunctionListTableView()
 
+    /// One indentation level per row in `symbols`, derived from the model's
+    /// nested roots. `symbols` itself stays the flat contract existing callers
+    /// and tests rely on; only the name cell is indented.
+    private var symbolDepths: [Int] = []
+
     private static let nameColumn = NSUserInterfaceItemIdentifier("name")
     private static let kindColumn = NSUserInterfaceItemIdentifier("kind")
     private static let lineColumn = NSUserInterfaceItemIdentifier("line")
@@ -70,6 +75,7 @@ final class FunctionListWindowController: NSWindowController {
             lastRevision = nil
             lastLanguageName = nil
             symbols = []
+            symbolDepths = []
             tableView.reloadData()
             return
         }
@@ -88,8 +94,25 @@ final class FunctionListWindowController: NSWindowController {
         language = currentLanguage
         hasSymbolMetadata = !(LexerDefinitions.definition(for: currentLanguage)?.symbols?.isEmpty ?? true)
 
-        symbols = FunctionListModel(text: document.text, language: currentLanguage).symbols
+        let model = FunctionListModel(text: document.text, language: currentLanguage)
+        symbols = model.symbols
+        symbolDepths = Self.depths(of: model.roots)
         tableView.reloadData()
+    }
+
+    /// Flat list of nesting depths in document order. Iterative so a
+    /// pathological document cannot turn the outline depth into call-stack
+    /// depth.
+    private static func depths(of roots: [FunctionSymbol]) -> [Int] {
+        var depths: [Int] = []
+        var stack: [(symbol: FunctionSymbol, depth: Int)] = roots.reversed().map { ($0, 0) }
+        while let entry = stack.popLast() {
+            depths.append(entry.depth)
+            for child in entry.symbol.children.reversed() {
+                stack.append((child, entry.depth + 1))
+            }
+        }
+        return depths
     }
 
     /// Highlights a row and invokes the navigation callback. Double-click and
@@ -209,7 +232,14 @@ extension FunctionListWindowController: NSTableViewDataSource, NSTableViewDelega
         let symbol = symbols[row]
         switch identifier {
         case Self.nameColumn:
-            return makeCell(symbol.name)
+            let depth = symbolDepths.indices.contains(row) ? symbolDepths[row] : 0
+            let cell = makeCell(symbol.name)
+            if depth > 0 {
+                // Flat rows with an indent keep `activateRow(row)` (and the
+                // app tests that index `symbols`) pointing at the same entry.
+                cell.stringValue = String(repeating: "    ", count: depth) + symbol.name
+            }
+            return cell
         case Self.kindColumn:
             return makeCell(symbol.kind.rawValue.capitalized)
         case Self.lineColumn:

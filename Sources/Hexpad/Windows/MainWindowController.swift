@@ -332,6 +332,10 @@ class MainWindowController: NSViewController {
     /// Single reusable Function List panel. The View item is nil-targeted, so
     /// this controller owns both the toggle and the no-document validation.
     private var functionListController: FunctionListWindowController?
+    /// Docked Function List sidebar on the left edge of the content view. Its
+    /// visibility is session-only state, deliberately not a preference.
+    private var functionListSidebar: FunctionListSidebarView?
+    private var dockedFunctionListVisible = false
     /// Single reusable Document List panel (N++ View > Document List).
     private var documentListController: DocumentListWindowController?
     /// Reusable Open Folder as Workspace listing panel. v1 is a flat recursive
@@ -1058,12 +1062,30 @@ class MainWindowController: NSViewController {
         let height = view.bounds.height
         let width = view.bounds.width
 
+        // The docked Function List reserves its width on the left. Like the
+        // find bar it yields to the chrome-less modes without losing its own
+        // visibility flag, so leaving Post-It/Distraction Free restores it.
+        // Everything below (split halves, divider, find bar) keeps working
+        // from the reduced content width.
+        let functionListVisible = !chromeHidden && isFunctionListSidebarVisible
+        let functionListWidth = functionListVisible ? FunctionListSidebarView.preferredWidth : 0
+
         // Distraction Free pads the text column ~15% on each side (N++'s wide
         // margins). The inset applies to the whole content area, so a split
         // view keeps both groups side by side inside the margins.
         let horizontalInset = distractionFree ? floor(width * 0.15) : 0
-        let contentX = horizontalInset
-        let contentWidth = max(0, width - horizontalInset * 2)
+        let contentX = horizontalInset + functionListWidth
+        let contentWidth = max(0, width - horizontalInset * 2 - functionListWidth)
+
+        if let sidebar = functionListSidebar {
+            sidebar.isHidden = !functionListVisible
+            sidebar.frame = functionListVisible
+                ? NSRect(x: horizontalInset,
+                         y: statusHeight,
+                         width: functionListWidth,
+                         height: max(0, height - statusHeight))
+                : .zero
+        }
 
         // The divider is one point of chrome between the two groups. Keeping
         // the single-group widths untouched when the split is closed preserves
@@ -3609,19 +3631,48 @@ class MainWindowController: NSViewController {
     
     // MARK: - Function List
 
-    /// Whether the reusable panel is currently on screen. Menu validation uses
-    /// this to keep the View item's checkmark in step with the window.
+    /// Whether any Function List surface is on screen. The refresh path uses
+    /// this so the outline stays live for the docked sidebar and the floating
+    /// panel alike.
     var isFunctionListVisible: Bool {
+        isFunctionListSidebarVisible || isFloatingFunctionListVisible
+    }
+
+    /// Whether the docked sidebar is showing. Menu validation reads this for
+    /// the View > Function List checkmark.
+    var isFunctionListSidebarVisible: Bool { dockedFunctionListVisible }
+
+    /// Whether the reusable floating panel is on screen.
+    var isFloatingFunctionListVisible: Bool {
         functionListController?.window?.isVisible ?? false
     }
 
-    /// View > Function List. The item is nil-targeted so this method is both
-    /// the action and (through `validateMenuItem`) the enabled state.
+    /// View > Function List. Shows or hides the docked sidebar. The item is
+    /// nil-targeted so this method is both the action and (through
+    /// `validateMenuItem`) the enabled state.
+    ///
+    /// When the floating panel is open it takes priority: this toggles it
+    /// closed rather than leaving two Function Lists on screen. The sidebar's
+    /// own state is untouched by that branch, so the next invocation hides it
+    /// if it was also showing.
     @objc func toggleFunctionList(_ sender: Any?) {
         guard tabStore.selectedDocument != nil else { return }
 
-        if let controller = functionListController, controller.window?.isVisible == true {
-            controller.close()
+        if isFloatingFunctionListVisible {
+            functionListController?.close()
+            return
+        }
+
+        setFunctionListSidebarVisible(!dockedFunctionListVisible)
+    }
+
+    /// View > Function List (Floating Window). The original reusable panel,
+    /// kept as its own command now that the plain Function List item docks.
+    @objc func toggleFloatingFunctionList(_ sender: Any?) {
+        guard tabStore.selectedDocument != nil else { return }
+
+        if isFloatingFunctionListVisible {
+            functionListController?.close()
             return
         }
 
@@ -3638,6 +3689,29 @@ class MainWindowController: NSViewController {
     /// Function List menu validation: no document means no outline.
     func canShowFunctionList() -> Bool {
         tabStore.selectedDocument != nil
+    }
+
+    /// Shows or hides the docked sidebar and reserves/releases its width. The
+    /// view stays in the hierarchy while hidden (cheap to re-show, and the
+    /// session keeps its expansion state); layout decides whether it occupies
+    /// space.
+    private func setFunctionListSidebarVisible(_ visible: Bool) {
+        guard visible != dockedFunctionListVisible else { return }
+        dockedFunctionListVisible = visible
+
+        if visible {
+            let sidebar = functionListSidebar ?? makeFunctionListSidebar()
+            functionListSidebar = sidebar
+            if sidebar.superview == nil {
+                view.addSubview(sidebar)
+            }
+            sidebar.isHidden = false
+            sidebar.update(document: tabStore.selectedDocument)
+        } else {
+            functionListSidebar?.isHidden = true
+        }
+
+        updateLayout()
     }
 
     /// Moves the editor to `symbol` and highlights its name range. This is the
@@ -3670,28 +3744,52 @@ class MainWindowController: NSViewController {
         return controller
     }
 
+    private func makeFunctionListSidebar() -> FunctionListSidebarView {
+        let sidebar = FunctionListSidebarView()
+        sidebar.onSelectSymbol = { [weak self] symbol in
+            self?.navigateToSymbol(symbol)
+        }
+        sidebar.onClose = { [weak self] in
+            self?.setFunctionListSidebarVisible(false)
+        }
+        return sidebar
+    }
+
+    /// Pushes the selected document into whichever Function List surfaces are
+    /// open. Closed surfaces are skipped so a refresh never pays for a model
+    /// scan whose output cannot be seen; a nil document clears an open one.
+    private func updateVisibleFunctionLists() {
+        let document = tabStore.selectedDocument
+        if isFloatingFunctionListVisible {
+            functionListController?.update(document: document)
+        }
+        if isFunctionListSidebarVisible {
+            functionListSidebar?.update(document: document)
+        }
+    }
+
     /// Coalesced rebuild for keystroke and programmatic-edit notifications.
-    /// Does nothing while the panel is hidden, so the model's regex scan only
-    /// runs when its output can be seen.
+    /// Does nothing while every Function List surface is hidden, so the
+    /// model's regex scan only runs when its output can be seen.
     private func scheduleFunctionListUpdate() {
         guard isFunctionListVisible else { return }
         functionListRefreshWorkItem?.cancel()
         let item = DispatchWorkItem { [weak self] in
             guard let self, self.isFunctionListVisible else { return }
-            self.functionListController?.update(document: self.tabStore.selectedDocument)
+            self.updateVisibleFunctionLists()
         }
         functionListRefreshWorkItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: item)
     }
 
     /// Immediate rebuild used by tab switches and language changes. The panel
-    /// controller itself skips the work when the text/language are unchanged,
-    /// so this cannot double-scan the same buffer.
+    /// and sidebar skip the work when the text/language are unchanged, so this
+    /// cannot double-scan the same buffer.
     private func refreshFunctionListImmediately() {
         functionListRefreshWorkItem?.cancel()
         functionListRefreshWorkItem = nil
         guard isFunctionListVisible else { return }
-        functionListController?.update(document: tabStore.selectedDocument)
+        updateVisibleFunctionLists()
     }
 
     // MARK: - Document List
@@ -5795,7 +5893,11 @@ extension MainWindowController: NSMenuItemValidation {
             return canDeleteMacro(named: name)
         }
         if menuItem.action == #selector(MainWindowController.toggleFunctionList(_:)) {
-            menuItem.state = isFunctionListVisible ? .on : .off
+            menuItem.state = isFunctionListSidebarVisible ? .on : .off
+            return canShowFunctionList()
+        }
+        if menuItem.action == #selector(MainWindowController.toggleFloatingFunctionList(_:)) {
+            menuItem.state = isFloatingFunctionListVisible ? .on : .off
             return canShowFunctionList()
         }
         if menuItem.action == #selector(MainWindowController.toggleDocumentList(_:)) {

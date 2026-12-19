@@ -24,6 +24,14 @@ extension HexpadAppDelegate {
                                           keyEquivalent: "\u{F70F}")
         functionListItem.keyEquivalentModifierMask = [.command]
         functionListItem.target = nil
+        // The original floating form, now a separate command: the plain
+        // Function List item docks. No chord; Cmd+F12 stays with the docked
+        // toggle. Nil-targeted for the same validation as its sibling.
+        let floatingFunctionListItem = NSMenuItem(
+            title: "Function List (Floating Window)",
+            action: #selector(MainWindowController.toggleFloatingFunctionList(_:)),
+            keyEquivalent: "")
+        floatingFunctionListItem.target = nil
         // View > Document List (N++ panel listing every open document).
         let documentListItem = NSMenuItem(title: "Document List",
                                           action: #selector(MainWindowController.toggleDocumentList(_:)),
@@ -189,6 +197,7 @@ extension HexpadAppDelegate {
 
         viewMenu.addItem(documentListItem)
         viewMenu.addItem(functionListItem)
+        viewMenu.addItem(floatingFunctionListItem)
         // Wave 6: Folder as Workspace's toggle. The panel itself shipped earlier
         // (openFolderAsWorkspace), but the View menu had no on/off item. Check-
         // marked like Document Map; checkmark + enablement come from validation
