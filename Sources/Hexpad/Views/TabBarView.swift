@@ -595,6 +595,10 @@ class TabButton: NSButton {
         NotificationCenter.default.removeObserver(self)
     }
 
+    private var displayName: String {
+        doc.fileMissing ? doc.name + " (missing)" : doc.name
+    }
+
     private func setupUI() {
         bezelStyle = .regularSquare
         // The button's own background is a layer colour; without an explicit
@@ -613,7 +617,7 @@ class TabButton: NSButton {
         setAccessibilityRole(.button)
         setAccessibilityValue(doc.unsavedChanges ? "modified" : nil)
         
-        let title = NSTextField(labelWithString: TabLabel.truncated(doc.name,
+        let title = NSTextField(labelWithString: TabLabel.truncated(displayName,
                                                                     maxLength: maxLabelLength))
         title.font = NSFont.systemFont(ofSize: 12)
         title.alignment = .left
@@ -851,6 +855,7 @@ class TabButton: NSButton {
     @objc private func modifiedDidChange() {
         dirtyIndicator?.isHidden = !doc.unsavedChanges
         setAccessibilityValue(doc.unsavedChanges ? "modified" : nil)
+        titleLabel?.stringValue = TabLabel.truncated(displayName, maxLength: maxLabelLength)
         setAccessibilityLabel(doc.name)
         closeButton?.setAccessibilityLabel("Close \(doc.name)")
         refreshToolTip()

@@ -2880,6 +2880,24 @@ class MainWindowController: NSViewController {
         updateEditor()
     }
 
+    /// Restores documents into the secondary (split) group, opening the split
+    /// if needed. Used by session restore; does not discard existing primary
+    /// tabs. The primary group keeps focus.
+    func restoreSecondaryGroup(documents: [DocumentModel], selectedIndex: Int) {
+        guard !documents.isEmpty else { return }
+        if secondaryPane == nil {
+            openSplitView()
+        }
+        guard let secondaryPane else { return }
+        secondaryPane.tabStore.documents = documents
+        secondaryPane.tabStore.selectedIndex = min(max(0, selectedIndex),
+                                                   documents.count - 1)
+        secondaryPane.editor.bind(to: secondaryPane.tabStore.selectedDocument)
+        secondaryPane.boundDocument = secondaryPane.tabStore.selectedDocument
+        refreshTabBar()
+        updateStatusBar()
+    }
+
     /// Move to Other View needs an open split and a tab in the focused group.
     func canMoveToOtherView() -> Bool {
         isSplitViewOpen && tabStore.selectedDocument != nil
@@ -5316,8 +5334,7 @@ class MainWindowController: NSViewController {
         pendingSessionSnapshotWorkItem = nil
     }
 
-    /// One snapshot for the existing session schema, which stores a single tab
-    /// array and selected index.
+    /// One snapshot for the session schema.
     ///
     /// Serialized here, on the main thread, so `SessionStore`'s write queue only
     /// ever sees finished dictionaries and never reads a live `NSTextStorage`.
@@ -5327,16 +5344,24 @@ class MainWindowController: NSViewController {
     /// the one String copy that correctness requires. JSON serialization still
     /// happens on the store's queue.
     ///
-    /// TODO: persist the split state itself (whether group 2 is open and which
-    /// documents belong to which group). That needs a schema addition in
-    /// SessionStore; until then both groups' documents are merged so closing
-    /// the app cannot drop a buffer from either group. On relaunch every tab
-    /// reopens in group 1.
+    /// The primary group's tabs and selection map to `tabs`/`selectedIndex` so
+    /// older builds can still restore the primary workspace. The secondary
+    /// group is stored separately and only when a split is open.
     func sessionSnapshot() -> SessionStore.Snapshot {
-        let documents = primaryPane.tabStore.documents
-            + (secondaryPane?.tabStore.documents ?? [])
-        return SessionStore.Snapshot(tabs: documents.map { $0.toSessionData() },
-                                     selectedIndex: primaryPane.tabStore.selectedIndex)
+        let primaryTabs = primaryPane.tabStore.documents.map { $0.toSessionData() }
+        guard let secondaryPane else {
+            return SessionStore.Snapshot(tabs: primaryTabs,
+                                         selectedIndex: primaryPane.tabStore.selectedIndex)
+        }
+        let secondaryTabs = secondaryPane.tabStore.documents.map { $0.toSessionData() }
+        guard !secondaryTabs.isEmpty else {
+            return SessionStore.Snapshot(tabs: primaryTabs,
+                                         selectedIndex: primaryPane.tabStore.selectedIndex)
+        }
+        return SessionStore.Snapshot(tabs: primaryTabs,
+                                     selectedIndex: primaryPane.tabStore.selectedIndex,
+                                     secondaryTabs: secondaryTabs,
+                                     secondarySelectedIndex: secondaryPane.tabStore.selectedIndex)
     }
 
     // MARK: - Explicit Session Files (P16d-2)

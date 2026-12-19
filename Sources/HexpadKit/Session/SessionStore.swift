@@ -51,10 +51,17 @@ public final class SessionStore {
     public struct Snapshot {
         public let tabs: [[String: Any]]
         public let selectedIndex: Int
+        public let secondaryTabs: [[String: Any]]
+        public let secondarySelectedIndex: Int?
 
-        public init(tabs: [[String: Any]], selectedIndex: Int) {
+        public init(tabs: [[String: Any]],
+                    selectedIndex: Int,
+                    secondaryTabs: [[String: Any]] = [],
+                    secondarySelectedIndex: Int? = nil) {
             self.tabs = tabs
             self.selectedIndex = selectedIndex
+            self.secondaryTabs = secondaryTabs
+            self.secondarySelectedIndex = secondarySelectedIndex
         }
 
         /// Serializes `tabs` immediately, on the calling thread.
@@ -93,7 +100,12 @@ public final class SessionStore {
               let selectedIndex = dict["selectedIndex"] as? Int else {
             throw SessionFileError.invalidFormat
         }
-        return Snapshot(tabs: tabs, selectedIndex: selectedIndex)
+        let secondaryTabs = dict["secondaryTabs"] as? [[String: Any]] ?? []
+        let secondarySelectedIndex = dict["secondarySelectedIndex"] as? Int
+        return Snapshot(tabs: tabs,
+                        selectedIndex: selectedIndex,
+                        secondaryTabs: secondaryTabs,
+                        secondarySelectedIndex: secondarySelectedIndex)
     }
 
     /// The one encoder for both the workspace file and explicit session files.
@@ -104,6 +116,16 @@ public final class SessionStore {
         var dict = existing
         dict["tabs"] = snapshot.tabs
         dict["selectedIndex"] = snapshot.selectedIndex
+        if snapshot.secondaryTabs.isEmpty {
+            dict.removeValue(forKey: "secondaryTabs")
+        } else {
+            dict["secondaryTabs"] = snapshot.secondaryTabs
+        }
+        if let secondarySelectedIndex = snapshot.secondarySelectedIndex {
+            dict["secondarySelectedIndex"] = secondarySelectedIndex
+        } else {
+            dict.removeValue(forKey: "secondarySelectedIndex")
+        }
         return try JSONSerialization.data(withJSONObject: dict)
     }
 
@@ -213,9 +235,16 @@ public final class SessionStore {
     /// tab, reads its saved baseline) on first display, so startup pays for the
     /// selected tab rather than for every tab.
     public static func restore() -> (tabs: TabStore, selectedIndex: Int)? {
+        guard let snapshot = restoreSnapshot() else { return nil }
+        return (TabStore.fromSessionData(snapshot.tabs), snapshot.selectedIndex)
+    }
+
+    /// Restores the full workspace snapshot, including secondary-group tabs.
+    /// Returns nil when no session file exists or it cannot be parsed.
+    public static func restoreSnapshot() -> Snapshot? {
         // Parsing uses loadSnapshot(from:) so startup restore and explicit
         // session loading can never disagree about the file format.
-        let snapshot: Snapshot? = queue.sync {
+        return queue.sync {
             guard FileManager.default.fileExists(atPath: sessionFile.path) else { return nil }
             do {
                 return try loadSnapshot(from: sessionFile)
@@ -223,8 +252,6 @@ public final class SessionStore {
                 return nil
             }
         }
-        guard let snapshot else { return nil }
-        return (TabStore.fromSessionData(snapshot.tabs), snapshot.selectedIndex)
     }
     
     /// Clear saved session

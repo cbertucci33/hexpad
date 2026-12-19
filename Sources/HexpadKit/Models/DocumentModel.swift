@@ -178,6 +178,11 @@ public final class DocumentModel: Identifiable, ObservableObject {
     /// conflict so the app can surface it. `setModified(true)` cannot express
     /// this because the document is already dirty.
     public private(set) var hasExternalChange = false
+
+    /// True when a file-backed document was restored but its backing file no
+    /// longer existed on disk. Recomputed at restore; not persisted in session
+    /// JSON. Cleared after a successful save recreates the file.
+    public var fileMissing: Bool = false
     
     /// The encoding the buffer was decoded with (shown in the status bar).
     public var encoding: String { _encoding }
@@ -528,6 +533,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
             throw DocumentError.noFilePath
         }
         try encodedData().write(to: filePath, options: .atomic)
+        self.fileMissing = false
         self.setModified(false)
     }
     
@@ -535,6 +541,7 @@ public final class DocumentModel: Identifiable, ObservableObject {
         try encodedData().write(to: url, options: .atomic)
         self.filePath = url
         self.name = url.lastPathComponent
+        self.fileMissing = false
         self.setModified(false)
     }
 

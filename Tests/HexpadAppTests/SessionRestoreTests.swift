@@ -512,7 +512,7 @@ final class SessionRestoreTests: XCTestCase {
             from: [restoredDirty, clean, existing, untitled]
         )
 
-        XCTAssertEqual(kept.map(\.id), [restoredDirty.id, existing.id, untitled.id])
+        XCTAssertEqual(kept.map(\.id), [restoredDirty.id, clean.id, existing.id, untitled.id])
         XCTAssertNotNil(kept.first?.filePath,
                         "the original path is preserved so Save can re-create the file")
         XCTAssertEqual(kept.first?.text, "unsaved edits")
@@ -677,9 +677,8 @@ final class SessionRestoreTests: XCTestCase {
         XCTAssertEqual(controller.editorTextView?.string, "tab 1\n")
     }
 
-    /// BUG 2: dropping a missing clean tab before the saved selection must not
-    /// shift the selection to a different document. Review shape:
-    /// [missing, A, B] with index 1 restores [A, B] and must still select A.
+    /// Missing file tabs are kept as placeholders now. Review shape:
+    /// [missing, A, B] with index 1 restores all three and still selects A.
     func testRestoreFollowsSavedSelectionWhenAnEarlierTabIsDropped() throws {
         let missingURL = testDir.appendingPathComponent("missing-\(UUID().uuidString).txt")
         let missing = DocumentModel(text: "gone", filePath: missingURL)
@@ -699,9 +698,10 @@ final class SessionRestoreTests: XCTestCase {
         let delegate = HexpadAppDelegate()
         delegate.restoreSessionForTest(into: controller)
 
-        XCTAssertEqual(controller.tabStore.count, 2, "the missing clean tab is dropped")
-        XCTAssertEqual(controller.tabStore.documents.map(\.name), ["A", "B"])
-        XCTAssertEqual(controller.tabStore.selectedIndex, 0)
+        XCTAssertEqual(controller.tabStore.count, 3, "the missing file tab stays as a placeholder")
+        XCTAssertEqual(controller.tabStore.documents.map(\.name),
+                       [missing.name, "A", "B"])
+        XCTAssertEqual(controller.tabStore.selectedIndex, 1)
         XCTAssertEqual(controller.tabStore.selectedDocument?.name, "A",
                        "the saved selection follows the document, not its old index")
     }

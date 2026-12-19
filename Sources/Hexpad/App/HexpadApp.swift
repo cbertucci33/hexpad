@@ -323,8 +323,26 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
             controller.captureSessionState()
         }
         let snapshots = controllers.map { $0.sessionSnapshot() }
-        let merged = SessionStore.Snapshot(tabs: snapshots.flatMap { $0.tabs },
-                                           selectedIndex: snapshots.first?.selectedIndex ?? 0)
+        var primaryTabs = snapshots.flatMap { $0.tabs }
+        var mergedSecondaryTabs: [[String: Any]] = []
+        var mergedSecondarySelectedIndex: Int? = nil
+        var keptSplit = false
+        for snapshot in snapshots {
+            guard !snapshot.secondaryTabs.isEmpty else { continue }
+            if !keptSplit {
+                mergedSecondaryTabs = snapshot.secondaryTabs
+                mergedSecondarySelectedIndex = snapshot.secondarySelectedIndex
+                keptSplit = true
+            } else {
+                // Preserve extra split groups by folding them into the primary list
+                // rather than dropping their tabs.
+                primaryTabs.append(contentsOf: snapshot.secondaryTabs)
+            }
+        }
+        let merged = SessionStore.Snapshot(tabs: primaryTabs,
+                                           selectedIndex: snapshots.first?.selectedIndex ?? 0,
+                                           secondaryTabs: mergedSecondaryTabs,
+                                           secondarySelectedIndex: mergedSecondarySelectedIndex)
         try? SessionStore.save(merged)
     }
     
@@ -336,8 +354,12 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     @discardableResult
     private func restoreSession() -> Bool {
         guard PreferencesStore.load().sessionSnapshotEnabled else { return false }
-        guard let (tabs, index) = SessionStore.restore() else { return false }
-        return applyRestoredTabs(tabs, selectedIndex: index)
+        guard let snapshot = SessionStore.restoreSnapshot() else { return false }
+        let tabs = TabStore.fromSessionData(snapshot.tabs)
+        return applyRestoredTabs(tabs,
+                                 selectedIndex: snapshot.selectedIndex,
+                                 secondaryTabsData: snapshot.secondaryTabs,
+                                 secondarySelectedIndex: snapshot.secondarySelectedIndex)
     }
 
     /// The session a launch starts from, following the command-line flags:
@@ -366,7 +388,10 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         do {
             let snapshot = try SessionStore.loadSnapshot(from: URL(fileURLWithPath: path))
             let tabs = TabStore.fromSessionData(snapshot.tabs)
-            return applyRestoredTabs(tabs, selectedIndex: snapshot.selectedIndex)
+            return applyRestoredTabs(tabs,
+                                     selectedIndex: snapshot.selectedIndex,
+                                     secondaryTabsData: snapshot.secondaryTabs,
+                                     secondarySelectedIndex: snapshot.secondarySelectedIndex)
         } catch {
             let alert = NSAlert()
             alert.messageText = "Could Not Open Session"
@@ -386,7 +411,10 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     /// selection resolution shared by the saved session and an explicit
     /// `-openSession` file. Returns whether any document survived.
     @discardableResult
-    private func applyRestoredTabs(_ tabs: TabStore, selectedIndex index: Int) -> Bool {
+    private func applyRestoredTabs(_ tabs: TabStore,
+                                   selectedIndex index: Int,
+                                   secondaryTabsData: [[String: Any]] = [],
+                                   secondarySelectedIndex: Int? = nil) -> Bool {
         // Resolve the saved selection by identity in the pre-filter array.
         // Restored documents get fresh UUIDs, so the persisted id cannot be
         // used; filtering can also drop tabs before the selection, which is
@@ -395,33 +423,61 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
             ? tabs.documents[index]
             : nil
 
-        // Keep untitled buffers and file-backed tabs whose file still exists.
-        // A missing file is only dropped when there is nothing to lose; see
-        // `restorableDocuments(from:)`. This filter reads metadata only: the
-        // restored DocumentModels hold their text lazily, so no tab's storage
-        // is built here.
+        // Keep all tabs, including file-backed tabs whose file has disappeared.
+        // Missing files are restored as placeholders (marked fileMissing) so the
+        // buffer is not silently dropped. This reads metadata only: restored
+        // DocumentModels hold their text lazily.
         let validDocs = Self.restorableDocuments(from: tabs.documents)
-        
+        Self.markMissingFilePlaceholders(in: validDocs)
+
         // Restore tab store with filtered documents
         let restoredTabs = TabStore()
         for doc in validDocs {
             restoredTabs.addDocument(doc)
         }
-        
+
         // Follow the selected document to its post-filter index; a dropped
         // selection (or an empty session) falls back to the first tab.
         let restoredIndex = selectedDocument.flatMap { selected in
             validDocs.firstIndex { $0 === selected }
         } ?? 0
         restoredTabs.selectedIndex = restoredIndex
-        
+
         windowController?.tabStore.documents = restoredTabs.documents
         windowController?.tabStore.selectedIndex = restoredIndex
         windowController?.refreshTabBar()
         // Binding the selected tab is what materializes its buffer; the other
         // restored tabs stay as metadata until the user first displays them.
         windowController?.updateEditor()
-        return !validDocs.isEmpty
+
+        var restoredSecondary = false
+        if !secondaryTabsData.isEmpty {
+            let secondaryStore = TabStore.fromSessionData(secondaryTabsData)
+            let secondaryIndex = secondarySelectedIndex ?? 0
+            let secondarySelectedDocument = secondaryStore.documents.indices.contains(secondaryIndex)
+                ? secondaryStore.documents[secondaryIndex]
+                : nil
+            let validSecondary = Self.restorableDocuments(from: secondaryStore.documents)
+            Self.markMissingFilePlaceholders(in: validSecondary)
+            if !validSecondary.isEmpty {
+                let restoredSecondaryIndex = secondarySelectedDocument.flatMap { selected in
+                    validSecondary.firstIndex { $0 === selected }
+                } ?? 0
+                windowController?.restoreSecondaryGroup(documents: validSecondary,
+                                                        selectedIndex: restoredSecondaryIndex)
+                restoredSecondary = true
+            }
+        }
+        return !validDocs.isEmpty || restoredSecondary
+    }
+
+    /// Marks restored file-backed documents whose backing file is missing.
+    /// The flag is not persisted; it is recomputed from disk at restore time.
+    private static func markMissingFilePlaceholders(in documents: [DocumentModel]) {
+        for doc in documents {
+            guard let path = doc.filePath?.path else { continue }
+            doc.fileMissing = !FileManager.default.fileExists(atPath: path)
+        }
     }
 
     /// Shows the first-launch welcome splash after session restore. The
@@ -465,18 +521,11 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
 
     /// Chooses which documents from a saved session are worth restoring.
     ///
-    /// Untitled buffers and file-backed tabs whose file still exists always
-    /// survive. A tab whose file has disappeared survives only while it has
-    /// unsaved changes: dropping it silently discarded the buffer, so the
-    /// buffer is kept as an ordinary dirty tab. Its `filePath` is preserved,
-    /// which means Save writes back to the original location (re-creating the
-    /// file) instead of asking for a new name; Save As still offers that.
+    /// File-backed tabs are kept even when their file has disappeared; the
+    /// restore path marks them as missing placeholders so the buffer is not
+    /// silently dropped. Untitled buffers are always kept.
     static func restorableDocuments(from documents: [DocumentModel]) -> [DocumentModel] {
-        documents.filter { doc in
-            guard let path = doc.filePath?.path else { return true }
-            if FileManager.default.fileExists(atPath: path) { return true }
-            return doc.unsavedChanges
-        }
+        documents
     }
     
     // MARK: - Menu
