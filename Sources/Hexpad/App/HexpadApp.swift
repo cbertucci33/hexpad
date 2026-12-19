@@ -358,6 +358,25 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         restoreSession()
     }
 
+    /// Test seam: files queued before launch, exposed so cold-launch tests can
+    /// assert what was held back without waiting for a real launch.
+    var pendingExternalURLsForTest: [URL] { pendingExternalURLs }
+
+    /// Test seam: completes the launch phase against an already-built
+    /// controller, then replays any queued external files. Production runs the
+    /// same ordering at the end of `applicationDidFinishLaunching`.
+    func completeLaunchForTest(into controller: MainWindowController) {
+        windowController = controller
+        didFinishLaunching = true
+        drainPendingExternalURLs()
+    }
+
+    /// Test seam: replays queued external files without completing launch, to
+    /// pin that draining stays gated on `didFinishLaunching` and is one-shot.
+    func drainPendingExternalURLsForTest() {
+        drainPendingExternalURLs()
+    }
+
     /// Chooses which documents from a saved session are worth restoring.
     ///
     /// Untitled buffers and file-backed tabs whose file still exists always
