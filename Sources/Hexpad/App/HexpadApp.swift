@@ -76,6 +76,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     private var preferencesWindowController: PreferencesWindowController?
     private var shortcutMapperWindowController: ShortcutMapperWindowController?
     private var styleConfiguratorWindowController: StyleConfiguratorWindowController?
+    private var udlDefinitionWindowController: UDLDefinitionWindowController?
     private var characterPanelController: CharacterPanelWindowController?
     private(set) var updaterController: SPUStandardUpdaterController?
     /// First-launch welcome splash. Retained for the session after it is shown.
@@ -891,6 +892,23 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         shortcutMapperWindowController?.reloadData(from: NSApp.mainMenu)
         shortcutMapperWindowController?.showWindow(nil)
         shortcutMapperWindowController?.window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    // MARK: - Define Your Language
+
+    /// Language > Define Your Language…. Reuses one window for the app's
+    /// lifetime and re-reads the UDL files whenever it is reopened, so edits
+    /// made to `userDefineLang.xml` outside the app are picked up.
+    @objc func showUDLDefinition() {
+        if udlDefinitionWindowController == nil {
+            udlDefinitionWindowController = UDLDefinitionWindowController()
+        }
+        if udlDefinitionWindowController?.window?.isVisible != true {
+            udlDefinitionWindowController?.reload()
+        }
+        udlDefinitionWindowController?.showWindow(nil)
+        udlDefinitionWindowController?.window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 

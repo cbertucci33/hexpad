@@ -1,0 +1,115 @@
+import Foundation
+
+/// Errors raised while persisting user-defined languages.
+public enum UserDefineLangStoreError: Error, Equatable {
+    /// A language cannot be saved without a name.
+    case emptyName
+    /// `userDefineLang.xml` exists but could not be read or parsed. Saving
+    /// over it would silently discard the languages already stored there.
+    case unreadableExistingFile
+}
+
+/// Reads and writes user-defined languages in `Application Support/Hexpad`.
+///
+/// Listing reuses ``UserDefineLang/loadAll(from:)`` so languages dropped into
+/// `userDefineLangs/` by Notepad++ still show up. Edits (save, remove, import)
+/// are applied to the main `userDefineLang.xml` only: rewriting that file must
+/// not duplicate entries that live in the subdirectory.
+public enum UserDefineLangStore {
+
+    /// Test seam: when set, UDL files live here instead of Application
+    /// Support. Production never sets this.
+    public static var overrideDirectory: URL?
+
+    /// Directory holding `userDefineLang.xml` and `userDefineLangs/`.
+    public static var directoryURL: URL {
+        if let overrideDirectory { return overrideDirectory }
+        return FileManager.default.urls(for: .applicationSupportDirectory,
+                                        in: .userDomainMask).first!
+            .appendingPathComponent("Hexpad", isDirectory: true)
+    }
+
+    /// The main definition file edited by the dialog.
+    public static var definitionFileURL: URL {
+        directoryURL.appendingPathComponent("userDefineLang.xml")
+    }
+
+    // MARK: - Loading
+
+    /// Every language visible to the app: the main file plus the XML files in
+    /// `userDefineLangs/`.
+    public static func loadAll() -> [UserDefineLang] {
+        UserDefineLang.loadAll(from: directoryURL)
+    }
+
+    // MARK: - Saving
+
+    /// Replace the language with the same name in `userDefineLang.xml`, or
+    /// append it when the name is new. Every other stored language is kept.
+    public static func save(_ language: UserDefineLang) throws {
+        guard !language.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw UserDefineLangStoreError.emptyName
+        }
+        var languages = try mainFileLanguages()
+        if let index = languages.firstIndex(where: { $0.name == language.name }) {
+            languages[index] = language
+        } else {
+            languages.append(language)
+        }
+        try write(languages)
+    }
+
+    /// Delete the language with `name` from `userDefineLang.xml`, leaving the
+    /// rest untouched. Removing a name that is not stored is a no-op.
+    public static func remove(name: String) throws {
+        var languages = try mainFileLanguages()
+        languages.removeAll { $0.name == name }
+        try write(languages)
+    }
+
+    /// Rewrite `userDefineLang.xml` with exactly `languages`.
+    public static func write(_ languages: [UserDefineLang]) throws {
+        try FileManager.default.createDirectory(at: directoryURL,
+                                                withIntermediateDirectories: true)
+        let body = languages.map { $0.xmlEntry() }.joined(separator: "\n")
+        let xml = "<NotepadPlus>\n" + (body.isEmpty ? "" : body + "\n") + "</NotepadPlus>\n"
+        try xml.write(to: definitionFileURL, atomically: true, encoding: .utf8)
+    }
+
+    // MARK: - Import / export
+
+    /// Parse a UDL XML file and merge every language it contains into the
+    /// store, replacing same-named entries. Returns what was parsed.
+    public static func importXML(from url: URL) throws -> [UserDefineLang] {
+        let data = try Data(contentsOf: url)
+        guard let xml = String(data: data, encoding: .utf8) else {
+            throw UserDefineLangError.invalidXML
+        }
+        let languages = try UserDefineLang.parse(xml: xml)
+        for language in languages {
+            try save(language)
+        }
+        return languages
+    }
+
+    /// Write one language as a standalone, re-importable UDL document.
+    public static func exportXML(_ language: UserDefineLang, to url: URL) throws {
+        let xml = "<NotepadPlus>\n\(language.xmlEntry())\n</NotepadPlus>\n"
+        try xml.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    // MARK: - Helpers
+
+    /// Languages stored in the main file only. A missing file is empty; an
+    /// unreadable one throws so a save never overwrites it with partial data.
+    private static func mainFileLanguages() throws -> [UserDefineLang] {
+        guard FileManager.default.fileExists(atPath: definitionFileURL.path) else {
+            return []
+        }
+        guard let xml = try? String(contentsOf: definitionFileURL, encoding: .utf8),
+              let languages = try? UserDefineLang.parse(xml: xml) else {
+            throw UserDefineLangStoreError.unreadableExistingFile
+        }
+        return languages
+    }
+}

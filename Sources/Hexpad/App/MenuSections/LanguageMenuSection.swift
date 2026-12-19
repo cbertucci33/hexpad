@@ -10,6 +10,12 @@ extension HexpadAppDelegate {
             item.tag = Language.allCases.firstIndex(of: lang) ?? 0
             languageMenu.addItem(item)
         }
+        languageMenu.addItem(.separator())
+        let defineItem = NSMenuItem(title: "Define Your Language…",
+                                    action: #selector(showUDLDefinition),
+                                    keyEquivalent: "")
+        defineItem.target = self
+        languageMenu.addItem(defineItem)
         return languageMenu
     }
 }
