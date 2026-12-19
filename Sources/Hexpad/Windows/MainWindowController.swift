@@ -1305,10 +1305,15 @@ class MainWindowController: NSViewController {
                 fileName: url.lastPathComponent,
                 data: data
             )
-            
+            var resolvedName = finalLang.rawValue
+            if finalLang == .plain,
+               let udlName = UserDefineLangStore.languageName(forFileName: url.lastPathComponent) {
+                resolvedName = udlName
+            }
+
             let doc = DocumentModel(text: text, filePath: url, encoding: encoding)
             doc.keepsBOM = EncodingDetective.detectBOM(of: data) != nil
-            doc.setLanguage(finalLang.rawValue)
+            doc.setLanguage(resolvedName)
             // A file opened now is a new tab: the word-wrap preference is its
             // default. A restored session keeps the per-document value.
             doc.wordWrapEnabled = preferences.wordWrap
@@ -1461,8 +1466,13 @@ class MainWindowController: NSViewController {
     private func reDetectLanguageAfterSave(_ doc: DocumentModel, url: URL) {
         let data = Data(doc.text.utf8)
         let resolved = ContentSniffer.resolveLanguage(fileName: url.lastPathComponent, data: data)
-        guard resolved.rawValue != doc.language else { return }
-        doc.setLanguage(resolved.rawValue)
+        var resolvedName = resolved.rawValue
+        if resolved == .plain,
+           let udlName = UserDefineLangStore.languageName(forFileName: url.lastPathComponent) {
+            resolvedName = udlName
+        }
+        guard resolvedName != doc.language else { return }
+        doc.setLanguage(resolvedName)
         docThemeNames.removeValue(forKey: doc.id)
         if tabStore.selectedDocument?.id == doc.id {
             updateEditor(forceRebind: true)
@@ -2629,9 +2639,9 @@ class MainWindowController: NSViewController {
             // panes showing the same document. Only a language change
             // invalidates that document's token store; a same-document refresh
             // reuses it instead of re-tokenizing the visible band.
-            let language = Language(rawValue: doc.language) ?? .plain
-            let cachedLanguage = syntaxHighlightCache.existingEntry(for: doc)?.store.language
-            let needsReset = cachedLanguage == nil || cachedLanguage != language
+            let languageName = doc.language
+            let cachedLanguageName = syntaxHighlightCache.existingEntry(for: doc)?.store.languageName
+            let needsReset = cachedLanguageName == nil || cachedLanguageName != languageName
             applySyntaxHighlighting(to: pane.editor, for: doc, forceReset: needsReset)
         } else {
             syntaxHighlightCache.removeAll()
@@ -3119,11 +3129,12 @@ class MainWindowController: NSViewController {
             lastHighlightedRange = NSRange(location: 0, length: 0)
         }
 
-        let language = Language(rawValue: doc.language) ?? .plain
+        let languageName = doc.language
+        let isPlainLanguage = languageName == Language.plain.rawValue
         // The store's own language is part of the staleness check: a cache
         // tokenized for another grammar can hold colours outside the band this
         // pass will paint, even when the external theme tag still matches.
-        let languageChanged = syntaxStore.language != language
+        let languageChanged = syntaxStore.languageName != languageName
 
         // A cold document, a forced reset, a language change, or an appearance
         // change cannot know which characters still carry old colours, so reset
@@ -3132,7 +3143,7 @@ class MainWindowController: NSViewController {
         if docChanged || forceReset || languageChanged || docThemeNames[doc.id] != theme.name {
             // Set the store's language first: the pass below tokenizes for it,
             // and the condition above already captured the previous value.
-            syntaxStore.reset(language: language)
+            syntaxStore.reset(languageName: languageName)
             textStorage.beginEditing()
             textStorage.setAttributes([
                 .font: editor.bodyFont,
@@ -3146,19 +3157,19 @@ class MainWindowController: NSViewController {
 
         // Plain Text = no token colors, but keep the editor's monospaced font:
         // an unattributed shared storage would render as Helvetica.
-        guard language != .plain else {
+        guard !isPlainLanguage else {
             clearHighlighting(in: textStorage, range: lastHighlightedRange,
                               theme: theme, font: editor.bodyFont, textLength: textLength)
             lastHighlightedRange = NSRange(location: 0, length: 0)
             syntaxHighlightCache.setLastHighlightedRange(lastHighlightedRange, for: doc)
-            syntaxStore.reset(language: .plain)
+            syntaxStore.reset(languageName: Language.plain.rawValue)
             return
         }
 
         if let editedRange {
-            syntaxStore.update(text: text, language: language, editedRange: editedRange)
+            syntaxStore.update(text: text, languageName: languageName, editedRange: editedRange)
         } else if syntaxStore.textLength != textLength {
-            syntaxStore.reset(language: language)
+            syntaxStore.reset(languageName: languageName)
         }
 
         let visibleRange = editor.visibleCharacterRange()
@@ -5438,14 +5449,18 @@ class MainWindowController: NSViewController {
     func removeDuplicateLines() { performCommand(identifier: "remove-duplicate-lines") }
     func removeBlankLines() { performCommand(identifier: "remove-blank-lines") }
     
-    func setLanguage(_ lang: Language) {
+    func setLanguage(named name: String) {
         if let doc = tabStore.selectedDocument {
-            doc.setLanguage(lang.rawValue)
+            doc.setLanguage(name)
             // Force one full reset so colours from the previous language do not
             // linger outside the viewport.
             docThemeNames.removeValue(forKey: doc.id)
         }
         updateEditor(forceRebind: true)
+    }
+
+    func setLanguage(_ lang: Language) {
+        setLanguage(named: lang.rawValue)
     }
     
     // MARK: - Session

@@ -389,6 +389,26 @@ public final class SyntaxTokenizer {
         tokenize(text, rules: compiledRules(for: userDefineLang), in: range)
     }
 
+    /// Tokenize the whole text for a language identified by name.
+    public static func tokenize(_ text: String, languageName: String) -> [Token] {
+        let length = (text as NSString).length
+        return tokenize(text, languageName: languageName, in: NSRange(location: 0, length: length))
+    }
+
+    /// Tokenize only `range` of `text` for a language identified by name.
+    /// Resolution: built-in `Language(rawValue:)` -> built-in tokenization;
+    /// else a matching user-defined language -> UDL tokenization;
+    /// else plain text (no tokens).
+    public static func tokenize(_ text: String, languageName: String, in range: NSRange) -> [Token] {
+        if let language = Language(rawValue: languageName) {
+            return tokenize(text, language: language, in: range)
+        }
+        if let udl = UserDefineLangStore.definition(named: languageName) {
+            return tokenize(text, userDefineLang: udl, in: range)
+        }
+        return []
+    }
+
     /// Tokenize `range` with an already-compiled rule set. This is the shared
     /// implementation behind both the language entry point and the parity
     /// checks for data-driven definitions.

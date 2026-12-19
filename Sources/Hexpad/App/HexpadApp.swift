@@ -1229,6 +1229,10 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     }
     
     @objc func setLanguage(_ sender: NSMenuItem) {
+        if let name = sender.representedObject as? String {
+            activeController?.setLanguage(named: name)
+            return
+        }
         let langs = Language.allCases
         guard sender.tag >= 0, sender.tag < langs.count else { return }
         activeController?.setLanguage(langs[sender.tag])

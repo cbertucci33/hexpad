@@ -36,10 +36,48 @@ public enum UserDefineLangStore {
 
     // MARK: - Loading
 
+    private static var cache: [UserDefineLang]?
+
+    /// Discards the cached catalog so the next lookup reloads from disk.
+    public static func invalidateCache() {
+        cache = nil
+    }
+
     /// Every language visible to the app: the main file plus the XML files in
     /// `userDefineLangs/`.
     public static func loadAll() -> [UserDefineLang] {
-        UserDefineLang.loadAll(from: directoryURL)
+        let languages = UserDefineLang.loadAll(from: directoryURL)
+        cache = languages
+        return languages
+    }
+
+    /// The cached catalog, reloaded from disk when empty.
+    private static func cachedLanguages() -> [UserDefineLang] {
+        if let cache { return cache }
+        return loadAll()
+    }
+
+    /// Names of all known user-defined languages, in catalog order.
+    public static func allNames() -> [String] {
+        cachedLanguages().map(\.name)
+    }
+
+    /// The user-defined language with `name`, or `nil` when none matches.
+    /// Matching is case-sensitive. Reloads the catalog when it is empty.
+    public static func definition(named name: String) -> UserDefineLang? {
+        cachedLanguages().first { $0.name == name }
+    }
+
+    /// Name of a user-defined language whose extension list matches the file
+    /// name's extension (case-insensitive; UDL extensions carry no leading dot),
+    /// or `nil` when no UDL claims the extension.
+    public static func languageName(forFileName name: String) -> String? {
+        let ext = (name as NSString).pathExtension
+        guard !ext.isEmpty else { return nil }
+        let lower = ext.lowercased()
+        return cachedLanguages().first { lang in
+            lang.extensions.contains { $0.lowercased() == lower }
+        }?.name
     }
 
     // MARK: - Saving
@@ -74,6 +112,7 @@ public enum UserDefineLangStore {
         let body = languages.map { $0.xmlEntry() }.joined(separator: "\n")
         let xml = "<NotepadPlus>\n" + (body.isEmpty ? "" : body + "\n") + "</NotepadPlus>\n"
         try xml.write(to: definitionFileURL, atomically: true, encoding: .utf8)
+        invalidateCache()
     }
 
     // MARK: - Import / export

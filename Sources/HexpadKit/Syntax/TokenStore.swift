@@ -18,7 +18,16 @@ public final class TokenStore {
     /// small scrolls do not immediately trigger another tokenization pass.
     public static let defaultViewportMargin = 40
 
-    public private(set) var language: Language
+    /// The active language name. Built-in languages use `Language.rawValue`;
+    /// user-defined languages use their UDL name.
+    public private(set) var languageName: String
+
+    /// Built-in language view of `languageName`. Unknown/UDL names resolve to
+    /// `.plain` for callers that only understand built-ins.
+    public var language: Language {
+        Language(rawValue: languageName) ?? .plain
+    }
+
     public private(set) var tokens: [Token] = []
     public private(set) var isLargeFile = false
 
@@ -30,21 +39,31 @@ public final class TokenStore {
     private let viewportMargin: Int
 
     public init(language: Language = .plain, viewportMargin: Int = TokenStore.defaultViewportMargin) {
-        self.language = language
+        self.languageName = language.rawValue
+        self.viewportMargin = max(0, viewportMargin)
+    }
+
+    public init(languageName: String, viewportMargin: Int = TokenStore.defaultViewportMargin) {
+        self.languageName = languageName
         self.viewportMargin = max(0, viewportMargin)
     }
 
     // MARK: - Public API
 
     /// Clears the cache, optionally switching language.
-    public func reset(language: Language? = nil) {
-        if let language {
-            self.language = language
+    public func reset(languageName: String? = nil) {
+        if let languageName {
+            self.languageName = languageName
         }
         tokens.removeAll(keepingCapacity: true)
         coveredRanges.removeAll(keepingCapacity: true)
         textLength = 0
         isLargeFile = false
+    }
+
+    /// Clears the cache, optionally switching language.
+    public func reset(language: Language?) {
+        reset(languageName: language?.rawValue)
     }
 
     /// Ensures tokens exist for `range` (expanded to whole lines plus the
@@ -56,7 +75,7 @@ public final class TokenStore {
         isLargeFile = textLength > Self.largeFileThreshold
 
         let target = Self.lineRange(containing: range, in: nsText, margin: viewportMargin)
-        guard language != .plain, target.length > 0 else {
+        guard languageName != Language.plain.rawValue, target.length > 0 else {
             tokens.removeAll(keepingCapacity: true)
             coveredRanges.removeAll(keepingCapacity: true)
             return target
@@ -65,7 +84,7 @@ public final class TokenStore {
         if isLargeFile {
             // Viewport-only cache: everything outside this range renders with
             // the theme's default foreground, never a stale highlight.
-            tokens = SyntaxTokenizer.tokenize(text, language: language, in: target)
+            tokens = SyntaxTokenizer.tokenize(text, languageName: languageName, in: target)
             coveredRanges = [target]
             return target
         }
@@ -77,7 +96,7 @@ public final class TokenStore {
         // Tokenize the whole target rather than only the gaps: a token can span
         // a coverage boundary (multi-line string/comment), and the target is
         // viewport-sized by construction.
-        let fresh = SyntaxTokenizer.tokenize(text, language: language, in: target)
+        let fresh = SyntaxTokenizer.tokenize(text, languageName: languageName, in: target)
         replaceTokens(in: target, with: fresh)
         addCovered(target)
         return target
@@ -91,16 +110,27 @@ public final class TokenStore {
     /// edited band is regenerated.
     @discardableResult
     public func update(text: String, language: Language, editedRange: NSRange?) -> NSRange {
+        update(text: text, languageName: language.rawValue, editedRange: editedRange)
+    }
+
+    /// Invalidates the line band touched by an edit, re-tokenizes only that
+    /// band, and merges the result into the cache.
+    ///
+    /// Cached tokens before the edited line remain valid; everything from the
+    /// edited line onward is dropped (its offsets shift with the edit) and the
+    /// edited band is regenerated.
+    @discardableResult
+    public func update(text: String, languageName: String, editedRange: NSRange?) -> NSRange {
         let nsText = text as NSString
         let newLength = nsText.length
 
-        if self.language != language {
-            reset(language: language)
+        if self.languageName != languageName {
+            reset(languageName: languageName)
         }
         // A programmatic edit with no range cannot be merged safely; rebuild
         // on the next viewport request instead.
         guard let editedRange, editedRange.location <= newLength else {
-            reset(language: language)
+            reset(languageName: languageName)
             textLength = newLength
             isLargeFile = newLength > Self.largeFileThreshold
             return Self.lineRange(containing: editedRange ?? NSRange(location: 0, length: 0),
@@ -131,7 +161,7 @@ public final class TokenStore {
             }
         }
 
-        let fresh = SyntaxTokenizer.tokenize(text, language: language, in: band)
+        let fresh = SyntaxTokenizer.tokenize(text, languageName: languageName, in: band)
         if isLargeFile {
             tokens = fresh
             coveredRanges = [band]
