@@ -14,7 +14,14 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(abstract|as|base|bool|break|byte|case|catch|char|checked|class|const|continue|decimal|default|delegate|do|double|else|enum|event|explicit|extern|false|finally|fixed|float|for|foreach|goto|if|implicit|in|int|interface|internal|is|lock|long|namespace|new|null|object|operator|out|override|params|private|protected|public|readonly|record|ref|return|sbyte|sealed|short|sizeof|stackalloc|static|string|struct|switch|this|throw|true|try|typeof|uint|ulong|unchecked|unsafe|ushort|using|var|virtual|void|volatile|while|async|await|dynamic|get|init|nameof|partial|set|value|when|where|with|yield)\\b"
+            "\\b(abstract|as|base|bool|break|byte|case|catch|char|checked|class|const)\\b",
+            "\\b(continue|decimal|default|delegate|do|double|else|enum|event|explicit|extern)\\b",
+            "\\b(false|finally|fixed|float|for|foreach|goto|if|implicit|in|int|interface)\\b",
+            "\\b(internal|is|lock|long|namespace|new|null|object|operator|out|override|params)\\b",
+            "\\b(private|protected|public|readonly|record|ref|return|sbyte|sealed|short)\\b",
+            "\\b(sizeof|stackalloc|static|string|struct|switch|this|throw|true|try|typeof)\\b",
+            "\\b(uint|ulong|unchecked|unsafe|ushort|using|var|virtual|void|volatile|while)\\b",
+            "\\b(async|await|dynamic|get|init|nameof|partial|set|value|when|where|with|yield)\\b"
           ]
         },
         {
@@ -38,7 +45,10 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(Object|String|Boolean|Byte|SByte|Int16|UInt16|Int32|UInt32|Int64|UInt64|Single|Double|Decimal|Char|DateTime|TimeSpan|Guid|Array|List|Dictionary|HashSet|Queue|Stack|IEnumerable|IList|IDictionary|Task|ValueTask|Nullable|Exception|Console|Math|Convert|Span|Memory)\\b"
+            "\\b(Object|String|Boolean|Byte|SByte|Int16|UInt16|Int32|UInt32|Int64)\\b",
+            "\\b(UInt64|Single|Double|Decimal|Char|DateTime|TimeSpan|Guid|Array)\\b",
+            "\\b(List|Dictionary|HashSet|Queue|Stack|IEnumerable|IList|IDictionary)\\b",
+            "\\b(Task|ValueTask|Nullable|Exception|Console|Math|Convert|Span|Memory)\\b"
           ]
         },
         {

@@ -14,7 +14,7 @@ final class LanguageBreadthTests: XCTestCase {
     /// per language. Each sample contains a keyword, a comment, a string, and a
     /// number so one tokenize pass exercises all four core rule kinds.
     private let fixtures: [(language: Language, source: String)] = [
-        (.c, """
+        (.cLanguage, """
         // note
         int main(void) {
             int count = 42;
@@ -58,7 +58,7 @@ final class LanguageBreadthTests: XCTestCase {
           "hi"
         end
         """),
-        (.go, """
+        (.goLanguage, """
         // note
         func greet(name string) string {
             count := 42
@@ -108,7 +108,7 @@ final class LanguageBreadthTests: XCTestCase {
         local count = 42
         function greet() return name end
         """),
-        (.r, """
+        (.rLanguage, """
         # note
         greet <- function(name) {
           if (TRUE) {
@@ -197,14 +197,14 @@ final class LanguageBreadthTests: XCTestCase {
 
     func testFromFileNameMapsNewExtensions() {
         let expected: [(String, Language)] = [
-            ("main.c", .c), ("header.h", .c),
+            ("main.c", .cLanguage), ("header.h", .cLanguage),
             ("main.cpp", .cpp), ("unit.cc", .cpp),
             ("header.hpp", .cpp), ("legacy.cxx", .cpp),
             ("Program.cs", .csharp),
             ("Main.java", .java),
             ("Main.kt", .kotlin), ("build.kts", .kotlin),
             ("script.rb", .ruby),
-            ("main.go", .go),
+            ("main.go", .goLanguage),
             ("lib.rs", .rust),
             ("index.php", .php),
             ("query.sql", .sql),
@@ -213,7 +213,7 @@ final class LanguageBreadthTests: XCTestCase {
             ("settings.ini", .ini), ("settings.cfg", .ini),
             ("app.conf", .ini),
             ("init.lua", .lua),
-            ("analysis.r", .r), ("ANALYSIS.R", .r)
+            ("analysis.r", .rLanguage), ("ANALYSIS.R", .rLanguage)
         ]
 
         for (name, language) in expected {

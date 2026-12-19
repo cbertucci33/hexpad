@@ -29,7 +29,14 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "(?<![\\w-])(?:defun|defvar|defparameter|defconstant|defmacro|defgeneric|defmethod|defclass|defstruct|defpackage|in-package|let|let\\*|flet|labels|lambda|if|when|unless|cond|case|ecase|typecase|progn|prog1|prog2|block|return-from|loop|dolist|dotimes|do|do\\*|setq|setf|quote|function|funcall|apply|mapcar|mapc|reduce|cons|car|cdr|list|append|format|print|princ|error|and|or|not|null|eq|eql|equal|equalp|declare|the|check-type|eval-when|multiple-value-bind|values|handler-case|unwind-protect|t|nil)(?![\\w-])"
+            "(?<![\\w-])(?:defun|defvar|defparameter|defconstant|defmacro|defgeneric)(?![\\w-])",
+            "(?<![\\w-])(?:defmethod|defclass|defstruct|defpackage|in-package|let|let\\*)(?![\\w-])",
+            "(?<![\\w-])(?:flet|labels|lambda|if|when|unless|cond|case|ecase|typecase)(?![\\w-])",
+            "(?<![\\w-])(?:progn|prog1|prog2|block|return-from|loop|dolist|dotimes|do)(?![\\w-])",
+            "(?<![\\w-])(?:do\\*|setq|setf|quote|function|funcall|apply|mapcar|mapc)(?![\\w-])",
+            "(?<![\\w-])(?:reduce|cons|car|cdr|list|append|format|print|princ|error|and|or)(?![\\w-])",
+            "(?<![\\w-])(?:not|null|eq|eql|equal|equalp|declare|the|check-type|eval-when)(?![\\w-])",
+            "(?<![\\w-])(?:multiple-value-bind|values|handler-case|unwind-protect|t|nil)(?![\\w-])"
           ]
         },
         {

@@ -18,7 +18,8 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:after|and|andalso|band|begin|bnot|bor|bsl|bsr|bxor|case|catch|cond|div|else|end|fun|if|let|maybe|not|of|or|orelse|receive|rem|try|when|xor)\\b"
+            "\\b(?:after|and|andalso|band|begin|bnot|bor|bsl|bsr|bxor|case|catch|cond|div)\\b",
+            "\\b(?:else|end|fun|if|let|maybe|not|of|or|orelse|receive|rem|try|when|xor)\\b"
           ]
         },
         {
@@ -44,7 +45,10 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(?:integer|float|atom|list|map|tuple|binary|bitstring|pid|port|reference|boolean|string|number|term|any|none|arity|byte|char|iodata|iolist|non_neg_integer|pos_integer|neg_integer|mfa|module|node|timeout|no_return|record)\\b"
+            "\\b(?:integer|float|atom|list|map|tuple|binary|bitstring)\\b",
+            "\\b(?:pid|port|reference|boolean|string|number|term|any|none)\\b",
+            "\\b(?:arity|byte|char|iodata|iolist|non_neg_integer|pos_integer)\\b",
+            "\\b(?:neg_integer|mfa|module|node|timeout|no_return|record)\\b"
           ]
         },
         {

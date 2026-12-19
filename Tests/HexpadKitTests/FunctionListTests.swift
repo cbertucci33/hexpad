@@ -13,10 +13,10 @@ final class FunctionListTests: XCTestCase {
         .python: [.init(rule: "function", kind: .function)],
         .javascript: [.init(rule: "function", kind: .function)],
         .typescript: [.init(rule: "function", kind: .function)],
-        .c: [.init(rule: "function", kind: .function)],
+        .cLanguage: [.init(rule: "function", kind: .function)],
         .cpp: [.init(rule: "function", kind: .function)],
         .java: [.init(rule: "function", kind: .method)],
-        .go: [.init(rule: "function", kind: .function)],
+        .goLanguage: [.init(rule: "function", kind: .function)],
         .rust: [.init(rule: "function", kind: .function)],
         .php: [.init(rule: "function", kind: .function)],
         .ruby: [.init(rule: "function", kind: .method)],
@@ -47,7 +47,7 @@ final class FunctionListTests: XCTestCase {
     }
 
     func testLanguagesWithoutMeaningfulConstructsLeaveSymbolsNil() {
-        for language in [Language.json, .sql, .yaml, .toml, .ini, .lua, .r] {
+        for language in [Language.json, .sql, .yaml, .toml, .ini, .lua, .rLanguage] {
             XCTAssertNil(LexerDefinitions.definition(for: language)?.symbols,
                          "\(language.rawValue) should not produce an outline")
         }

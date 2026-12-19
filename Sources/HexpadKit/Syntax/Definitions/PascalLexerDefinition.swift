@@ -35,7 +35,10 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "(?i)\\b(?:program|unit|uses|interface|implementation|begin|end|procedure|function|var|const|type|if|then|else|while|do|for|to|downto|repeat|until|case|of|record|with|goto|label|array|set|file|packed|div|mod|and|or|not|in|nil|true|false|try|except|finally|raise|constructor|destructor|inherited|property|class|operator|exit|break|continue)\\b"
+            "(?i)\\b(?:program|unit|uses|interface|implementation|begin|end|procedure|function|var|const)\\b",
+            "(?i)\\b(?:type|if|then|else|while|do|for|to|downto|repeat|until|case|of|record|with|goto)\\b",
+            "(?i)\\b(?:label|array|set|file|packed|div|mod|and|or|not|in|nil|true|false|try|except|finally)\\b",
+            "(?i)\\b(?:raise|constructor|destructor|inherited|property|class|operator|exit|break|continue)\\b"
           ]
         },
         {

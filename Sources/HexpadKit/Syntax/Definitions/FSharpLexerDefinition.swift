@@ -22,7 +22,14 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "(?<![\\w!'])(?:abstract|and|as|assert|base|begin|class|default|delegate|do|done|downcast|downto|elif|else|end|exception|extern|false|finally|fixed|for|fun|function|global|if|in|inherit|inline|interface|internal|lazy|match!|match|member|module|mutable|namespace|new|not|null|of|open|or|override|private|public|rec|return!|return|select|static|struct|then|to|true|try|type|upcast|use!|use|val|void|when|while|with|yield!|yield|let!|let)(?![\\w!'])"
+            "(?<![\\w!'])(?:abstract|and|as|assert|base|begin|class|default)(?![\\w!'])",
+            "(?<![\\w!'])(?:delegate|do|done|downcast|downto|elif|else|end|exception)(?![\\w!'])",
+            "(?<![\\w!'])(?:extern|false|finally|fixed|for|fun|function|global)(?![\\w!'])",
+            "(?<![\\w!'])(?:if|in|inherit|inline|interface|internal|lazy|match!)(?![\\w!'])",
+            "(?<![\\w!'])(?:match|member|module|mutable|namespace|new|not|null)(?![\\w!'])",
+            "(?<![\\w!'])(?:of|open|or|override|private|public|rec|return!|return)(?![\\w!'])",
+            "(?<![\\w!'])(?:select|static|struct|then|to|true|try|type|upcast|use!)(?![\\w!'])",
+            "(?<![\\w!'])(?:use|val|void|when|while|with|yield!|yield|let!|let)(?![\\w!'])"
           ]
         },
         {
@@ -43,13 +50,17 @@ extension LexerDefinition {
         {
           "name": "number",
           "patterns": [
-            "\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?)[uUlLfFmM]?\\b"
+            "\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+)[uUlLfFmM]?\\b",
+            "\\b(?:\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d+)?)[uUlLfFmM]?\\b"
           ]
         },
         {
           "name": "type",
           "patterns": [
-            "\\b(?:bool|byte|sbyte|char|decimal|double|float|int|int16|int32|int64|uint16|uint32|uint64|nativeint|unativeint|string|obj|unit|list|array|seq|option|voption|map|set|ResizeArray|Result|Async|Task|exn|bigint|Guid|DateTime|TimeSpan)\\b"
+            "\\b(?:bool|byte|sbyte|char|decimal|double|float|int|int16|int32)\\b",
+            "\\b(?:int64|uint16|uint32|uint64|nativeint|unativeint|string)\\b",
+            "\\b(?:obj|unit|list|array|seq|option|voption|map|set|ResizeArray)\\b",
+            "\\b(?:Result|Async|Task|exn|bigint|Guid|DateTime|TimeSpan)\\b"
           ]
         },
         {

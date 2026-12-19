@@ -26,6 +26,14 @@ public enum SymbolKind: String, Codable, CaseIterable {
     case attribute
 }
 
+/// The kind of line-oriented construct a foldable range rule opens.
+public enum FoldableRangeKind: String, Codable {
+    /// A Markdown ATX heading section (`#` through `######`). The fold starts
+    /// at the heading line and ends at the last line before the next heading
+    /// of the same or a shallower level, or at the end of the document.
+    case headingSection
+}
+
 /// A data-driven description of a language grammar.
 ///
 /// `LexerDefinition` is the serializable grammar description consumed by
@@ -93,23 +101,14 @@ public struct LexerDefinition: Codable, Equatable {
     /// the comment/bracket metadata format.
     public struct FoldableRangeRule: Codable, Equatable {
 
-        /// The kind of line-oriented construct the rule opens.
-        public enum Kind: String, Codable {
-            /// A Markdown ATX heading section (`#` through `######`). The fold
-            /// starts at the heading line and ends at the last line before the
-            /// next heading of the same or a shallower level, or at the end of
-            /// the document.
-            case headingSection
-        }
-
-        public let kind: Kind
+        public let kind: FoldableRangeKind
 
         /// Regex matching the line that opens the construct. It is the same
         /// expression the definition's highlighting rule uses, so the fold and
         /// highlight notions of a heading cannot drift apart.
         public let startPattern: String
 
-        public init(kind: Kind, startPattern: String) {
+        public init(kind: FoldableRangeKind, startPattern: String) {
             self.kind = kind
             self.startPattern = startPattern
         }
@@ -213,13 +212,13 @@ public enum LexerDefinitions {
         .xml,
         .shell,
         .swift,
-        .c,
+        .cDefinition,
         .cpp,
         .csharp,
         .java,
         .kotlin,
         .ruby,
-        .go,
+        .goDefinition,
         .rust,
         .php,
         .sql,
@@ -227,7 +226,7 @@ public enum LexerDefinitions {
         .toml,
         .ini,
         .lua,
-        .r,
+        .rDefinition,
         .perl,
         .matlab,
         .haskell,
@@ -251,7 +250,7 @@ public enum LexerDefinitions {
         .ada,
         .diff,
         .properties,
-        .d,
+        .dDefinition,
         .fortran,
         .lisp,
         .scheme,

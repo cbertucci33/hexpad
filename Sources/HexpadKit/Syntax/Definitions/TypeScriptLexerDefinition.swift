@@ -11,6 +11,20 @@ extension LexerDefinition {
     /// resource and would not ship in the built module. Keeping the grammar as
     /// an embedded string preserves the data-driven format while staying inside
     /// the Syntax scope.
+    /// The keyword and type regexes stay one pattern each (the legacy parity
+    /// table compares pattern arrays verbatim), concatenated across lines for
+    /// the line limit.
+    private static let typescriptKeywordPattern =
+        #"\\b(const|let|var|function|if|else|while|for|switch|case|break|continue|return|new|this|class|"#
+        + #"extends|interface|type|enum|implements|import|export|from|default|async|await|try|catch|finally|"#
+        + #"throw|typeof|instanceof|in|of|yield|declare|abstract|readonly|as|is|keyof|namespace|module|"#
+        + #"package)\\b"#
+
+    private static let typescriptTypePattern =
+        #"\\b(String|Number|Boolean|Object|Array|Function|Symbol|undefined|null|void|never|any|unknown|true|"#
+        + #"false|Promise|Map|Set|Partial|Required|Record|Pick|Omit|Exclude|Extract|NonNullable|ReturnType|"#
+        + #"Parameters|InstanceType)\\b"#
+
     public static let typescriptSource = #"""
     {
       "language": "TypeScript",
@@ -18,7 +32,7 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(const|let|var|function|if|else|while|for|switch|case|break|continue|return|new|this|class|extends|interface|type|enum|implements|import|export|from|default|async|await|try|catch|finally|throw|typeof|instanceof|in|of|yield|declare|abstract|readonly|as|is|keyof|namespace|module|package)\\b"
+            "\#(typescriptKeywordPattern)"
           ]
         },
         {
@@ -48,7 +62,7 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(String|Number|Boolean|Object|Array|Function|Symbol|undefined|null|void|never|any|unknown|true|false|Promise|Map|Set|Partial|Required|Record|Pick|Omit|Exclude|Extract|NonNullable|ReturnType|Parameters|InstanceType)\\b"
+            "\#(typescriptTypePattern)"
           ]
         }
       ],

@@ -21,7 +21,10 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:and|as|assert|asr|begin|class|constraint|do|done|downto|else|end|exception|external|false|for|fun|function|functor|if|in|include|inherit|initializer|land|lazy|let|lor|lsl|lsr|lxor|match|method|mod|module|mutable|new|nonrec|object|of|open|or|private|rec|sig|struct|then|to|true|try|type|val|virtual|when|while|with)\\b"
+            "\\b(?:and|as|assert|asr|begin|class|constraint|do|done|downto|else|end|exception)\\b",
+            "\\b(?:external|false|for|fun|function|functor|if|in|include|inherit|initializer|land|lazy)\\b",
+            "\\b(?:let|lor|lsl|lsr|lxor|match|method|mod|module|mutable|new|nonrec|object|of|open)\\b",
+            "\\b(?:or|private|rec|sig|struct|then|to|true|try|type|val|virtual|when|while|with)\\b"
           ]
         },
         {
@@ -41,13 +44,15 @@ extension LexerDefinition {
         {
           "name": "number",
           "patterns": [
-            "\\b(?:0[xX][0-9a-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d[\\d_]*)?)[lLn]?\\b"
+            "\\b(?:0[xX][0-9a-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+)[lLn]?\\b",
+            "\\b(?:\\d[\\d_]*(?:\\.\\d[\\d_]*)?(?:[eE][+-]?\\d[\\d_]*)?)[lLn]?\\b"
           ]
         },
         {
           "name": "type",
           "patterns": [
-            "\\b(?:int|float|string|bool|char|unit|list|array|option|bytes|int32|int64|nativeint|ref|exn|format|format4|format6|in_channel|out_channel|Result|Some|None|Ok|Error)\\b"
+            "\\b(?:int|float|string|bool|char|unit|list|array|option|bytes|int32|int64|nativeint)\\b",
+            "\\b(?:ref|exn|format|format4|format6|in_channel|out_channel|Result|Some|None|Ok|Error)\\b"
           ]
         },
         {

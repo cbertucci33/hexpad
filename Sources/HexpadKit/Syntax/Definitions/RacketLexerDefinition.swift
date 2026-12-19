@@ -21,7 +21,19 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "(?<![\\w!?*+\\-=<>/])(?:define-syntax-rule|define-syntax|define-values|define-struct|define/contract|define|lambda|letrec\\*|let-values|let\\*|letrec|let-syntax|letrec-syntax|let|cond|case|if|when|unless|do|require|provide|module\\*|module\\+|module|struct|syntax-rules|set!|begin|and|or|not|eq\\?|eqv\\?|equal\\?|car|cdr|cons|list|map|foldl|foldr|filter|apply|else|match-lambda|match\\*|match|quasiquote|unquote-splicing|unquote|quote|for/list|for/fold|for|values|void|call/cc|raise|error|displayln|printf|assert)(?![\\w!?*+\\-=<>/])"
+            "(?<![\\w!?*+\\-=<>/])(?:define-syntax-rule|define-syntax)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:define-values|define-struct)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:define/contract|define|lambda)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:letrec\\*|let-values|let\\*|letrec)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:let-syntax|letrec-syntax|let|cond|case|if|when|unless|do)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:require|provide|module\\*|module\\+)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:module|struct|syntax-rules)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:set!|begin|and|or|not|eq\\?)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:eqv\\?|equal\\?|car|cdr|cons|list)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:map|foldl|foldr|filter|apply)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:else|match-lambda|match\\*|match)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:quasiquote|unquote-splicing|unquote|quote|for/list|for/fold)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:for|values|void|call/cc|raise|error|displayln|printf|assert)(?![\\w!?*+\\-=<>/])"
           ]
         },
         {
@@ -46,7 +58,8 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(?:integer|exact-integer|number|real|rational|complex|boolean|string|symbol|keyword|char|bytes|vector|list|pair|procedure|hash|struct|port|void|any)\\b"
+            "\\b(?:integer|exact-integer|number|real|rational|complex|boolean|string|symbol)\\b",
+            "\\b(?:keyword|char|bytes|vector|list|pair|procedure|hash|struct|port|void|any)\\b"
           ]
         },
         {

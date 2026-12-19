@@ -17,7 +17,8 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(and|break|do|else|elseif|end|false|for|function|goto|if|in|local|nil|not|or|repeat|return|then|true|until|while)\\b"
+            "\\b(and|break|do|else|elseif|end|false|for|function|goto|if)\\b",
+            "\\b(in|local|nil|not|or|repeat|return|then|true|until|while)\\b"
           ]
         },
         {

@@ -19,7 +19,10 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:case|class|data|default|deriving|do|else|foreign|if|import|in|infix|infixl|infixr|instance|let|module|newtype|of|then|type|where|as|qualified|hiding|forall|mdo|rec|proc|family|role|pattern|static|via|stock|anyclass|signature)\\b"
+            "\\b(?:case|class|data|default|deriving|do|else|foreign|if|import)\\b",
+            "\\b(?:in|infix|infixl|infixr|instance|let|module|newtype|of)\\b",
+            "\\b(?:then|type|where|as|qualified|hiding|forall|mdo|rec|proc)\\b",
+            "\\b(?:family|role|pattern|static|via|stock|anyclass|signature)\\b"
           ]
         },
         {
@@ -43,7 +46,10 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(?:Int|Integer|Float|Double|Char|String|Bool|Maybe|Either|IO|Word|Word8|Word16|Word32|Word64|Int8|Int16|Int32|Int64|Ordering|Rational|Show|Eq|Ord|Read|Enum|Bounded|Functor|Applicative|Monad|Foldable|Traversable|Semigroup|Monoid|Text|ByteString|Map|Set|Seq|Vector|Array|Ratio|Complex)\\b"
+            "\\b(?:Int|Integer|Float|Double|Char|String|Bool|Maybe|Either|IO|Word|Word8)\\b",
+            "\\b(?:Word16|Word32|Word64|Int8|Int16|Int32|Int64|Ordering|Rational|Show|Eq)\\b",
+            "\\b(?:Ord|Read|Enum|Bounded|Functor|Applicative|Monad|Foldable|Traversable)\\b",
+            "\\b(?:Semigroup|Monoid|Text|ByteString|Map|Set|Seq|Vector|Array|Ratio|Complex)\\b"
           ]
         },
         {

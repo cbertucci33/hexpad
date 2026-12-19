@@ -19,7 +19,8 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:break|case|catch|classdef|continue|else|elseif|end|for|function|global|if|otherwise|parfor|persistent|return|spmd|switch|try|while|arguments|properties|methods|events|enumeration|import)\\b"
+            "\\b(?:break|case|catch|classdef|continue|else|elseif|end|for|function|global|if|otherwise|parfor)\\b",
+            "\\b(?:persistent|return|spmd|switch|try|while|arguments|properties|methods|events|enumeration|import)\\b"
           ]
         },
         {
@@ -43,7 +44,8 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(?:double|single|int8|int16|int32|int64|uint8|uint16|uint32|uint64|logical|char|string|cell|struct|table|timetable|function_handle|datetime|duration|calendarDuration|categorical)\\b"
+            "\\b(?:double|single|int8|int16|int32|int64|uint8|uint16|uint32|uint64|logical|char|string|cell)\\b",
+            "\\b(?:struct|table|timetable|function_handle|datetime|duration|calendarDuration|categorical)\\b"
           ]
         },
         {

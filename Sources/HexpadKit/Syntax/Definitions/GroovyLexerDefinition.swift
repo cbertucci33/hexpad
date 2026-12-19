@@ -19,7 +19,10 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:def|if|else|for|while|switch|case|break|continue|return|try|catch|finally|throw|throws|new|class|interface|trait|enum|package|import|extends|implements|static|final|void|public|private|protected|abstract|synchronized|volatile|transient|this|super|null|true|false|as|in|with|assert|instanceof|native|strictfp|default|goto|var)\\b"
+            "\\b(?:def|if|else|for|while|switch|case|break|continue|return|try|catch|finally|throw)\\b",
+            "\\b(?:throws|new|class|interface|trait|enum|package|import|extends|implements|static|final)\\b",
+            "\\b(?:void|public|private|protected|abstract|synchronized|volatile|transient|this|super)\\b",
+            "\\b(?:null|true|false|as|in|with|assert|instanceof|native|strictfp|default|goto|var)\\b"
           ]
         },
         {
@@ -47,7 +50,8 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(?:byte|short|int|long|float|double|boolean|char|String|Object|BigInteger|BigDecimal|List|Map|Set|Closure|Range|Number|Character|Boolean|Integer|Long|Float|Double|Class|File|Date|GString)\\b"
+            "\\b(?:byte|short|int|long|float|double|boolean|char|String|Object|BigInteger|BigDecimal|List|Map)\\b",
+            "\\b(?:Set|Closure|Range|Number|Character|Boolean|Integer|Long|Float|Double|Class|File|Date|GString)\\b"
           ]
         },
         {

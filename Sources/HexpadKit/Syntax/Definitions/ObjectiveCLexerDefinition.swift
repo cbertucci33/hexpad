@@ -35,8 +35,12 @@ extension LexerDefinition {
           "name": "keyword",
           "patterns": [
             "(?m)^[ \\t]*#(?:import|include|define|pragma|ifdef|ifndef|endif|if|else|elif|undef)\\b[^\\n]*",
-            "@(?:interface|implementation|protocol|end|property|synthesize|dynamic|selector|class|autoreleasepool|try|catch|finally|throw)\\b",
-            "\\b(?:if|else|for|while|do|switch|case|default|break|continue|return|void|int|char|float|double|long|short|unsigned|signed|const|static|struct|enum|union|typedef|sizeof|nil|YES|NO|self|super|in|out|inout)\\b"
+            "@(?:interface|implementation|protocol|end|property|synthesize)\\b",
+            "@(?:dynamic|selector|class|autoreleasepool|try|catch|finally|throw)\\b",
+            "\\b(?:if|else|for|while|do|switch|case|default|break)\\b",
+            "\\b(?:continue|return|void|int|char|float|double|long|short)\\b",
+            "\\b(?:unsigned|signed|const|static|struct|enum|union)\\b",
+            "\\b(?:typedef|sizeof|nil|YES|NO|self|super|in|out|inout)\\b"
           ]
         },
         {

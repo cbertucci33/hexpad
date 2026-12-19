@@ -11,6 +11,13 @@ extension LexerDefinition {
     /// resource and would not ship in the built module. Keeping the grammar as
     /// an embedded string preserves the data-driven format while staying inside
     /// the Syntax scope.
+    /// The keyword regex stays one pattern (the legacy parity table compares
+    /// pattern arrays verbatim), concatenated across lines for the line limit.
+    private static let swiftKeywordPattern =
+        #"\\b(func|let|var|if|else|guard|for|while|switch|case|return|class|struct|enum|protocol|extension|"#
+        + #"import|public|private|internal|static|final|override|init|deinit|self|nil|try|catch|throw|throws|"#
+        + #"async|await|defer|where|in|is|as|some|any)\\b"#
+
     public static let swiftSource = #"""
     {
       "language": "Swift",
@@ -18,7 +25,7 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(func|let|var|if|else|guard|for|while|switch|case|return|class|struct|enum|protocol|extension|import|public|private|internal|static|final|override|init|deinit|self|nil|try|catch|throw|throws|async|await|defer|where|in|is|as|some|any)\\b"
+            "\#(swiftKeywordPattern)"
           ]
         },
         {

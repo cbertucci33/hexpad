@@ -19,8 +19,12 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "(?i)\\b(?:if|elseif|else|for|foreach|while|do|switch|case|default|break|continue|return|throw|try|catch|finally|function|filter|param|begin|process|end|class|enum|in|from|using|namespace)\\b",
-            "(?i)\\b(?:Get|Set|New|Remove|Write|Read|Add|Clear|Copy|Move|Join|Split|Select|Where|ForEach|Sort|Measure|Test|Import|Export|Invoke|Start|Stop|Find|Format|Out|ConvertTo|ConvertFrom|Update|Rename|Restart|Enable|Disable|Assert|Compare|Register|Unregister)-[a-zA-Z][\\w-]*\\b"
+            "(?i)\\b(?:if|elseif|else|for|foreach|while|do|switch|case|default|break|continue|return|throw|try)\\b",
+            "(?i)\\b(?:catch|finally|function|filter|param|begin|process|end|class|enum|in|from|using|namespace)\\b",
+            "(?i)\\b(?:Get|Set|New|Remove|Write|Read|Add|Clear|Copy|Move|Join|Split)-[a-zA-Z][\\w-]*\\b",
+            "(?i)\\b(?:Select|Where|ForEach|Sort|Measure|Test|Import|Export|Invoke)-[a-zA-Z][\\w-]*\\b",
+            "(?i)\\b(?:Start|Stop|Find|Format|Out|ConvertTo|ConvertFrom|Update|Rename)-[a-zA-Z][\\w-]*\\b",
+            "(?i)\\b(?:Restart|Enable|Disable|Assert|Compare|Register|Unregister)-[a-zA-Z][\\w-]*\\b"
           ]
         },
         {

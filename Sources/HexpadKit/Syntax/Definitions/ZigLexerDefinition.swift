@@ -17,7 +17,13 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(?:addrspace|align|allowzero|and|anyframe|anytype|asm|async|await|break|callconv|catch|comptime|const|continue|defer|else|enum|errdefer|error|export|extern|fn|for|if|inline|linksection|nakedcc|noalias|noinline|nosuspend|not|opaque|or|orelse|packed|pub|resume|return|struct|suspend|switch|test|threadlocal|try|type|union|unreachable|usingnamespace|var|volatile|while|unwrap|true|false|null|undefined)\\b"
+            "\\b(?:addrspace|align|allowzero|and|anyframe|anytype|asm)\\b",
+            "\\b(?:async|await|break|callconv|catch|comptime|const)\\b",
+            "\\b(?:continue|defer|else|enum|errdefer|error|export)\\b",
+            "\\b(?:extern|fn|for|if|inline|linksection|nakedcc|noalias)\\b",
+            "\\b(?:noinline|nosuspend|not|opaque|or|orelse|packed|pub)\\b",
+            "\\b(?:resume|return|struct|suspend|switch|test|threadlocal)\\b",
+            "\\b(?:try|type|union|unreachable|usingnamespace|var|volatile|while|unwrap|true|false|null|undefined)\\b"
           ]
         },
         {
@@ -42,7 +48,10 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(?:i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f16|f32|f64|f80|f128|c_int|c_uint|c_long|c_ulong|c_longlong|c_ulonglong|c_short|c_ushort|bool|void|noreturn|anyerror|anyframe|anytype|comptime_int|comptime_float)\\b"
+            "\\b(?:i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f16)\\b",
+            "\\b(?:f32|f64|f80|f128|c_int|c_uint|c_long|c_ulong|c_longlong)\\b",
+            "\\b(?:c_ulonglong|c_short|c_ushort|bool|void|noreturn)\\b",
+            "\\b(?:anyerror|anyframe|anytype|comptime_int|comptime_float)\\b"
           ]
         },
         {

@@ -21,7 +21,22 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "(?<![\\w!?*+\\-=<>/])(?:def|defn|defn-|defmacro|defmulti|defmethod|defprotocol|defrecord|deftype|definterface|defonce|definline|fn|let|letfn|loop|recur|if|if-not|if-let|if-some|when|when-let|when-not|when-first|cond|condp|case|do|doseq|dotimes|for|while|try|catch|finally|throw|new|set!|quote|var|ns|require|import|use|refer|refer-clojure|in-ns|monitor-enter|monitor-exit|and|or|not|nil|true|false|some->|some->>|->|->>|as->|cond->|cond->>|doto|binding|with-open|with-local-vars|future|delay|promise|atom|agent|ref|memoize|partial|comp|juxt|complement|constantly|identity|apply|map|reduce|filter|remove|concat|into|assoc|dissoc|get|update|merge|select-keys|keys|vals|count|first|rest|next|seq|cons|list|vector|hash-map|hash-set|sorted-map|sorted-set|range|repeat|repeatedly|take|drop|take-while|drop-while|partition|group-by|sort|sort-by|distinct|flatten|interleave|interpose)(?![\\w!?*+\\-=<>/])"
+            "(?<![\\w!?*+\\-=<>/])(?:def|defn|defn-|defmacro|defmulti|defmethod|defprotocol)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:defrecord|deftype|definterface|defonce|definline|fn)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:let|letfn|loop|recur|if|if-not|if-let|if-some|when)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:when-let|when-not|when-first|cond|condp|case|do|doseq)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:dotimes|for|while|try|catch|finally|throw|new|set!|quote)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:var|ns|require|import|use|refer|refer-clojure|in-ns)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:monitor-enter|monitor-exit|and|or|not|nil|true|false)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:some->|some->>|->|->>|as->|cond->|cond->>|doto|binding)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:with-open|with-local-vars|future|delay|promise)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:atom|agent|ref|memoize|partial|comp|juxt|complement)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:constantly|identity|apply|map|reduce|filter|remove|concat)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:into|assoc|dissoc|get|update|merge|select-keys|keys)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:vals|count|first|rest|next|seq|cons|list|vector|hash-map)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:hash-set|sorted-map|sorted-set|range|repeat|repeatedly)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:take|drop|take-while|drop-while|partition|group-by)(?![\\w!?*+\\-=<>/])",
+            "(?<![\\w!?*+\\-=<>/])(?:sort|sort-by|distinct|flatten|interleave|interpose)(?![\\w!?*+\\-=<>/])"
           ]
         },
         {
@@ -45,7 +60,10 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(?:String|Long|Integer|Double|Float|Boolean|Character|Object|Number|BigDecimal|BigInteger|Ratio|PersistentVector|PersistentMap|PersistentList|PersistentSet|Atom|Ref|Agent|Keyword|Symbol|Var|IFn|ISeq|IPersistentMap|IPersistentVector|Exception|Throwable)\\b"
+            "\\b(?:String|Long|Integer|Double|Float|Boolean|Character|Object|Number)\\b",
+            "\\b(?:BigDecimal|BigInteger|Ratio|PersistentVector|PersistentMap)\\b",
+            "\\b(?:PersistentList|PersistentSet|Atom|Ref|Agent|Keyword|Symbol|Var)\\b",
+            "\\b(?:IFn|ISeq|IPersistentMap|IPersistentVector|Exception|Throwable)\\b"
           ]
         },
         {

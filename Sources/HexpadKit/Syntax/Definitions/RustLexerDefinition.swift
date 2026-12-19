@@ -14,7 +14,10 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(as|async|await|become|box|break|const|continue|crate|do|dyn|else|enum|extern|false|final|fn|for|if|impl|in|let|loop|macro|macro_rules|match|mod|move|mut|override|priv|pub|ref|return|self|Self|static|struct|super|trait|true|try|type|typeof|union|unsafe|unsized|use|virtual|where|while|yield)\\b"
+            "\\b(as|async|await|become|box|break|const|continue|crate|do|dyn|else|enum)\\b",
+            "\\b(extern|false|final|fn|for|if|impl|in|let|loop|macro|macro_rules|match|mod)\\b",
+            "\\b(move|mut|override|priv|pub|ref|return|self|Self|static|struct|super|trait)\\b",
+            "\\b(true|try|type|typeof|union|unsafe|unsized|use|virtual|where|while|yield)\\b"
           ]
         },
         {
@@ -32,13 +35,17 @@ extension LexerDefinition {
         {
           "name": "number",
           "patterns": [
-            "\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))?\\b"
+            "\\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+)(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))?\\b",
+            "\\b(?:\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))?\\b"
           ]
         },
         {
           "name": "type",
           "patterns": [
-            "\\b(bool|char|str|i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f32|f64|String|Vec|Option|Result|Box|Rc|Arc|RefCell|Cell|HashMap|HashSet|BTreeMap|BTreeSet|VecDeque|Cow|Path|PathBuf|OsStr|OsString|CString|CStr)\\b"
+            "\\b(bool|char|str|i8|i16|i32|i64|i128|isize|u8|u16|u32)\\b",
+            "\\b(u64|u128|usize|f32|f64|String|Vec|Option|Result|Box|Rc)\\b",
+            "\\b(Arc|RefCell|Cell|HashMap|HashSet|BTreeMap|BTreeSet)\\b",
+            "\\b(VecDeque|Cow|Path|PathBuf|OsStr|OsString|CString|CStr)\\b"
           ]
         },
         {

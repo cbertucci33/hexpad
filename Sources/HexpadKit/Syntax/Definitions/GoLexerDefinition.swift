@@ -14,7 +14,8 @@ extension LexerDefinition {
         {
           "name": "keyword",
           "patterns": [
-            "\\b(break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go|goto|if|import|interface|map|package|range|return|select|struct|switch|type|var|true|false|nil|iota)\\b"
+            "\\b(break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go|goto|if|import)\\b",
+            "\\b(interface|map|package|range|return|select|struct|switch|type|var|true|false|nil|iota)\\b"
           ]
         },
         {
@@ -38,7 +39,8 @@ extension LexerDefinition {
         {
           "name": "type",
           "patterns": [
-            "\\b(bool|byte|complex64|complex128|error|float32|float64|int|int8|int16|int32|int64|rune|string|uint|uint8|uint16|uint32|uint64|uintptr|any|comparable)\\b"
+            "\\b(bool|byte|complex64|complex128|error|float32|float64|int|int8|int16|int32)\\b",
+            "\\b(int64|rune|string|uint|uint8|uint16|uint32|uint64|uintptr|any|comparable)\\b"
           ]
         },
         {
@@ -65,7 +67,7 @@ extension LexerDefinition {
     """#
 
     /// The decoded Go definition. Decoding happens once, lazily.
-    public static let go: LexerDefinition = {
+    public static let goDefinition: LexerDefinition = {
         do {
             return try LexerDefinition(json: goSource)
         } catch {

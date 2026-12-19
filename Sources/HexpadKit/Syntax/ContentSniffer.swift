@@ -28,43 +28,9 @@ public enum ContentSniffer {
         let lines = sample.components(separatedBy: "\n")
         guard !lines.isEmpty else { return nil }
 
-        // 1. Shebang line. Specific interpreters are checked before the
-        // generic shell match so `env node`, `env ruby`, etc. never fall
-        // through to `.shell` via the `sh` substring.
-        if lines[0].hasPrefix("#!") {
-            let shebang = lines[0].lowercased()
-            if shebang.contains("python") { return .python }
-            if shebang.contains("perl") { return .perl }
-            if shebang.contains("ruby") { return .ruby }
-            if shebang.contains("node") { return .javascript }
-            if shebang.contains("php") { return .php }
-            if shebang.contains("bash") || shebang.contains("sh") { return .shell }
-        }
-
-        // 2. XML declaration
-        if sample.prefix(5).lowercased() == "<?xml" { return .xml }
-
-        // 2b. PHP prolog (including short open tags), after `<?xml` so XML
-        // declarations keep their language.
-        if sample.hasPrefix("<?") { return .php }
-
-        // 3. HTML doctype or html tag
-        if sample.hasPrefix("<!DOCTYPE html") || sample.hasPrefix("<html") { return .html }
-
-        // 4. JSON: starts with { and has "key": pattern
-        let trimmed = sample.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.hasPrefix("{") {
-            // Look for "key": pattern in first few lines
-            let firstLines = lines.prefix(10).joined(separator: " ")
-            if firstLines.contains("\"") && firstLines.contains(":") {
-                // More specific: look for "something":  (quote-colon)
-                for line in lines.prefix(10) {
-                    if line.contains("\":") {
-                        return .json
-                    }
-                }
-            }
-        }
+        if let shebang = shebangLanguage(in: lines[0]) { return shebang }
+        if let markup = markupLanguage(in: sample) { return markup }
+        if looksLikeJSON(sample, lines: lines) { return .json }
 
         // 5. Python: a `def`/`class` header ending in `:` followed by an
         // indented suite. Bare `import`/`def` counts are shared with Swift,
@@ -83,6 +49,41 @@ public enum ContentSniffer {
         if looksLikeCSS(sample) { return .css }
 
         return nil
+    }
+
+    /// 1. Shebang line. Specific interpreters are checked before the generic
+    /// shell match so `env node`, `env ruby`, etc. never fall through to
+    /// `.shell` via the `sh` substring.
+    private static func shebangLanguage(in firstLine: String) -> Language? {
+        guard firstLine.hasPrefix("#!") else { return nil }
+        let shebang = firstLine.lowercased()
+        if shebang.contains("python") { return .python }
+        if shebang.contains("perl") { return .perl }
+        if shebang.contains("ruby") { return .ruby }
+        if shebang.contains("node") { return .javascript }
+        if shebang.contains("php") { return .php }
+        if shebang.contains("bash") || shebang.contains("sh") { return .shell }
+        return nil
+    }
+
+    /// 2. Markup prologs, in precedence order: XML declaration, PHP prolog
+    /// (including short open tags, after `<?xml` so XML declarations keep
+    /// their language), then HTML doctype or html tag.
+    private static func markupLanguage(in sample: String) -> Language? {
+        if sample.prefix(5).lowercased() == "<?xml" { return .xml }
+        if sample.hasPrefix("<?") { return .php }
+        if sample.hasPrefix("<!DOCTYPE html") || sample.hasPrefix("<html") { return .html }
+        return nil
+    }
+
+    /// 4. JSON: starts with { and has a `"key":` pattern in the first lines.
+    private static func looksLikeJSON(_ sample: String, lines: [String]) -> Bool {
+        let trimmed = sample.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("{") else { return false }
+        let firstLines = lines.prefix(10).joined(separator: " ")
+        guard firstLines.contains("\"") && firstLines.contains(":") else { return false }
+        // More specific: look for "something":  (quote-colon)
+        return lines.prefix(10).contains { $0.contains("\":") }
     }
 
     private static func looksLikePython(_ lines: [String]) -> Bool {
