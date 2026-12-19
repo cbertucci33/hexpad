@@ -299,6 +299,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     /// decide whether it may take key status.
     @discardableResult
     private func restoreSession() -> Bool {
+        guard PreferencesStore.load().sessionSnapshotEnabled else { return false }
         guard let (tabs, index) = SessionStore.restore() else { return false }
         
         // Resolve the saved selection by identity in the pre-filter array.
