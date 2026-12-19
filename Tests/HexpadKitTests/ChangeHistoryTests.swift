@@ -48,14 +48,14 @@ final class ChangeHistoryTests: XCTestCase {
     // MARK: - Coalescing window (2s, pinned in ChangeHistoryModel)
 
     func testPureCoalescingDecisionAtWindowBoundaries() {
-        let t = date(1_000)
-        XCTAssertFalse(ChangeHistoryModel.shouldCoalesce(last: nil, current: t))
-        XCTAssertTrue(ChangeHistoryModel.shouldCoalesce(last: t, current: t.addingTimeInterval(0.5)))
-        XCTAssertTrue(ChangeHistoryModel.shouldCoalesce(last: t, current: t.addingTimeInterval(1.999)))
-        XCTAssertFalse(ChangeHistoryModel.shouldCoalesce(last: t, current: t.addingTimeInterval(2.0)))
-        XCTAssertFalse(ChangeHistoryModel.shouldCoalesce(last: t, current: t.addingTimeInterval(-1)),
+        let timestamp = date(1_000)
+        XCTAssertFalse(ChangeHistoryModel.shouldCoalesce(last: nil, current: timestamp))
+        XCTAssertTrue(ChangeHistoryModel.shouldCoalesce(last: timestamp, current: timestamp.addingTimeInterval(0.5)))
+        XCTAssertTrue(ChangeHistoryModel.shouldCoalesce(last: timestamp, current: timestamp.addingTimeInterval(1.999)))
+        XCTAssertFalse(ChangeHistoryModel.shouldCoalesce(last: timestamp, current: timestamp.addingTimeInterval(2.0)))
+        XCTAssertFalse(ChangeHistoryModel.shouldCoalesce(last: timestamp, current: timestamp.addingTimeInterval(-1)),
                        "out-of-order timestamps never coalesce")
-        XCTAssertTrue(ChangeHistoryModel.shouldCoalesce(last: t, current: t.addingTimeInterval(3),
+        XCTAssertTrue(ChangeHistoryModel.shouldCoalesce(last: timestamp, current: timestamp.addingTimeInterval(3),
                                                         window: 5),
                       "callers may narrow or widen the window")
     }

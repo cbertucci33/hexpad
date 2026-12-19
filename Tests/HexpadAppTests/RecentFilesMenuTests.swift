@@ -70,35 +70,35 @@ final class RecentFilesMenuTests: XCTestCase {
     }
 
     func testOpenAllRecentFilesOpensEveryFixtureRecent() throws {
-        let a = try writeFixtureFile("a.txt", contents: "A")
-        let b = try writeFixtureFile("b.txt", contents: "B")
-        try SessionStore.saveRecents([a.path, b.path])
+        let firstFile = try writeFixtureFile("a.txt", contents: "A")
+        let secondFile = try writeFixtureFile("b.txt", contents: "B")
+        try SessionStore.saveRecents([firstFile.path, secondFile.path])
 
         let fresh = freshDelegate()
         let before = controller.tabStore.count
         fresh.openAllRecentFiles()
 
         XCTAssertEqual(controller.tabStore.count, before + 2)
-        XCTAssertTrue(controller.tabStore.documents.contains { $0.filePath?.path == a.path })
-        XCTAssertTrue(controller.tabStore.documents.contains { $0.filePath?.path == b.path })
+        XCTAssertTrue(controller.tabStore.documents.contains { $0.filePath?.path == firstFile.path })
+        XCTAssertTrue(controller.tabStore.documents.contains { $0.filePath?.path == secondFile.path })
     }
 
     func testRestoreRecentClosedFileReopensNewestClosed() throws {
-        let a = try writeFixtureFile("a.txt", contents: "A")
-        let b = try writeFixtureFile("b.txt", contents: "B")
-        try SessionStore.saveRecents([a.path, b.path])
+        let firstFile = try writeFixtureFile("a.txt", contents: "A")
+        let secondFile = try writeFixtureFile("b.txt", contents: "B")
+        try SessionStore.saveRecents([firstFile.path, secondFile.path])
 
         let fresh = freshDelegate()
         fresh.restoreRecentClosedFile()
 
         // Recents are newest-first and nothing is open, so the newest entry
-        // `a` is reopened.
-        XCTAssertTrue(controller.tabStore.documents.contains { $0.filePath?.path == a.path })
+        // `firstFile` is reopened.
+        XCTAssertTrue(controller.tabStore.documents.contains { $0.filePath?.path == firstFile.path })
     }
 
     func testEmptyRecentFilesListClearsValidation() throws {
-        let a = try writeFixtureFile("a.txt", contents: "A")
-        try SessionStore.saveRecents([a.path])
+        let recentFile = try writeFixtureFile("a.txt", contents: "A")
+        try SessionStore.saveRecents([recentFile.path])
         let fresh = freshDelegate()
 
         let openRecent = try XCTUnwrap(delegate.makeFileMenu().item(withTitle: "Open Recent")?.submenu)

@@ -44,14 +44,14 @@ final class BraceMenuTests: XCTestCase {
 
     func testSearchMenuHasBraceItemsWithExpectedWiring() throws {
         let menu = try searchMenu()
-        let go = try XCTUnwrap(menu.item(withTitle: "Go to Matching Brace"))
+        let goToBraceItem = try XCTUnwrap(menu.item(withTitle: "Go to Matching Brace"))
         let inner = try XCTUnwrap(menu.item(withTitle: "Select All In-between"))
 
-        XCTAssertEqual(go.action, #selector(MainWindowController.goToMatchingBrace(_:)))
+        XCTAssertEqual(goToBraceItem.action, #selector(MainWindowController.goToMatchingBrace(_:)))
         XCTAssertEqual(inner.action, #selector(MainWindowController.selectAllInBetweenBraces(_:)))
-        XCTAssertNil(go.target, "brace navigation resolves through the responder chain")
+        XCTAssertNil(goToBraceItem.target, "brace navigation resolves through the responder chain")
         XCTAssertNil(inner.target)
-        XCTAssertEqual(go.keyEquivalent, "", "no invented chord for Go to Matching Brace")
+        XCTAssertEqual(goToBraceItem.keyEquivalent, "", "no invented chord for Go to Matching Brace")
         XCTAssertEqual(inner.keyEquivalent, "", "no invented chord for Select All In-between")
 
         // Grouped with the other Search navigation commands, in menu order.
@@ -68,19 +68,19 @@ final class BraceMenuTests: XCTestCase {
     func testBraceItemsValidateAgainstFocusedBuffer() throws {
         let controller = makeController()
         let menu = try searchMenu()
-        let go = try XCTUnwrap(menu.item(withTitle: "Go to Matching Brace"))
+        let goToBraceItem = try XCTUnwrap(menu.item(withTitle: "Go to Matching Brace"))
         let inner = try XCTUnwrap(menu.item(withTitle: "Select All In-between"))
 
         let document = try XCTUnwrap(controller.tabStore.selectedDocument)
-        XCTAssertFalse(controller.validateMenuItem(go), "empty buffer has no bracket to match")
+        XCTAssertFalse(controller.validateMenuItem(goToBraceItem), "empty buffer has no bracket to match")
         XCTAssertFalse(controller.validateMenuItem(inner))
 
         document.replaceAllText(with: "{ value }")
-        XCTAssertTrue(controller.validateMenuItem(go))
+        XCTAssertTrue(controller.validateMenuItem(goToBraceItem))
         XCTAssertTrue(controller.validateMenuItem(inner))
 
         controller.tabStore.documents.removeAll()
-        XCTAssertFalse(controller.validateMenuItem(go), "no focused buffer")
+        XCTAssertFalse(controller.validateMenuItem(goToBraceItem), "no focused buffer")
         XCTAssertFalse(controller.validateMenuItem(inner))
     }
 

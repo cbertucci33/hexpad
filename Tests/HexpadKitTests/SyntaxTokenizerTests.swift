@@ -78,10 +78,10 @@ final class SyntaxTokenizerTests: XCTestCase {
 
     func testThemeAvailability() {
         for theme in HexpadTheme.allCases {
-            let t = theme.theme
-            XCTAssertFalse(t.name.isEmpty)
-            XCTAssertNotNil(t.background)
-            XCTAssertNotNil(t.foreground)
+            let themeValue = theme.theme
+            XCTAssertFalse(themeValue.name.isEmpty)
+            XCTAssertNotNil(themeValue.background)
+            XCTAssertNotNil(themeValue.foreground)
         }
     }
 

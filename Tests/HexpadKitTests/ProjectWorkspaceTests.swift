@@ -8,7 +8,15 @@ final class ProjectWorkspaceTests: XCTestCase {
     // MARK: - testParseReadsContainersAndFiles
 
     func testParseReadsContainersAndFiles() throws {
-        let xml = "<project name=\"Demo\"><container name=\"src\"><file name=\"/tmp/a/one.swift\"/><file name=\"/tmp/a/two.swift\"/></container><file name=\"/tmp/readme.md\"/></project>"
+        let xml = """
+        <project name="Demo">
+        <container name="src">
+        <file name="/tmp/a/one.swift"/>
+        <file name="/tmp/a/two.swift"/>
+        </container>
+        <file name="/tmp/readme.md"/>
+        </project>
+        """
         let workspace = try ProjectWorkspace.parse(xml: xml)
 
         XCTAssertEqual(workspace.name, "Demo")
@@ -30,33 +38,33 @@ final class ProjectWorkspaceTests: XCTestCase {
     // MARK: - testXMLRoundTripPreservesTree
 
     func testXMLRoundTripPreservesTree() throws {
-        var ws = ProjectWorkspace(name: "Proj")
-        let src = ws.addContainer(named: "src", to: nil)
-        let lib = ws.addContainer(named: "lib", to: nil)
-        _ = ws.addFile(path: "/tmp/a/one.swift", to: src.id)
-        _ = ws.addFile(path: "/tmp/a/two.swift", to: src.id)
-        _ = ws.addFile(path: "/tmp/lib/main.swift", to: lib.id)
+        var workspace = ProjectWorkspace(name: "Proj")
+        let sourceContainer = workspace.addContainer(named: "src", to: nil)
+        let libraryContainer = workspace.addContainer(named: "lib", to: nil)
+        _ = workspace.addFile(path: "/tmp/a/one.swift", to: sourceContainer.id)
+        _ = workspace.addFile(path: "/tmp/a/two.swift", to: sourceContainer.id)
+        _ = workspace.addFile(path: "/tmp/lib/main.swift", to: libraryContainer.id)
 
-        let parsed = try ProjectWorkspace.parse(xml: ws.xmlDocument())
-        XCTAssertEqual(parsed, ws)
+        let parsed = try ProjectWorkspace.parse(xml: workspace.xmlDocument())
+        XCTAssertEqual(parsed, workspace)
     }
 
     // MARK: - testEditsRemoveRenameAndReorder
 
     func testEditsRemoveRenameAndReorder() {
-        var ws = ProjectWorkspace(name: "P")
-        _ = ws.addContainer(named: "a", to: nil)
-        let b = ws.addContainer(named: "b", to: nil)
+        var workspace = ProjectWorkspace(name: "P")
+        _ = workspace.addContainer(named: "a", to: nil)
+        let secondContainer = workspace.addContainer(named: "b", to: nil)
 
-        XCTAssertEqual(ws.roots.map(\.name), ["a", "b"])
+        XCTAssertEqual(workspace.roots.map(\.name), ["a", "b"])
 
-        XCTAssertTrue(ws.rename(id: b.id, to: "c"))
-        XCTAssertEqual(ws.roots[1].name, "c")
+        XCTAssertTrue(workspace.rename(id: secondContainer.id, to: "c"))
+        XCTAssertEqual(workspace.roots[1].name, "c")
 
-        XCTAssertTrue(ws.moveUp(id: b.id))
-        XCTAssertEqual(ws.roots.map(\.name), ["c", "a"])
+        XCTAssertTrue(workspace.moveUp(id: secondContainer.id))
+        XCTAssertEqual(workspace.roots.map(\.name), ["c", "a"])
 
-        XCTAssertTrue(ws.remove(id: b.id))
-        XCTAssertEqual(ws.roots.map(\.name), ["a"])
+        XCTAssertTrue(workspace.remove(id: secondContainer.id))
+        XCTAssertEqual(workspace.roots.map(\.name), ["a"])
     }
 }

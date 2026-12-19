@@ -25,9 +25,11 @@ final class GeometryHarnessTests: XCTestCase {
             XCTAssertTrue(subview.frame.minY >= 0,
                           "status bar subview \(subview) has minY \(subview.frame.minY) < 0")
             XCTAssertTrue(subview.frame.maxX <= statusBar.bounds.width,
-                          "status bar subview \(subview) has maxX \(subview.frame.maxX) > width \(statusBar.bounds.width)")
+                          "status bar subview \(subview) has maxX \(subview.frame.maxX) "
+                          + "> width \(statusBar.bounds.width)")
             XCTAssertTrue(subview.frame.maxY <= statusBar.bounds.height,
-                          "status bar subview \(subview) has maxY \(subview.frame.maxY) > height \(statusBar.bounds.height)")
+                          "status bar subview \(subview) has maxY \(subview.frame.maxY) "
+                          + "> height \(statusBar.bounds.height)")
         }
     }
 
@@ -54,19 +56,24 @@ final class GeometryHarnessTests: XCTestCase {
         XCTAssertEqual(buttons.count, 3, "reloadTabs() must build one button per stored document")
 
         for button in buttons {
-            XCTAssertTrue(button.frame.minX >= 0, "tab button \(button) has minX \(button.frame.minX) < 0")
-            XCTAssertTrue(button.frame.minY >= 0, "tab button \(button) has minY \(button.frame.minY) < 0")
-            XCTAssertTrue(button.frame.maxX <= bar.bounds.width, "tab button \(button) has maxX \(button.frame.maxX) > width \(bar.bounds.width)")
-            XCTAssertTrue(button.frame.maxY <= bar.bounds.height, "tab button \(button) has maxY \(button.frame.maxY) > height \(bar.bounds.height)")
+            XCTAssertTrue(button.frame.minX >= 0,
+                          "tab button \(button) has minX \(button.frame.minX) < 0")
+            XCTAssertTrue(button.frame.minY >= 0,
+                          "tab button \(button) has minY \(button.frame.minY) < 0")
+            XCTAssertTrue(button.frame.maxX <= bar.bounds.width,
+                          "tab button \(button) has maxX \(button.frame.maxX) > width \(bar.bounds.width)")
+            XCTAssertTrue(button.frame.maxY <= bar.bounds.height,
+                          "tab button \(button) has maxY \(button.frame.maxY) > height \(bar.bounds.height)")
         }
 
         let sorted = buttons.sorted { $0.frame.minX < $1.frame.minX }
         XCTAssertEqual(sorted.count, 3)
-        for i in 1..<sorted.count {
-            let previous = sorted[i - 1]
-            let next = sorted[i]
+        for index in 1..<sorted.count {
+            let previous = sorted[index - 1]
+            let next = sorted[index]
             XCTAssertTrue(next.frame.minX >= previous.frame.maxX + tabSpacing,
-                          "adjacent tab buttons overlap: previous ends at \(previous.frame.maxX), next starts at \(next.frame.minX), expected >= \(previous.frame.maxX + tabSpacing)")
+                          "adjacent tab buttons overlap: previous ends at \(previous.frame.maxX), "
+                          + "next starts at \(next.frame.minX), expected >= \(previous.frame.maxX + tabSpacing)")
         }
     }
 
@@ -75,7 +82,8 @@ final class GeometryHarnessTests: XCTestCase {
         let (bar, store) = makeBar(for: documents)
 
         XCTAssertEqual(store.count, 3)
-        XCTAssertEqual(tabButtons(in: bar).count, 3, "the bar must render one button per stored document after reloadTabs()")
+        XCTAssertEqual(tabButtons(in: bar).count, 3,
+                       "the bar must render one button per stored document after reloadTabs()")
     }
 
     // MARK: - FindBar
@@ -112,9 +120,11 @@ final class GeometryHarnessTests: XCTestCase {
             XCTAssertTrue(subview.frame.minY >= 0,
                           "replace-bar subview \(subview) has minY \(subview.frame.minY) < 0")
             XCTAssertTrue(subview.frame.maxX <= bar.bounds.width,
-                          "replace-bar subview \(subview) has maxX \(subview.frame.maxX) > width \(bar.bounds.width)")
+                          "replace-bar subview \(subview) has maxX \(subview.frame.maxX) "
+                          + "> width \(bar.bounds.width)")
             XCTAssertTrue(subview.frame.maxY <= bar.bounds.height,
-                          "replace-bar subview \(subview) has maxY \(subview.frame.maxY) > height \(bar.bounds.height)")
+                          "replace-bar subview \(subview) has maxY \(subview.frame.maxY) "
+                          + "> height \(bar.bounds.height)")
         }
         XCTAssertTrue(bar.replaceField.frame.maxY <= bar.bounds.height,
                       "replacement field clipped: maxY \(bar.replaceField.frame.maxY) > height \(bar.bounds.height)")
@@ -127,9 +137,11 @@ final class GeometryHarnessTests: XCTestCase {
         bar.layoutSubtreeIfNeeded()
 
         XCTAssertTrue(bar.searchField.frame.maxY <= bar.bounds.height,
-                      "query field clipped at wide width: maxY \(bar.searchField.frame.maxY) > height \(bar.bounds.height)")
+                      "query field clipped at wide width: maxY \(bar.searchField.frame.maxY) "
+                      + "> height \(bar.bounds.height)")
         XCTAssertTrue(bar.replaceField.frame.maxY <= bar.bounds.height,
-                      "replacement field clipped at wide width: maxY \(bar.replaceField.frame.maxY) > height \(bar.bounds.height)")
+                      "replacement field clipped at wide width: maxY \(bar.replaceField.frame.maxY) "
+                      + "> height \(bar.bounds.height)")
         XCTAssertEqual(bar.searchField.frame.minY, bar.replaceField.frame.minY,
                        "wide layout must put both query fields on one row")
     }

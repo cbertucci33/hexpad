@@ -34,26 +34,22 @@ final class TabContextMenuTests: XCTestCase {
                                       clickCount: 1,
                                       pressure: 0)!
         button.rightMouseDown(with: down)
-        let up = NSEvent.mouseEvent(with: .rightMouseUp,
-                                    location: point,
-                                    modifierFlags: [],
-                                    timestamp: 0,
-                                    windowNumber: 0,
-                                    context: nil,
-                                    eventNumber: 0,
-                                    clickCount: 1,
-                                    pressure: 0)!
-        button.rightMouseUp(with: up)
+        let upEvent = NSEvent.mouseEvent(with: .rightMouseUp,
+                                         location: point,
+                                         modifierFlags: [],
+                                         timestamp: 0,
+                                         windowNumber: 0,
+                                         context: nil,
+                                         eventNumber: 0,
+                                         clickCount: 1,
+                                         pressure: 0)!
+        button.rightMouseUp(with: upEvent)
     }
 
     // MARK: - Structure
 
-    func testContextMenuHasExpectedTitlesOrderAndTargets() {
-        let (controller, _) = makeController()
-        let delegate = HexpadAppDelegate()
-        let menu = controller.buildTabContextMenu(for: 0, delegate: delegate)
-
-        XCTAssertEqual(menu.items.map(\.title), [
+    private func expectedTabMenuTitles() -> [String] {
+        [
             "Close Tab", "Close All Tabs", "Close All but Active Document",
             "Close All to the Left", "Close All to the Right", "Close All Unchanged",
             "",
@@ -67,12 +63,10 @@ final class TabContextMenuTests: XCTestCase {
             "Read-Only",
             "",
             "Sort By"
-        ])
-        XCTAssertEqual(menu.items.indices.filter { menu.items[$0].isSeparatorItem },
-                       [6, 13, 15, 21])
+        ]
+    }
 
-        // Delegate commands keep the File menu's explicit target so
-        // validation reaches HexpadAppDelegate.validateMenuItem.
+    private func assertDelegateActions(_ menu: NSMenu, delegate: HexpadAppDelegate) {
         let delegateActions: [(String, Selector)] = [
             ("Close Tab", #selector(HexpadAppDelegate.closeTab)),
             ("Close All Tabs", #selector(HexpadAppDelegate.closeAllTabs)),
@@ -92,12 +86,9 @@ final class TabContextMenuTests: XCTestCase {
             XCTAssertTrue(item?.target === delegate, "\(title) targets the delegate")
             XCTAssertEqual(item?.action, action, title)
         }
+    }
 
-        // Read-Only is the checkmarked toggle of the focused document.
-        XCTAssertEqual(menu.item(withTitle: "Read-Only")?.state, .off,
-                       "a focused writable document shows the toggle off")
-
-        // Controller commands stay nil-targeted, exactly like File/View.
+    private func assertResponderActions(_ menu: NSMenu) {
         let responderActions: [(String, Selector)] = [
             ("Reload from Disk", #selector(MainWindowController.reloadActiveDocument(_:))),
             ("Print…", #selector(MainWindowController.printDocument(_:))),
@@ -110,22 +101,27 @@ final class TabContextMenuTests: XCTestCase {
             XCTAssertNil(item?.target, "\(title) resolves through the responder chain")
             XCTAssertEqual(item?.action, action, title)
         }
+    }
 
-        // Sort By mirrors Window > Sort By: the same ten commands, the same
-        // representedObject/tag encoding, and nil targets.
+    private func assertSortBySubmenu(_ menu: NSMenu) {
         let sortBy = menu.item(withTitle: "Sort By")
         XCTAssertNotNil(sortBy?.submenu, "Sort By has a submenu")
-        let expectedSortCommands: [(title: String, key: TabSortKey, ascending: Bool)] = [
-            ("Name (Ascending)", .name, true),
-            ("Name (Descending)", .name, false),
-            ("Path (Ascending)", .path, true),
-            ("Path (Descending)", .path, false),
-            ("Type (Ascending)", .type, true),
-            ("Type (Descending)", .type, false),
-            ("Length (Ascending)", .length, true),
-            ("Length (Descending)", .length, false),
-            ("Modified (Ascending)", .modified, true),
-            ("Modified (Descending)", .modified, false)
+        struct ExpectedSortCommand {
+            let title: String
+            let key: TabSortKey
+            let ascending: Bool
+        }
+        let expectedSortCommands: [ExpectedSortCommand] = [
+            ExpectedSortCommand(title: "Name (Ascending)", key: .name, ascending: true),
+            ExpectedSortCommand(title: "Name (Descending)", key: .name, ascending: false),
+            ExpectedSortCommand(title: "Path (Ascending)", key: .path, ascending: true),
+            ExpectedSortCommand(title: "Path (Descending)", key: .path, ascending: false),
+            ExpectedSortCommand(title: "Type (Ascending)", key: .type, ascending: true),
+            ExpectedSortCommand(title: "Type (Descending)", key: .type, ascending: false),
+            ExpectedSortCommand(title: "Length (Ascending)", key: .length, ascending: true),
+            ExpectedSortCommand(title: "Length (Descending)", key: .length, ascending: false),
+            ExpectedSortCommand(title: "Modified (Ascending)", key: .modified, ascending: true),
+            ExpectedSortCommand(title: "Modified (Descending)", key: .modified, ascending: false)
         ]
         XCTAssertEqual(sortBy?.submenu?.items.map(\.title), expectedSortCommands.map(\.title))
         for (item, command) in zip(sortBy!.submenu!.items, expectedSortCommands) {
@@ -134,13 +130,20 @@ final class TabContextMenuTests: XCTestCase {
             XCTAssertEqual(item.representedObject as? String, command.key.rawValue)
             XCTAssertEqual(item.tag, command.ascending ? 1 : 0)
         }
+    }
 
-        // Genuinely-absent N++ commands, verified against the tree: this slice
-        // does not ship Clone to Other View or Move to New Instance.
-        let titles = menu.items.map(\.title)
-        for absent in ["Clone to Other View", "Move to New Instance"] {
-            XCTAssertFalse(titles.contains(absent), "\(absent) is not in this slice")
-        }
+    func testContextMenuHasExpectedTitlesOrderAndTargets() {
+        let (controller, _) = makeController()
+        let delegate = HexpadAppDelegate()
+        let menu = controller.buildTabContextMenu(for: 0, delegate: delegate)
+
+        XCTAssertEqual(menu.items.map(\.title), expectedTabMenuTitles())
+        XCTAssertEqual(menu.items.indices.filter { menu.items[$0].isSeparatorItem }, [6, 13, 15, 21])
+        assertDelegateActions(menu, delegate: delegate)
+        XCTAssertEqual(menu.item(withTitle: "Read-Only")?.state, .off,
+                       "a focused writable document shows the toggle off")
+        assertResponderActions(menu)
+        assertSortBySubmenu(menu)
     }
 
     func testOpenContainingFolderSubmenuMatchesFileMenu() {

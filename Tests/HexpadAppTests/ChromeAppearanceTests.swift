@@ -125,16 +125,16 @@ final class ChromeAppearanceTests: XCTestCase {
     /// translucent system colour (labelColor in Dark) is judged by what it
     /// actually paints, not by its raw components.
     private func luminance(of color: NSColor?, over background: NSColor?) -> CGFloat {
-        guard let fg = color?.usingColorSpace(.sRGB),
-              let bg = background?.usingColorSpace(.sRGB) else { return -1 }
-        let alpha = fg.alphaComponent
+        guard let foregroundColor = color?.usingColorSpace(.sRGB),
+              let backgroundColor = background?.usingColorSpace(.sRGB) else { return -1 }
+        let alpha = foregroundColor.alphaComponent
         func blend(_ foreground: CGFloat, _ behind: CGFloat) -> CGFloat {
             foreground * alpha + behind * (1 - alpha)
         }
-        let r = blend(fg.redComponent, bg.redComponent)
-        let g = blend(fg.greenComponent, bg.greenComponent)
-        let b = blend(fg.blueComponent, bg.blueComponent)
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        let red = blend(foregroundColor.redComponent, backgroundColor.redComponent)
+        let green = blend(foregroundColor.greenComponent, backgroundColor.greenComponent)
+        let blue = blend(foregroundColor.blueComponent, backgroundColor.blueComponent)
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
     }
 
     /// The selected tab's caption must stay readable on

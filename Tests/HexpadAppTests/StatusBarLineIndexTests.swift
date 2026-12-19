@@ -46,16 +46,22 @@ final class StatusBarLineIndexTests: XCTestCase {
 
     // MARK: - Supplied index equals the cached path
 
+    private struct TextShapeCase {
+        let name: String
+        let text: String
+        let carets: [Int]
+    }
+
     func testExplicitIndexMatchesCachedPathForEveryTextShape() throws {
         let crlfConverted = EOLDetective.converting("one\r\ntwo\r\nline three\r\n",
                                                     to: EOLDetective.lf)
-        let cases: [(name: String, text: String, carets: [Int])] = [
-            ("empty text", "", [0]),
-            ("single line", "hello", [0, 2, 5]),
-            ("trailing newline", "one\ntwo\n", [0, 3, 4, 7, 8]),
-            ("CRLF converted to LF", crlfConverted, [0, 3, 4, 7, 8, 18, 19]),
-            ("emoji and unicode", "a😀b\ncafé\n𝄞x", [0, 1, 3, 4, 5, 9, 10, 13]),
-            ("line boundaries", "alpha\nbeta\ngamma", [0, 5, 6, 10, 11, 16])
+        let cases: [TextShapeCase] = [
+            TextShapeCase(name: "empty text", text: "", carets: [0]),
+            TextShapeCase(name: "single line", text: "hello", carets: [0, 2, 5]),
+            TextShapeCase(name: "trailing newline", text: "one\ntwo\n", carets: [0, 3, 4, 7, 8]),
+            TextShapeCase(name: "CRLF converted to LF", text: crlfConverted, carets: [0, 3, 4, 7, 8, 18, 19]),
+            TextShapeCase(name: "emoji and unicode", text: "a😀b\ncafé\n𝄞x", carets: [0, 1, 3, 4, 5, 9, 10, 13]),
+            TextShapeCase(name: "line boundaries", text: "alpha\nbeta\ngamma", carets: [0, 5, 6, 10, 11, 16])
         ]
 
         for testCase in cases {
@@ -180,9 +186,9 @@ final class StatusBarLineIndexTests: XCTestCase {
 
     /// The bar's fields are laid out by horizontal origin, so a test can find
     /// one without depending on the value it displays.
-    private func statusField(atX x: CGFloat, in bar: StatusBar) throws -> NSTextField {
-        try XCTUnwrap(bar.subviews.compactMap { $0 as? NSTextField }.first { $0.frame.minX == x },
-                      "status bar field at x=\(x) is missing")
+    private func statusField(atX xPosition: CGFloat, in bar: StatusBar) throws -> NSTextField {
+        try XCTUnwrap(bar.subviews.compactMap { $0 as? NSTextField }.first { $0.frame.minX == xPosition },
+                      "status bar field at x=\(xPosition) is missing")
     }
 
     private func mouseDownEvent() throws -> NSEvent {

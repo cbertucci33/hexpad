@@ -74,11 +74,11 @@ final class TabStoreTests: XCTestCase {
     /// the active tab and "unchanged" filtered by the dirty flag.
     func testCloseScopesFollowTabOrderAndDirtyState() {
         let store = TabStore()
-        let a = DocumentModel(text: "a")
-        let b = DocumentModel(text: "b")
-        let c = DocumentModel(text: "c")
-        let d = DocumentModel(text: "d")
-        [a, b, c, d].forEach(store.addDocument)
+        let firstDocument = DocumentModel(text: "a")
+        let secondDocument = DocumentModel(text: "b")
+        let thirdDocument = DocumentModel(text: "c")
+        let fourthDocument = DocumentModel(text: "d")
+        [firstDocument, secondDocument, thirdDocument, fourthDocument].forEach(store.addDocument)
         store.selectDocument(at: 2) // c is active
 
         XCTAssertEqual(store.documents(matching: .allButActive).map(\.text), ["a", "b", "d"])
@@ -88,7 +88,7 @@ final class TabStoreTests: XCTestCase {
         XCTAssertEqual(store.documents(matching: .toRightOfActive).map(\.text), ["d"])
         XCTAssertEqual(store.documents(matching: .unchanged).map(\.text), ["a", "b", "c", "d"])
 
-        b.setModified(true)
+        secondDocument.setModified(true)
         XCTAssertEqual(store.documents(matching: .unchanged).map(\.text), ["a", "c", "d"],
                        "dirty tabs stay open")
 

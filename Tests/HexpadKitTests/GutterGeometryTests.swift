@@ -73,29 +73,49 @@ final class GutterGeometryTests: XCTestCase {
     // MARK: - rowOriginY
 
     func testRowOriginUnflippedPassesThrough() {
-        let y = GutterGeometry.rowOriginY(textViewHeight: 500, lineHeight: 18, rowHeight: 12,
-                                          viewHeight: 500, flipped: false, topY: 100)
-        XCTAssertEqual(y, 100)
+        let rowOrigin = GutterGeometry.rowOriginY(textViewHeight: 500, lineHeight: 18, rowHeight: 12,
+                                                   viewHeight: 500, flipped: false, topY: 100)
+        XCTAssertEqual(rowOrigin, 100)
     }
 
     func testRowOriginFlippedAlignsTopEdges() {
         // Text view and gutter same height; row top in text space (topY) maps
         // so that the number's TOP sits at the line's top visually.
-        let viewH: CGFloat = 500, lineH: CGFloat = 18, rowH: CGFloat = 12
-        let y = GutterGeometry.rowOriginY(textViewHeight: viewH, lineHeight: lineH, rowHeight: rowH,
-                                          viewHeight: viewH, flipped: true, topY: 0)
+        let viewHeight: CGFloat = 500
+        let lineHeight: CGFloat = 18
+        let rowHeight: CGFloat = 12
+        let rowOrigin = GutterGeometry.rowOriginY(
+            textViewHeight: viewHeight,
+            lineHeight: lineHeight,
+            rowHeight: rowHeight,
+            viewHeight: viewHeight,
+            flipped: true,
+            topY: 0
+        )
         // Line 1 occupies [0,18] flipped → [482,500] ours; number drawn bottom-up
         // at 488 puts its top at 500 == line top.
-        XCTAssertEqual(y, viewH - rowH)
+        XCTAssertEqual(rowOrigin, viewHeight - rowHeight)
     }
 
     func testRowOriginMonotonicInTopY() {
         // Deeper lines must map to strictly lower Y in our non-flipped space.
-        let a = GutterGeometry.rowOriginY(textViewHeight: 500, lineHeight: 18, rowHeight: 12,
-                                          viewHeight: 500, flipped: true, topY: 0)
-        let b = GutterGeometry.rowOriginY(textViewHeight: 500, lineHeight: 24, rowHeight: 12,
-                                          viewHeight: 500, flipped: true, topY: 18)
-        XCTAssertGreaterThan(a, b)
+        let firstLineOrigin = GutterGeometry.rowOriginY(
+            textViewHeight: 500,
+            lineHeight: 18,
+            rowHeight: 12,
+            viewHeight: 500,
+            flipped: true,
+            topY: 0
+        )
+        let secondLineOrigin = GutterGeometry.rowOriginY(
+            textViewHeight: 500,
+            lineHeight: 24,
+            rowHeight: 12,
+            viewHeight: 500,
+            flipped: true,
+            topY: 18
+        )
+        XCTAssertGreaterThan(firstLineOrigin, secondLineOrigin)
     }
 
     func testRowOriginSurvivesTallUnicodeLines() {

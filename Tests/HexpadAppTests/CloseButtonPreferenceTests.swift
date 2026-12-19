@@ -11,8 +11,8 @@ final class CloseButtonPreferenceTests: XCTestCase {
     private func makeBar(tabCount: Int,
                          visibility: CloseButtonVisibility = .always) -> (TabBarView, TabStore) {
         let store = TabStore()
-        for i in 0..<tabCount {
-            store.addDocument(DocumentModel(text: "doc \(i)"))
+        for index in 0..<tabCount {
+            store.addDocument(DocumentModel(text: "doc \(index)"))
         }
         store.selectedIndex = 0
         let bar = TabBarView(tabStore: store)

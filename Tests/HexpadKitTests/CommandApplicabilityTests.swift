@@ -23,12 +23,16 @@ final class CommandApplicabilityTests: XCTestCase {
         // Moving the first line up and the last line down are the N++ no-ops
         // that must grey out in the Text menu.
         XCTAssertEqual(changes("move-line-up", text: "a\nb", selection: NSRange(location: 0, length: 0)), false)
-        XCTAssertEqual(changes("move-line-down", text: "a\nb", selection: NSRange(location: 2, length: 0)), false)
+        XCTAssertEqual(changes("move-line-down",
+                               text: "a\nb",
+                               selection: NSRange(location: 2, length: 0)), false)
         // Case commands require a non-empty selection.
         XCTAssertEqual(changes("uppercase", text: "abc", selection: NSRange(location: 1, length: 0)), false)
         XCTAssertEqual(changes("lowercase", text: "ABC", selection: NSRange(location: 1, length: 0)), false)
         // Nothing to comment or delete in a blank/empty buffer.
-        XCTAssertEqual(changes("toggle-line-comment", text: "  \n\t", selection: NSRange(location: 0, length: 4)), false)
+        XCTAssertEqual(changes("toggle-line-comment",
+                               text: "  \n\t",
+                               selection: NSRange(location: 0, length: 4)), false)
         XCTAssertEqual(changes("delete-line", text: "", selection: NSRange(location: 0, length: 0)), false)
     }
 

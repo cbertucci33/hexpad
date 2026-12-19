@@ -174,28 +174,45 @@ final class MultiCaretTests: XCTestCase {
         XCTAssertEqual(calls, 0)
     }
 
+    private struct SingleCaretCase {
+        let name: String
+        let transform: MultiCaretApplier.TextTransform
+        let selection: NSRange
+    }
+
+    private func singleCaretCases() -> [SingleCaretCase] {
+        [
+            SingleCaretCase(name: "duplicate-line",
+                            transform: LineOps.duplicateLine,
+                            selection: NSRange(location: 6, length: 0)),
+            SingleCaretCase(name: "delete-line",
+                            transform: LineOps.deleteLine,
+                            selection: NSRange(location: 6, length: 0)),
+            SingleCaretCase(name: "move-line-up",
+                            transform: LineOps.moveLineUp,
+                            selection: NSRange(location: 6, length: 0)),
+            SingleCaretCase(name: "move-line-down",
+                            transform: LineOps.moveLineDown,
+                            selection: NSRange(location: 6, length: 0)),
+            SingleCaretCase(name: "toggle-line-comment",
+                            transform: { text, selection in
+                                LineOps.toggleLineComment(text, selection: selection)
+                            },
+                            selection: NSRange(location: 11, length: 0)),
+            SingleCaretCase(name: "uppercase",
+                            transform: LineOps.uppercase,
+                            selection: NSRange(location: 0, length: 5)),
+            SingleCaretCase(name: "lowercase",
+                            transform: LineOps.lowercase,
+                            selection: NSRange(location: 0, length: 5))
+        ]
+    }
+
     func testSingleCaretMatchesDirectLineOpsCalls() {
         let text = "alpha\nbeta\ngamma\ndelta"
-        let cases: [(name: String, transform: MultiCaretApplier.TextTransform, selection: NSRange)] = [
-            ("duplicate-line", LineOps.duplicateLine, NSRange(location: 6, length: 0)),
-            ("delete-line", LineOps.deleteLine, NSRange(location: 6, length: 0)),
-            ("move-line-up", LineOps.moveLineUp, NSRange(location: 6, length: 0)),
-            ("move-line-down", LineOps.moveLineDown, NSRange(location: 6, length: 0)),
-            ("toggle-line-comment", { text, selection in
-                LineOps.toggleLineComment(text, selection: selection)
-            }, NSRange(location: 11, length: 0)),
-            ("uppercase", LineOps.uppercase, NSRange(location: 0, length: 5)),
-            ("lowercase", LineOps.lowercase, NSRange(location: 0, length: 5))
-        ]
-
-        for testCase in cases {
+        for testCase in singleCaretCases() {
             let direct = testCase.transform(text, testCase.selection)
-            let multi = MultiCaretApplier.apply(
-                testCase.transform,
-                to: text,
-                carets: [testCase.selection]
-            )
-
+            let multi = MultiCaretApplier.apply(testCase.transform, to: text, carets: [testCase.selection])
             XCTAssertEqual(multi.text, direct.text, testCase.name)
             XCTAssertEqual(multi.carets, [direct.selection], testCase.name)
         }

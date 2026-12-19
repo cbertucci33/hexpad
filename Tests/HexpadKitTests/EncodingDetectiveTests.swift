@@ -98,9 +98,11 @@ final class EncodingDetectiveTests: XCTestCase {
             for charset in group.charsets {
                 XCTAssertEqual(EncodingDetective.nsEncoding(from: charset.title), charset.rawValue,
                                "name '\(charset.title)' did not resolve to \(charset.rawValue)")
-                XCTAssertEqual(EncodingDetective.nsEncoding(from: EncodingDetective.encodingName(from: charset.rawValue)),
-                               charset.rawValue,
-                               "raw \(charset.rawValue) ('\(charset.title)') did not round-trip")
+                XCTAssertEqual(
+                    EncodingDetective.nsEncoding(from: EncodingDetective.encodingName(from: charset.rawValue)),
+                    charset.rawValue,
+                    "raw \(charset.rawValue) ('\(charset.title)') did not round-trip"
+                )
             }
         }
     }

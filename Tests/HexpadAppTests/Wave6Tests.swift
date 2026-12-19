@@ -62,9 +62,9 @@ final class CharactersInRangeTests: XCTestCase {
 
     // MARK: Combined parse+locate
 
-    func testMatchesWithSpecEndToEnd() {
+    func testMatchesWithSpecEndToEnd() throws {
         let result = CharactersInRange.matches(in: "AB_cd", spec: "65-90")
-        XCTAssertEqual(try! result.get().count, 2)
+        XCTAssertEqual(try result.get().count, 2)
         XCTAssertEqual(CharactersInRange.matches(in: "abc", spec: "bogus"),
                        .failure(.malformed))
     }
@@ -97,8 +97,8 @@ final class TabOverflowArrowTests: XCTestCase {
 
     private func makeOverflowingBar(count: Int, clipWidth: CGFloat = 400) -> TabBarView {
         let store = TabStore()
-        for i in 0..<count {
-            store.addDocument(DocumentModel(text: "doc \(i)"))
+        for index in 0..<count {
+            store.addDocument(DocumentModel(text: "doc \(index)"))
         }
         let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: clipWidth, height: 32))
         scroll.hasHorizontalScroller = true

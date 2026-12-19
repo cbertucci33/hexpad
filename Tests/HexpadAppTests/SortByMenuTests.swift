@@ -7,19 +7,25 @@ import HexpadKit
 /// the real menu tree, validation and the action are driven through a real
 /// `MainWindowController`, following `BraceMenuTests` / `TabContextMenuTests`.
 final class SortByMenuTests: XCTestCase {
+    private struct ExpectedSortItem {
+        let title: String
+        let key: String
+        let tag: Int
+    }
+
     private var keybindingDirectory: URL!
 
-    private let expectedItems: [(title: String, key: String, tag: Int)] = [
-        ("Name (Ascending)", "name", 1),
-        ("Name (Descending)", "name", 0),
-        ("Path (Ascending)", "path", 1),
-        ("Path (Descending)", "path", 0),
-        ("Type (Ascending)", "type", 1),
-        ("Type (Descending)", "type", 0),
-        ("Length (Ascending)", "length", 1),
-        ("Length (Descending)", "length", 0),
-        ("Modified (Ascending)", "modified", 1),
-        ("Modified (Descending)", "modified", 0)
+    private let expectedItems: [ExpectedSortItem] = [
+        ExpectedSortItem(title: "Name (Ascending)", key: "name", tag: 1),
+        ExpectedSortItem(title: "Name (Descending)", key: "name", tag: 0),
+        ExpectedSortItem(title: "Path (Ascending)", key: "path", tag: 1),
+        ExpectedSortItem(title: "Path (Descending)", key: "path", tag: 0),
+        ExpectedSortItem(title: "Type (Ascending)", key: "type", tag: 1),
+        ExpectedSortItem(title: "Type (Descending)", key: "type", tag: 0),
+        ExpectedSortItem(title: "Length (Ascending)", key: "length", tag: 1),
+        ExpectedSortItem(title: "Length (Descending)", key: "length", tag: 0),
+        ExpectedSortItem(title: "Modified (Ascending)", key: "modified", tag: 1),
+        ExpectedSortItem(title: "Modified (Descending)", key: "modified", tag: 0)
     ]
 
     override func setUpWithError() throws {

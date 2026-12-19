@@ -55,8 +55,8 @@ final class LayoutTests: XCTestCase {
         let rows = Dictionary(grouping: frames) { $0.minY }
         for row in rows.values {
             let sorted = row.sorted { $0.minX < $1.minX }
-            for (a, b) in zip(sorted, sorted.dropFirst()) {
-                XCTAssertLessThanOrEqual(a.maxX, b.minX + 0.5, "controls on one row overlap")
+            for (left, right) in zip(sorted, sorted.dropFirst()) {
+                XCTAssertLessThanOrEqual(left.maxX, right.minX + 0.5, "controls on one row overlap")
             }
         }
     }

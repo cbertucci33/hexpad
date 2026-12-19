@@ -10,8 +10,8 @@ final class TabBarMouseTests: XCTestCase {
 
     private func makeBar(tabCount: Int) -> TabBarView {
         let store = TabStore()
-        for i in 0..<tabCount {
-            store.addDocument(DocumentModel(text: "doc \(i)"))
+        for index in 0..<tabCount {
+            store.addDocument(DocumentModel(text: "doc \(index)"))
         }
         let bar = TabBarView(tabStore: store)
         bar.frame = NSRect(x: 0, y: 0, width: 600, height: 32)

@@ -60,8 +60,13 @@ final class SearchResultsUpgradeTests: XCTestCase {
                       text: text, line: line, column: column, context: context)
     }
 
-    private func stubResults(path: String = "/tmp/search-results-upgrade.txt")
-        -> (controller: FindInFilesWindowController, doc: DocumentModel, first: NSRange) {
+    private struct StubResults {
+        let controller: FindInFilesWindowController
+        let doc: DocumentModel
+        let first: NSRange
+    }
+
+    private func stubResults(path: String = "/tmp/search-results-upgrade.txt") -> StubResults {
         let results = FindInFilesWindowController()
         let doc = DocumentModel(text: "alpha beta",
                                 filePath: URL(fileURLWithPath: path))
@@ -70,7 +75,7 @@ final class SearchResultsUpgradeTests: XCTestCase {
         results.showDocumentResults(
             groups: [DocumentSearchGroup(document: doc, matches: [first, second])],
             searchDescription: "\"stub\"")
-        return (results, doc, first.range)
+        return StubResults(controller: results, doc: doc, first: first.range)
     }
 
     // MARK: - Feature 1: accumulating, foldable results
@@ -149,7 +154,9 @@ final class SearchResultsUpgradeTests: XCTestCase {
         // Keep the doc alive for the whole test: results hold it weakly now
         // so the old accidental retain via the tuple no longer
         // exists and a dropped reference would deallocate the buffer mid-test.
-        let (results, doc, _) = stubResults()
+        let fixture = stubResults()
+        let results = fixture.controller
+        let doc = fixture.doc
         _ = doc // retained: weak-ref contract means the test owns the lifetime
         let titles = results.contextMenuTitles
         XCTAssertTrue(titles.contains("Copy Path"))
@@ -173,7 +180,10 @@ final class SearchResultsUpgradeTests: XCTestCase {
     }
 
     func testEnterJumpsToSelectedMatchWithoutF7FocusKey() throws {
-        let (results, doc, firstRange) = stubResults()
+        let fixture = stubResults()
+        let results = fixture.controller
+        let doc = fixture.doc
+        let firstRange = fixture.first
         var jumped: (DocumentModel, NSRange)?
         results.onOpenDocumentMatch = { document, range in jumped = (document, range) }
 

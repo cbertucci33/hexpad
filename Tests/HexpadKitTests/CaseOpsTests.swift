@@ -54,25 +54,37 @@ final class CaseOpsTests: XCTestCase {
 
     func testSentenceCaseCapitalizesSentenceStartsAndLowercasesTheRest() {
         let phrase = "hello WORLD. this is a TEST!"
-        let result = CaseOps.sentenceCase(phrase, selection: NSRange(location: 0, length: (phrase as NSString).length))
+        let result = CaseOps.sentenceCase(
+            phrase,
+            selection: NSRange(location: 0, length: (phrase as NSString).length)
+        )
         XCTAssertEqual(result.text, "Hello world. This is a test!")
     }
 
     func testSentenceCaseTreatsLineBreaksAsSentenceStarts() {
         let phrase = "first line\nsecond LINE"
-        let result = CaseOps.sentenceCase(phrase, selection: NSRange(location: 0, length: (phrase as NSString).length))
+        let result = CaseOps.sentenceCase(
+            phrase,
+            selection: NSRange(location: 0, length: (phrase as NSString).length)
+        )
         XCTAssertEqual(result.text, "First line\nSecond line")
     }
 
     func testSentenceCaseIgnoresLeadingQuotesWhenCapitalizing() {
         let phrase = "\"hello there\""
-        let result = CaseOps.sentenceCase(phrase, selection: NSRange(location: 0, length: (phrase as NSString).length))
+        let result = CaseOps.sentenceCase(
+            phrase,
+            selection: NSRange(location: 0, length: (phrase as NSString).length)
+        )
         XCTAssertEqual(result.text, "\"Hello there\"")
     }
 
     func testSentenceCaseBlendKeepsAllCapsWords() {
         let phrase = "hello NASA. NASA is HERE. next"
-        let result = CaseOps.sentenceCaseBlend(phrase, selection: NSRange(location: 0, length: (phrase as NSString).length))
+        let result = CaseOps.sentenceCaseBlend(
+            phrase,
+            selection: NSRange(location: 0, length: (phrase as NSString).length)
+        )
         XCTAssertEqual(result.text, "Hello NASA. NASA is HERE. Next")
     }
 
@@ -158,7 +170,10 @@ final class CaseOpsTests: XCTestCase {
     }
 
     func testSelectionCoversExpandedUppercaseMapping() {
-        let result = CaseOps.uppercase("straße", selection: NSRange(location: 0, length: (("straße") as NSString).length))
+        let result = CaseOps.uppercase(
+            "straße",
+            selection: NSRange(location: 0, length: (("straße") as NSString).length)
+        )
         XCTAssertEqual(result.text, "STRASSE")
         XCTAssertEqual(result.selection, NSRange(location: 0, length: 7))
     }

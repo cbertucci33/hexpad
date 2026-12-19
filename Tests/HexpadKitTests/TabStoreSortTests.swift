@@ -151,19 +151,19 @@ final class TabStoreSortTests: XCTestCase {
 
     func testSelectionFollowsSelectedDocumentToItsNewIndex() {
         let store = TabStore()
-        let a = namedDocument("A", text: "one")
-        let b = namedDocument("B", text: "two")
-        let c = namedDocument("C", text: "three")
-        [a, b, c].forEach(store.addDocument)
+        let firstDocument = namedDocument("A", text: "one")
+        let secondDocument = namedDocument("B", text: "two")
+        let thirdDocument = namedDocument("C", text: "three")
+        [firstDocument, secondDocument, thirdDocument].forEach(store.addDocument)
         store.selectDocument(at: 0)
-        XCTAssertTrue(store.selectedDocument === a)
+        XCTAssertTrue(store.selectedDocument === firstDocument)
 
         store.sortDocuments(by: .name, ascending: false) // C, B, A
-        XCTAssertTrue(store.selectedDocument === a)
+        XCTAssertTrue(store.selectedDocument === firstDocument)
         XCTAssertEqual(store.selectedIndex, 2)
 
         store.sortDocuments(by: .name, ascending: true) // A, B, C
-        XCTAssertTrue(store.selectedDocument === a)
+        XCTAssertTrue(store.selectedDocument === firstDocument)
         XCTAssertEqual(store.selectedIndex, 0)
     }
 
@@ -194,14 +194,14 @@ final class TabStoreSortTests: XCTestCase {
                       "equal (case-insensitive) names keep their tab order")
 
         let lengths = TabStore()
-        let l1 = DocumentModel(text: "aaa")
-        let l2 = DocumentModel(text: "bbb")
-        let l3 = DocumentModel(text: "ccc")
-        [l1, l2, l3].forEach(lengths.addDocument)
+        let firstLengthDocument = DocumentModel(text: "aaa")
+        let secondLengthDocument = DocumentModel(text: "bbb")
+        let thirdLengthDocument = DocumentModel(text: "ccc")
+        [firstLengthDocument, secondLengthDocument, thirdLengthDocument].forEach(lengths.addDocument)
         lengths.sortDocuments(by: .length, ascending: false)
-        XCTAssertTrue(lengths.documents[0] === l1)
-        XCTAssertTrue(lengths.documents[1] === l2)
-        XCTAssertTrue(lengths.documents[2] === l3,
+        XCTAssertTrue(lengths.documents[0] === firstLengthDocument)
+        XCTAssertTrue(lengths.documents[1] === secondLengthDocument)
+        XCTAssertTrue(lengths.documents[2] === thirdLengthDocument,
                       "equal lengths keep their tab order")
     }
 }

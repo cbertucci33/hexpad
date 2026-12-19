@@ -46,12 +46,12 @@ final class SearchResultNavTests: XCTestCase {
     /// are excluded from the results window's navigation rows, so these are the
     /// exact ranges the jump-to-hit path must select.
     private func matchRanges(of needle: String, in text: String) -> [NSRange] {
-        let ns = text as NSString
+        let nsText = text as NSString
         var found: [NSRange] = []
         var start = 0
-        while start <= ns.length - needle.utf16.count {
-            let range = ns.range(of: needle, options: [],
-                                 range: NSRange(location: start, length: ns.length - start))
+        while start <= nsText.length - needle.utf16.count {
+            let range = nsText.range(of: needle, options: [],
+                                     range: NSRange(location: start, length: nsText.length - start))
             if range.location == NSNotFound { break }
             found.append(range)
             start = NSMaxRange(range)
@@ -59,15 +59,25 @@ final class SearchResultNavTests: XCTestCase {
         return found
     }
 
+    private struct ThreeTabFixture {
+        let controller: MainWindowController
+        let results: FindInFilesWindowController
+        let docs: [DocumentModel]
+        let ranges: [[NSRange]]
+    }
+
+    private struct NavStep {
+        let index: Int
+        let row: Int
+        let docIndex: Int
+        let matchIndex: Int
+        let status: String
+    }
+
     /// Three tabs in the primary group. "needle" hits twice in the first buffer
     /// and once in each of the other two: four navigation rows, with group
     /// headers sitting between them in the table view.
-    private func makeThreeTabFixture() throws -> (
-        controller: MainWindowController,
-        results: FindInFilesWindowController,
-        docs: [DocumentModel],
-        ranges: [[NSRange]]
-    ) {
+    private func makeThreeTabFixture() throws -> ThreeTabFixture {
         let controller = makeController()
         let texts = ["needle ... needle", "middle needle", "last needle"]
         var docs: [DocumentModel] = []
@@ -86,58 +96,73 @@ final class SearchResultNavTests: XCTestCase {
         controller.findAllInAllOpenedDocuments(nil)
         let results = try XCTUnwrap(controller.searchResultsController)
         XCTAssertEqual(results.navigableResultCount, 4)
-        return (controller, results, docs, docs.map { matchRanges(of: "needle", in: $0.text) })
+        return ThreeTabFixture(controller: controller,
+                               results: results,
+                               docs: docs,
+                               ranges: docs.map { matchRanges(of: "needle", in: $0.text) })
     }
 
     // MARK: - Wrap
 
     func testNextResultWrapsFromLastToFirstAcrossTabs() throws {
-        let (controller, results, docs, ranges) = try makeThreeTabFixture()
+        let fixture = try makeThreeTabFixture()
+        let controller = fixture.controller
+        let results = fixture.results
+        let docs = fixture.docs
+        let ranges = fixture.ranges
         XCTAssertEqual(results.currentResultIndex, -1)
 
         // (cursor, table row, owning doc, match index, status)
-        let steps: [(Int, Int, Int, Int, String)] = [
-            (0, 1, 0, 0, "Result 1 of 4"),
-            (1, 2, 0, 1, "Result 2 of 4"),
-            (2, 4, 1, 0, "Result 3 of 4"),
-            (3, 6, 2, 0, "Result 4 of 4"),
-            (0, 1, 0, 0, "Result 1 of 4") // wrap at the last result
+        let steps: [NavStep] = [
+            NavStep(index: 0, row: 1, docIndex: 0, matchIndex: 0, status: "Result 1 of 4"),
+            NavStep(index: 1, row: 2, docIndex: 0, matchIndex: 1, status: "Result 2 of 4"),
+            NavStep(index: 2, row: 4, docIndex: 1, matchIndex: 0, status: "Result 3 of 4"),
+            NavStep(index: 3, row: 6, docIndex: 2, matchIndex: 0, status: "Result 4 of 4"),
+            NavStep(index: 0, row: 1, docIndex: 0, matchIndex: 0, status: "Result 1 of 4") // wrap at the last result
         ]
-        for (index, row, docIndex, matchIndex, status) in steps {
+        for step in steps {
             controller.nextSearchResult(nil)
-            XCTAssertEqual(results.currentResultIndex, index)
-            XCTAssertEqual(results.selectedResultsRow, row)
-            XCTAssertTrue(controller.tabStore.selectedDocument === docs[docIndex],
+            XCTAssertEqual(results.currentResultIndex, step.index)
+            XCTAssertEqual(results.selectedResultsRow, step.row)
+            XCTAssertTrue(controller.tabStore.selectedDocument === docs[step.docIndex],
                           "F4 must activate the hit's owning tab")
-            XCTAssertEqual(controller.editorTextView?.selectedRange, ranges[docIndex][matchIndex])
-            XCTAssertEqual(results.statusText, status)
+            XCTAssertEqual(controller.editorTextView?.selectedRange, ranges[step.docIndex][step.matchIndex])
+            XCTAssertEqual(results.statusText, step.status)
         }
     }
 
     func testPreviousResultWrapsFromFirstToLastAcrossTabs() throws {
-        let (controller, results, docs, ranges) = try makeThreeTabFixture()
+        let fixture = try makeThreeTabFixture()
+        let controller = fixture.controller
+        let results = fixture.results
+        let docs = fixture.docs
+        let ranges = fixture.ranges
         XCTAssertEqual(results.currentResultIndex, -1)
 
         // With no cursor yet, Shift+F4 starts at the last result (N++ style).
-        let steps: [(Int, Int, Int, Int, String)] = [
-            (3, 6, 2, 0, "Result 4 of 4"),
-            (2, 4, 1, 0, "Result 3 of 4"),
-            (1, 2, 0, 1, "Result 2 of 4"),
-            (0, 1, 0, 0, "Result 1 of 4"),
-            (3, 6, 2, 0, "Result 4 of 4") // wrap at the first result
+        let steps: [NavStep] = [
+            NavStep(index: 3, row: 6, docIndex: 2, matchIndex: 0, status: "Result 4 of 4"),
+            NavStep(index: 2, row: 4, docIndex: 1, matchIndex: 0, status: "Result 3 of 4"),
+            NavStep(index: 1, row: 2, docIndex: 0, matchIndex: 1, status: "Result 2 of 4"),
+            NavStep(index: 0, row: 1, docIndex: 0, matchIndex: 0, status: "Result 1 of 4"),
+            NavStep(index: 3, row: 6, docIndex: 2, matchIndex: 0, status: "Result 4 of 4") // wrap at the first result
         ]
-        for (index, row, docIndex, matchIndex, status) in steps {
+        for step in steps {
             controller.previousSearchResult(nil)
-            XCTAssertEqual(results.currentResultIndex, index)
-            XCTAssertEqual(results.selectedResultsRow, row)
-            XCTAssertTrue(controller.tabStore.selectedDocument === docs[docIndex])
-            XCTAssertEqual(controller.editorTextView?.selectedRange, ranges[docIndex][matchIndex])
-            XCTAssertEqual(results.statusText, status)
+            XCTAssertEqual(results.currentResultIndex, step.index)
+            XCTAssertEqual(results.selectedResultsRow, step.row)
+            XCTAssertTrue(controller.tabStore.selectedDocument === docs[step.docIndex])
+            XCTAssertEqual(controller.editorTextView?.selectedRange, ranges[step.docIndex][step.matchIndex])
+            XCTAssertEqual(results.statusText, step.status)
         }
     }
 
     func testNavigationWrapsOverVisibleRowsOnlyWhenGroupFolded() throws {
-        let (controller, results, docs, ranges) = try makeThreeTabFixture()
+        let fixture = try makeThreeTabFixture()
+        let controller = fixture.controller
+        let results = fixture.results
+        let docs = fixture.docs
+        let ranges = fixture.ranges
 
         results.toggleGroupFold(at: 0) // first buffer's two hits leave the order
         XCTAssertTrue(results.isGroupFolded(0))

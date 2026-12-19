@@ -24,9 +24,9 @@ final class StatusBarCoverageTests: XCTestCase {
 
     /// Fields are laid out by horizontal origin, so a test can find one
     /// without depending on the value it currently displays.
-    private func statusField(atX x: CGFloat, in bar: StatusBar) throws -> NSTextField {
-        try XCTUnwrap(bar.subviews.compactMap { $0 as? NSTextField }.first { $0.frame.minX == x },
-                      "status bar field at x=\(x) is missing")
+    private func statusField(atX xPosition: CGFloat, in bar: StatusBar) throws -> NSTextField {
+        try XCTUnwrap(bar.subviews.compactMap { $0 as? NSTextField }.first { $0.frame.minX == xPosition },
+                      "status bar field at x=\(xPosition) is missing")
     }
 
     private struct Fields {
@@ -41,7 +41,7 @@ final class StatusBarCoverageTests: XCTestCase {
     }
 
     private func fields(in bar: StatusBar) throws -> Fields {
-        func value(_ x: CGFloat) throws -> String { try statusField(atX: x, in: bar).stringValue }
+        func value(_ xPosition: CGFloat) throws -> String { try statusField(atX: xPosition, in: bar).stringValue }
         return Fields(position: try value(8),
                       mode: try value(136),
                       selection: try value(178),

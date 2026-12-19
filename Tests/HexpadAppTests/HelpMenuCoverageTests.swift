@@ -100,11 +100,11 @@ final class HelpMenuCoverageTests: XCTestCase {
 
     func testDebugReportTabCountMatchesFixtureStore() {
         let controller = makeController()
-        let a = DocumentModel(text: "a")
-        let b = DocumentModel(text: "b")
-        controller.tabStore.documents = [a, b]
+        let firstDocument = DocumentModel(text: "a")
+        let secondDocument = DocumentModel(text: "b")
+        controller.tabStore.documents = [firstDocument, secondDocument]
         controller.tabStore.selectedIndex = 0
-        a.setModified(true)
+        firstDocument.setModified(true)
 
         let report = HexpadAppDelegate.debugReport(activeController: controller)
 

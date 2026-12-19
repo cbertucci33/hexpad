@@ -135,7 +135,9 @@ final class LineOpsExpansionTests: XCTestCase {
                        "a\nb")
         XCTAssertEqual(registry.execute("trim-leading-space", text: "  a\n\tb", selection: caret)?.text,
                        "a\nb")
-        XCTAssertEqual(registry.execute("trim-leading-and-trailing-space", text: "  a  \n\tb\t", selection: caret)?.text,
+        XCTAssertEqual(registry.execute("trim-leading-and-trailing-space",
+                                        text: "  a  \n\tb\t",
+                                        selection: caret)?.text,
                        "a\nb")
         XCTAssertEqual(registry.execute("reverse-line-order", text: "a\nb\nc", selection: caret)?.text,
                        "c\nb\na")

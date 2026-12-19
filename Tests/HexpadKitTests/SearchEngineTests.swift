@@ -88,8 +88,8 @@ final class SearchEngineTests: XCTestCase {
     func testReplaceRangeAfterEmoji() {
         let text = "a😀b hello c hello"
         // First "hello" starts after "a😀b" = 4 UTF-16 units (a, 😀 is a surrogate pair, b, space).
-        let ns = text as NSString
-        let helloRange = ns.range(of: "hello")
+        let nsText = text as NSString
+        let helloRange = nsText.range(of: "hello")
         let result = SearchEngine.replaceRange(in: text, replacement: "hi", range: helloRange)
         XCTAssertEqual(result, "a😀b hi c hello")
     }

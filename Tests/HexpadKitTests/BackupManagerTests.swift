@@ -42,7 +42,9 @@ final class BackupManagerTests: XCTestCase {
         try "second".write(to: sampleURL, atomically: true, encoding: .utf8)
         try BackupManager.backupBeforeSave(fileURL: sampleURL)
         XCTAssertTrue(FileManager.default.fileExists(atPath: bakURL.path), "sample.txt.bak should exist")
-        XCTAssertEqual(try String(contentsOf: bakURL, encoding: .utf8), "second", "the .bak should contain the current on-disk contents")
+        XCTAssertEqual(try String(contentsOf: bakURL, encoding: .utf8),
+                       "second",
+                       "the .bak should contain the current on-disk contents")
     }
 
     func testBackupBeforeSaveIsNoOpWhenFileMissing() throws {

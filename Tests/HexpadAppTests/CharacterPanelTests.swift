@@ -9,15 +9,22 @@ final class CharacterPanelTests: XCTestCase {
         let font = NSFont.systemFont(ofSize: 13)
         let panel = CharacterPanelWindowController(font: font)
         XCTAssertFalse(panel.characters.isEmpty)
-        XCTAssertTrue(panel.characters.contains { $0.character == "→" || $0.name.localizedCaseInsensitiveContains("arrow") })
-        XCTAssertTrue(panel.characters.contains { (0x00A0...0x00FF).contains(UInt32($0.character.unicodeScalars.first!.value)) })
+        XCTAssertTrue(panel.characters.contains {
+            $0.character == "→" || $0.name.localizedCaseInsensitiveContains("arrow")
+        })
+        XCTAssertTrue(panel.characters.contains {
+            (0x00A0...0x00FF).contains(UInt32($0.character.unicodeScalars.first!.value))
+        })
     }
 
     func testSearchFilterByNameSubstring() {
         let panel = CharacterPanelWindowController(font: NSFont.systemFont(ofSize: 13))
         panel.searchQuery = "arrow"
         XCTAssertFalse(panel.filteredCharacters.isEmpty)
-        XCTAssertTrue(panel.filteredCharacters.allSatisfy { $0.name.localizedCaseInsensitiveContains("arrow") || String($0.character).localizedCaseInsensitiveContains("arrow") })
+        XCTAssertTrue(panel.filteredCharacters.allSatisfy {
+            $0.name.localizedCaseInsensitiveContains("arrow")
+                || String($0.character).localizedCaseInsensitiveContains("arrow")
+        })
         panel.searchQuery = ""
         XCTAssertEqual(panel.filteredCharacters.count, panel.characters.count)
     }

@@ -57,16 +57,16 @@ final class ReadOnlyMenuTests: XCTestCase {
         let controller = makeController()
         delegate.activeControllerOverride = controller
 
-        let a = DocumentModel(text: "a")
-        let b = DocumentModel(text: "b")
-        controller.tabStore.documents = [a, b]
+        let firstDocument = DocumentModel(text: "a")
+        let secondDocument = DocumentModel(text: "b")
+        controller.tabStore.documents = [firstDocument, secondDocument]
         controller.tabStore.selectedIndex = 0
 
         XCTAssertTrue(delegate.validateMenuItem(readOnly))
         XCTAssertEqual(readOnly.state, .off)
         XCTAssertEqual(all.state, .off)
 
-        a.setReadOnly(true)
+        firstDocument.setReadOnly(true)
         XCTAssertTrue(delegate.validateMenuItem(readOnly))
         XCTAssertEqual(readOnly.state, .on, "focused read-only document checks the item")
         XCTAssertEqual(all.state, .on)
@@ -92,10 +92,10 @@ final class ReadOnlyMenuTests: XCTestCase {
         delegate.activeControllerOverride = controller
         defer { delegate.activeControllerOverride = previousOverride }
 
-        let a = DocumentModel(text: "a")
-        let b = DocumentModel(text: "b")
-        controller.tabStore.documents = [a, b]
-        a.setReadOnly(true)
+        let firstDocument = DocumentModel(text: "a")
+        let secondDocument = DocumentModel(text: "b")
+        controller.tabStore.documents = [firstDocument, secondDocument]
+        firstDocument.setReadOnly(true)
 
         controller.tabStore.selectedIndex = 0
         controller.updateEditor()
@@ -107,9 +107,9 @@ final class ReadOnlyMenuTests: XCTestCase {
         XCTAssertEqual(readOnly.state, .off)
         XCTAssertEqual(all.state, .off)
 
-        b.setReadOnly(true)
+        secondDocument.setReadOnly(true)
         controller.toggleReadOnly()
-        XCTAssertFalse(b.isReadOnly)
+        XCTAssertFalse(secondDocument.isReadOnly)
         XCTAssertEqual(readOnly.state, .off, "the toggle also refreshes the checkmark")
     }
 
@@ -117,45 +117,45 @@ final class ReadOnlyMenuTests: XCTestCase {
 
     func testReadOnlyTogglesOnlyTheFocusedDocument() {
         let controller = makeController()
-        let a = DocumentModel(text: "a")
-        let b = DocumentModel(text: "b")
-        controller.tabStore.documents = [a, b]
+        let firstDocument = DocumentModel(text: "a")
+        let secondDocument = DocumentModel(text: "b")
+        controller.tabStore.documents = [firstDocument, secondDocument]
         controller.tabStore.selectedIndex = 0
         let delegate = HexpadAppDelegate()
         delegate.activeControllerOverride = controller
 
         delegate.toggleReadOnly()
-        XCTAssertTrue(a.isReadOnly)
-        XCTAssertFalse(b.isReadOnly, "the other tab keeps its own state")
+        XCTAssertTrue(firstDocument.isReadOnly)
+        XCTAssertFalse(secondDocument.isReadOnly, "the other tab keeps its own state")
 
         delegate.toggleReadOnly()
-        XCTAssertFalse(a.isReadOnly)
-        XCTAssertFalse(b.isReadOnly)
+        XCTAssertFalse(firstDocument.isReadOnly)
+        XCTAssertFalse(secondDocument.isReadOnly)
     }
 
     func testReadOnlyForAllUsesTheFocusedDocumentsNewState() {
         let controller = makeController()
-        let a = DocumentModel(text: "a")
-        let b = DocumentModel(text: "b")
-        let c = DocumentModel(text: "c")
-        controller.tabStore.documents = [a, b, c]
+        let firstDocument = DocumentModel(text: "a")
+        let secondDocument = DocumentModel(text: "b")
+        let thirdDocument = DocumentModel(text: "c")
+        controller.tabStore.documents = [firstDocument, secondDocument, thirdDocument]
         controller.tabStore.selectedIndex = 1
         let delegate = HexpadAppDelegate()
         delegate.activeControllerOverride = controller
 
         // All writable -> focused becomes read-only -> every tab locks.
         delegate.toggleReadOnlyForAll()
-        XCTAssertTrue(a.isReadOnly && b.isReadOnly && c.isReadOnly)
+        XCTAssertTrue(firstDocument.isReadOnly && secondDocument.isReadOnly && thirdDocument.isReadOnly)
 
         // Focused becomes writable again -> every tab unlocks.
         delegate.toggleReadOnlyForAll()
-        XCTAssertFalse(a.isReadOnly || b.isReadOnly || c.isReadOnly)
+        XCTAssertFalse(firstDocument.isReadOnly || secondDocument.isReadOnly || thirdDocument.isReadOnly)
 
-        // Mixed start: only b is writable, so the next "all" locks everything.
-        a.setReadOnly(true)
-        c.setReadOnly(true)
+        // Mixed start: only secondDocument is writable, so the next "all" locks everything.
+        firstDocument.setReadOnly(true)
+        thirdDocument.setReadOnly(true)
         delegate.toggleReadOnlyForAll()
-        XCTAssertTrue(a.isReadOnly && b.isReadOnly && c.isReadOnly)
+        XCTAssertTrue(firstDocument.isReadOnly && secondDocument.isReadOnly && thirdDocument.isReadOnly)
     }
 
     func testReadOnlyForAllSpansBothSplitPanes() {
@@ -163,18 +163,18 @@ final class ReadOnlyMenuTests: XCTestCase {
         controller.openSplitView()
         let primary = controller.allPanes[0]
         let secondary = controller.allPanes[1]
-        let a = DocumentModel(text: "a")
-        let b = DocumentModel(text: "b")
-        let c = DocumentModel(text: "c")
-        primary.tabStore.documents = [a]
-        secondary.tabStore.documents = [b, c]
+        let firstDocument = DocumentModel(text: "a")
+        let secondDocument = DocumentModel(text: "b")
+        let thirdDocument = DocumentModel(text: "c")
+        primary.tabStore.documents = [firstDocument]
+        secondary.tabStore.documents = [secondDocument, thirdDocument]
         controller.focusGroup(.secondary)
         let delegate = HexpadAppDelegate()
         delegate.activeControllerOverride = controller
 
         delegate.toggleReadOnlyForAll()
-        XCTAssertTrue(a.isReadOnly, "the unfocused pane is included")
-        XCTAssertTrue(b.isReadOnly && c.isReadOnly)
+        XCTAssertTrue(firstDocument.isReadOnly, "the unfocused pane is included")
+        XCTAssertTrue(secondDocument.isReadOnly && thirdDocument.isReadOnly)
     }
 
     // MARK: - Editor enforcement

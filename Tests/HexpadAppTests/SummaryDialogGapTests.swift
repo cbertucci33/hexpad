@@ -20,7 +20,9 @@ final class SummaryDialogGapTests: XCTestCase {
     func testCharacterCountExcludesEOLs() {
         // "ab\ncd\n" = 4 chars excluding both LFs; 6 with.
         XCTAssertEqual(SummaryWindowController.characterCount(excludingEOLs: "ab\ncd\n"), 4)
-        XCTAssertEqual(SummaryWindowController.characterCount(excludingEOLs: "ab\r\ncd\r\n"), 4, "CRLF counts as one EOL per break")
+        XCTAssertEqual(SummaryWindowController.characterCount(excludingEOLs: "ab\r\ncd\r\n"),
+                       4,
+                       "CRLF counts as one EOL per break")
         XCTAssertEqual(SummaryWindowController.characterCount(excludingEOLs: "a\r\nb\nc\rd"), 4, "mixed endings")
         XCTAssertEqual(SummaryWindowController.characterCount(excludingEOLs: ""), 0)
         XCTAssertEqual(SummaryWindowController.characterCount(excludingEOLs: "\n\n\n"), 0, "all-EOL text")

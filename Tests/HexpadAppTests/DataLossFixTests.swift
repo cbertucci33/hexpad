@@ -21,7 +21,9 @@ final class DataLossFixTests: XCTestCase {
         try super.tearDownWithError()
     }
 
-    private func makeController(resolver: ((DocumentModel) -> ExternalChangeResolution)? = nil) -> MainWindowController {
+    private func makeController(
+        resolver: ((DocumentModel) -> ExternalChangeResolution)? = nil
+    ) -> MainWindowController {
         let window = MainWindow()
         let controller = MainWindowController(window: window)
         window.contentViewController = controller

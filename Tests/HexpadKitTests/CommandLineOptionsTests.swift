@@ -7,14 +7,17 @@ final class CommandLineOptionsTests: XCTestCase {
     // MARK: - parse: all flags and file arguments
 
     func testParseAllFlagsAndFileArguments() {
-        let o = CommandLineOptions.parse(["hexpad", "-l", "42", "-c", "7", "-ro", "-nosession", "-openSession", "/tmp/s.session", "a.swift", "b.txt"])
-        XCTAssertEqual(o.line, 42)
-        XCTAssertEqual(o.column, 7)
-        XCTAssertTrue(o.readOnly)
-        XCTAssertTrue(o.noSession)
-        XCTAssertEqual(o.openSessionPath, "/tmp/s.session")
-        XCTAssertEqual(o.files, ["a.swift", "b.txt"])
-        XCTAssertFalse(o.help)
+        let options = CommandLineOptions.parse([
+            "hexpad", "-l", "42", "-c", "7", "-ro", "-nosession",
+            "-openSession", "/tmp/s.session", "a.swift", "b.txt"
+        ])
+        XCTAssertEqual(options.line, 42)
+        XCTAssertEqual(options.column, 7)
+        XCTAssertTrue(options.readOnly)
+        XCTAssertTrue(options.noSession)
+        XCTAssertEqual(options.openSessionPath, "/tmp/s.session")
+        XCTAssertEqual(options.files, ["a.swift", "b.txt"])
+        XCTAssertFalse(options.help)
     }
 
     // MARK: - parse: help flags and usage
@@ -29,10 +32,10 @@ final class CommandLineOptionsTests: XCTestCase {
     // MARK: - parse: invalid values and unknown flags
 
     func testParseInvalidValuesAndUnknownFlags() {
-        let o = CommandLineOptions.parse(["hexpad", "-l", "abc", "-zzz", "file.txt"])
-        XCTAssertNil(o.line)
-        XCTAssertEqual(o.files, ["file.txt"])
-        XCTAssertFalse(o.readOnly)
+        let options = CommandLineOptions.parse(["hexpad", "-l", "abc", "-zzz", "file.txt"])
+        XCTAssertNil(options.line)
+        XCTAssertEqual(options.files, ["file.txt"])
+        XCTAssertFalse(options.readOnly)
 
         let empty = CommandLineOptions.parse(["hexpad"])
         XCTAssertEqual(empty.files, [])

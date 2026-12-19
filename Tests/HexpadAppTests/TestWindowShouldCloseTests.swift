@@ -5,12 +5,18 @@ import HexpadKit
 
 final class TestWindowShouldCloseTests: XCTestCase {
 
-    private func makeDelegateWithExtraWindow() -> (HexpadAppDelegate, MainWindowController, NSWindow) {
+    private struct DelegateFixture {
+        let delegate: HexpadAppDelegate
+        let controller: MainWindowController
+        let window: NSWindow
+    }
+
+    private func makeDelegateWithExtraWindow() -> DelegateFixture {
         let delegate = HexpadAppDelegate()
         delegate.newWindow()
         let controller = delegate.additionalWindowControllersForTest.first!
         let window = controller.mainWindow!
-        return (delegate, controller, window)
+        return DelegateFixture(delegate: delegate, controller: controller, window: window)
     }
 
     // MARK: - Decision core (dialog-free)
@@ -48,7 +54,9 @@ final class TestWindowShouldCloseTests: XCTestCase {
     // MARK: - windowShouldClose itself (clean window)
 
     func testWindowShouldCloseCleanExtraWindowReturnsTrue() {
-        let (delegate, _, window) = makeDelegateWithExtraWindow()
+        let fixture = makeDelegateWithExtraWindow()
+        let delegate = fixture.delegate
+        let window = fixture.window
         defer { delegate.closeAllAdditionalWindowsForTest() }
         XCTAssertTrue(delegate.windowShouldClose(window))
     }

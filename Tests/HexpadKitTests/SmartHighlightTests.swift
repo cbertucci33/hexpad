@@ -6,9 +6,9 @@ final class SmartHighlightTests: XCTestCase {
 
     func testWordRangeFindsIdentifierAtCaret() {
         let text = "let foo = 1\n"
-        let r = SmartHighlight.wordRange(in: text, caret: 5)
-        XCTAssertNotNil(r)
-        XCTAssertEqual((text as NSString).substring(with: r!), "foo")
+        let range = SmartHighlight.wordRange(in: text, caret: 5)
+        XCTAssertNotNil(range)
+        XCTAssertEqual((text as NSString).substring(with: range!), "foo")
 
         // Caret 8 sits on the space before '='; no word is adjacent there,
         // so the source returns nil (caret 3 is adjacent to 't', so it
@@ -21,16 +21,16 @@ final class SmartHighlightTests: XCTestCase {
         let exact = SmartHighlight.ranges(ofWord: "foo", in: text,
                                            caseSensitive: true, wholeWord: true)
         XCTAssertEqual(exact.count, 2)
-        for r in exact {
-            XCTAssertEqual((text as NSString).substring(with: r), "foo")
+        for range in exact {
+            XCTAssertEqual((text as NSString).substring(with: range), "foo")
         }
         let insensitive = SmartHighlight.ranges(ofWord: "foo", in: text,
                                                  caseSensitive: false, wholeWord: true)
         XCTAssertEqual(insensitive.count, 3)
         let substrings = insensitive.map { (text as NSString).substring(with: $0) }
         XCTAssertTrue(substrings.contains("Foo"), "case-insensitive match includes 'Foo'")
-        for s in substrings where s != "Foo" {
-            XCTAssertEqual(s, "foo")
+        for substring in substrings where substring != "Foo" {
+            XCTAssertEqual(substring, "foo")
         }
     }
 
@@ -40,10 +40,10 @@ final class SmartHighlightTests: XCTestCase {
         let caret = spanLocation + 1
         let ranges = TagMatcher.matchingTagRanges(in: text, caret: caret)
         XCTAssertNotNil(ranges)
-        let rs = ranges!
-        XCTAssertEqual(rs.count, 2)
-        for r in rs {
-            XCTAssertEqual((text as NSString).substring(with: r), "span")
+        let matchedRanges = ranges!
+        XCTAssertEqual(matchedRanges.count, 2)
+        for range in matchedRanges {
+            XCTAssertEqual((text as NSString).substring(with: range), "span")
         }
         XCTAssertNil(TagMatcher.matchingTagRanges(in: "plain text", caret: 3))
     }

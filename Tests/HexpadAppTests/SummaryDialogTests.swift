@@ -54,7 +54,8 @@ final class SummaryDialogTests: XCTestCase {
         XCTAssertTrue(report.contains("File: hello.txt"), report)
         XCTAssertTrue(report.contains("Path: \(doc.filePath!.path)"), report)
         // Wave 5B: "Characters" excludes EOLs; the raw count moved to its own row.
-        XCTAssertTrue(report.contains("Characters: \(SummaryWindowController.characterCount(excludingEOLs: doc.text))"), report)
+        let characterCount = SummaryWindowController.characterCount(excludingEOLs: doc.text)
+        XCTAssertTrue(report.contains("Characters: \(characterCount)"), report)
         XCTAssertTrue(report.contains("Characters: 25"), report)
         XCTAssertTrue(report.contains("Characters (with EOLs): \(doc.text.count)"), report)
         XCTAssertTrue(report.contains("Characters (with EOLs): 27"), report)

@@ -17,10 +17,10 @@ final class LineIndexTests: XCTestCase {
 
         mutating func next() -> UInt64 {
             state &+= 0x9E37_79B9_7F4A_7C15
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-            return z ^ (z >> 31)
+            var value = state
+            value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+            return value ^ (value >> 31)
         }
     }
 
@@ -48,8 +48,8 @@ final class LineIndexTests: XCTestCase {
         XCTAssertEqual(index.textLength, utf16Count, "textLength", file: file, line: line)
         XCTAssertEqual(index.count, GutterGeometry.lineCount(in: text), "count", file: file, line: line)
         XCTAssertEqual(index.lineStarts.first, 0, "starts must begin at 0", file: file, line: line)
-        for (a, b) in zip(index.lineStarts, index.lineStarts.dropFirst()) {
-            XCTAssertLessThan(a, b, "line starts must be strictly increasing", file: file, line: line)
+        for (start, nextStart) in zip(index.lineStarts, index.lineStarts.dropFirst()) {
+            XCTAssertLessThan(start, nextStart, "line starts must be strictly increasing", file: file, line: line)
         }
 
         // Every in-bounds caret position, plus out-of-bounds probes.
@@ -254,11 +254,11 @@ final class LineIndexTests: XCTestCase {
         var current = text
 
         // Insert three lines in the middle.
-        let ns = current as NSString
-        let insertLocation = ns.range(of: "row 10000").location
+        let currentNSString = current as NSString
+        let insertLocation = currentNSString.range(of: "row 10000").location
         let inserted = "new A\nnew B\nnew C\n"
-        current = ns.replacingCharacters(in: NSRange(location: insertLocation, length: 0),
-                                         with: inserted)
+        current = currentNSString.replacingCharacters(in: NSRange(location: insertLocation, length: 0),
+                                                      with: inserted)
         index = index.updating(current,
                                editedRange: NSRange(location: insertLocation,
                                                     length: (inserted as NSString).length),

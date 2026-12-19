@@ -222,13 +222,13 @@ final class ShortcutMapperTests: XCTestCase {
 
 final class NewInstanceWindowTests: XCTestCase {
 
-    func testNewWindowMakesIndependentController() {
+    func testNewWindowMakesIndependentController() throws {
         let delegate = HexpadAppDelegate()
         delegate.newWindow()
         defer { delegate.closeAllAdditionalWindowsForTest() }
         let additional = delegate.additionalWindowControllersForTest
         XCTAssertEqual(additional.count, 1, "one additional window")
-        let controller = try! XCTUnwrap(additional.first)
+        let controller = try XCTUnwrap(additional.first)
         XCTAssertTrue(controller.isAdditionalWindow)
         XCTAssertEqual(controller.tabStore.count, 1, "fresh untitled doc")
         XCTAssertNil(controller.tabStore.selectedDocument?.filePath)
