@@ -152,9 +152,10 @@ public enum ThemeStore {
 
     private static var rawDirectory: URL {
         if let overrideDirectory { return overrideDirectory }
-        return FileManager.default.urls(for: .applicationSupportDirectory,
-                                        in: .userDomainMask).first!
-            .appendingPathComponent("Hexpad", isDirectory: true)
+        let base = FileManager.default.urls(for: .applicationSupportDirectory,
+                                            in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        return base.appendingPathComponent("Hexpad", isDirectory: true)
             .appendingPathComponent("Themes", isDirectory: true)
     }
 

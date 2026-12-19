@@ -234,6 +234,12 @@ public struct FunctionListModel {
         return dedupedSymbols(from: candidates)
     }
 
+    /// Practical bounds for user-defined regex extraction. These prevent a
+    /// pathological rule/pattern from producing unbounded work or results.
+    private static let maxUserRulePatternLength = 500
+    private static let maxMatchesPerUserRule = 5_000
+    private static let maxTotalUserRuleCandidates = 20_000
+
     /// Extracts symbols using explicit user-defined rules. Each rule's regex is
     /// run over the text and the first capture group is taken as the symbol
     /// name. Comment/string spans from `definition` are skipped where available.
@@ -262,13 +268,20 @@ public struct FunctionListModel {
                                                        definition: definition))
 
         var candidates: [Candidate] = []
-        for (ruleOrder, symbolRule) in rules.enumerated() {
+        var totalCandidates = 0
+        ruleLoop: for (ruleOrder, symbolRule) in rules.enumerated() {
+            guard symbolRule.pattern.count <= maxUserRulePatternLength else { continue }
             guard let regex = try? NSRegularExpression(pattern: symbolRule.pattern) else {
                 continue
             }
             let fullRange = NSRange(location: 0, length: nsText.length)
+            var matchesForRule = 0
             for match in regex.matches(in: text, options: [], range: fullRange)
             where match.range.length > 0 {
+                guard totalCandidates < maxTotalUserRuleCandidates else { break ruleLoop }
+                guard matchesForRule < maxMatchesPerUserRule else { break }
+                matchesForRule += 1
+
                 guard match.numberOfRanges > 1 else { continue }
                 let nameRange = match.range(at: 1)
                 guard nameRange.location != NSNotFound, nameRange.length > 0 else { continue }
@@ -297,6 +310,7 @@ public struct FunctionListModel {
                                            range: nameRange),
                     ruleOrder: ruleOrder
                 ))
+                totalCandidates += 1
             }
         }
 

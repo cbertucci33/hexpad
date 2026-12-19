@@ -42,7 +42,7 @@ public enum ContentSniffer {
         }
 
         // 2. XML declaration
-        if sample.hasPrefix("<?xml") { return .xml }
+        if sample.prefix(5).lowercased() == "<?xml" { return .xml }
 
         // 2b. PHP prolog (including short open tags), after `<?xml` so XML
         // declarations keep their language.

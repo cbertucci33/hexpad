@@ -24,9 +24,10 @@ public enum UserDefineLangStore {
     /// Directory holding `userDefineLang.xml` and `userDefineLangs/`.
     public static var directoryURL: URL {
         if let overrideDirectory { return overrideDirectory }
-        return FileManager.default.urls(for: .applicationSupportDirectory,
-                                        in: .userDomainMask).first!
-            .appendingPathComponent("Hexpad", isDirectory: true)
+        let base = FileManager.default.urls(for: .applicationSupportDirectory,
+                                            in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        return base.appendingPathComponent("Hexpad", isDirectory: true)
     }
 
     /// The main definition file edited by the dialog.
@@ -95,6 +96,7 @@ public enum UserDefineLangStore {
             languages.append(language)
         }
         try write(languages)
+        SyntaxTokenizer.invalidateUserDefineLangCache(named: language.name)
     }
 
     /// Delete the language with `name` from `userDefineLang.xml`, leaving the
@@ -103,6 +105,7 @@ public enum UserDefineLangStore {
         var languages = try mainFileLanguages()
         languages.removeAll { $0.name == name }
         try write(languages)
+        SyntaxTokenizer.invalidateUserDefineLangCache(named: name)
     }
 
     /// Rewrite `userDefineLang.xml` with exactly `languages`.
@@ -113,6 +116,7 @@ public enum UserDefineLangStore {
         let xml = "<NotepadPlus>\n" + (body.isEmpty ? "" : body + "\n") + "</NotepadPlus>\n"
         try xml.write(to: definitionFileURL, atomically: true, encoding: .utf8)
         invalidateCache()
+        SyntaxTokenizer.invalidateUserDefineLangCache()
     }
 
     // MARK: - Import / export
@@ -128,6 +132,9 @@ public enum UserDefineLangStore {
         for language in languages {
             try save(language)
         }
+        // save() invalidates per-name and write() invalidates all, but keep an
+        // explicit post-import invalidation so imported UDLs recompile on next use.
+        SyntaxTokenizer.invalidateUserDefineLangCache()
         return languages
     }
 

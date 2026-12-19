@@ -35,11 +35,25 @@ public final class ProjectNode: Equatable {
     /// Deep copy with fresh node identities preserved as-is (same ids) for structural moves,
     /// or callers can pass new ids. Default copies keep ids.
     public func deepCopy() -> ProjectNode {
-        ProjectNode(id: id,
-                    name: name,
-                    path: path,
-                    children: children.map { $0.deepCopy() },
-                    isContainer: isContainer)
+        let rootCopy = ProjectNode(id: id,
+                                   name: name,
+                                   path: path,
+                                   children: [],
+                                   isContainer: isContainer)
+        var stack: [(original: ProjectNode, copy: ProjectNode)] = [(self, rootCopy)]
+        while let pair = stack.popLast() {
+            pair.copy.children = pair.original.children.map {
+                ProjectNode(id: $0.id,
+                            name: $0.name,
+                            path: $0.path,
+                            children: [],
+                            isContainer: $0.isContainer)
+            }
+            for (originalChild, copiedChild) in zip(pair.original.children, pair.copy.children).reversed() {
+                stack.append((originalChild, copiedChild))
+            }
+        }
+        return rootCopy
     }
 }
 
@@ -90,19 +104,31 @@ public struct ProjectWorkspace: Equatable {
     }
 
     private static func serialize(node: ProjectNode, indent: Int) -> [String] {
-        let pad = String(repeating: "    ", count: indent)
-        if node.isContainer {
-            var lines: [String] = []
-            lines.append("\(pad)<container name=\"\(escapeAttribute(node.name))\">")
-            for child in node.children {
-                lines.append(contentsOf: serialize(node: child, indent: indent + 1))
-            }
-            lines.append("\(pad)</container>")
-            return lines
-        } else {
-            let path = escapeAttribute(node.path ?? node.name)
-            return ["\(pad)<file name=\"\(path)\"/>"]
+        var lines: [String] = []
+        enum Item {
+            case node(ProjectNode, Int)
+            case closeContainer(String)
         }
+        var stack: [Item] = [.node(node, indent)]
+        while let item = stack.popLast() {
+            switch item {
+            case .node(let current, let depth):
+                let pad = String(repeating: "    ", count: depth)
+                if current.isContainer {
+                    lines.append("\(pad)<container name=\"\(escapeAttribute(current.name))\">")
+                    stack.append(.closeContainer(pad))
+                    for child in current.children.reversed() {
+                        stack.append(.node(child, depth + 1))
+                    }
+                } else {
+                    let path = escapeAttribute(current.path ?? current.name)
+                    lines.append("\(pad)<file name=\"\(path)\"/>")
+                }
+            case .closeContainer(let pad):
+                lines.append("\(pad)</container>")
+            }
+        }
+        return lines
     }
 
     private static func escapeAttribute(_ value: String) -> String {
@@ -138,28 +164,28 @@ public struct ProjectWorkspace: Equatable {
     /// Flattened file paths in display order.
     public var allFilePaths: [String] {
         var result: [String] = []
-        func walk(_ nodes: [ProjectNode]) {
-            for node in nodes {
-                if node.isContainer {
-                    walk(node.children)
-                } else if let path = node.path {
-                    result.append(path)
+        var stack: [ProjectNode] = Array(roots.reversed())
+        while let node = stack.popLast() {
+            if node.isContainer {
+                for child in node.children.reversed() {
+                    stack.append(child)
                 }
+            } else if let path = node.path {
+                result.append(path)
             }
         }
-        walk(roots)
         return result
     }
 
     public func node(withID id: UUID) -> ProjectNode? {
-        func find(in nodes: [ProjectNode]) -> ProjectNode? {
-            for node in nodes {
-                if node.id == id { return node }
-                if let found = find(in: node.children) { return found }
+        var stack: [ProjectNode] = Array(roots.reversed())
+        while let node = stack.popLast() {
+            if node.id == id { return node }
+            for child in node.children.reversed() {
+                stack.append(child)
             }
-            return nil
         }
-        return find(in: roots)
+        return nil
     }
 
     // MARK: - Mutations
@@ -220,9 +246,14 @@ public struct ProjectWorkspace: Equatable {
             nodes.remove(at: idx)
             return true
         }
-        for node in nodes {
-            if removeNode(id: id, from: &node.children) {
+        var stack: [ProjectNode] = Array(nodes.reversed())
+        while let node = stack.popLast() {
+            if let idx = node.children.firstIndex(where: { $0.id == id }) {
+                node.children.remove(at: idx)
                 return true
+            }
+            for child in node.children.reversed() {
+                stack.append(child)
             }
         }
         return false
@@ -242,12 +273,13 @@ public struct ProjectWorkspace: Equatable {
     }
 
     private static func moveInDescendants(id: UUID, offset: Int, node: ProjectNode) -> Bool {
-        if moveInArray(id: id, offset: offset, nodes: &node.children) {
-            return true
-        }
-        for child in node.children {
-            if moveInDescendants(id: id, offset: offset, node: child) {
+        var stack: [ProjectNode] = [node]
+        while let current = stack.popLast() {
+            if moveInArray(id: id, offset: offset, nodes: &current.children) {
                 return true
+            }
+            for child in current.children.reversed() {
+                stack.append(child)
             }
         }
         return false

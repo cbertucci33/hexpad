@@ -191,13 +191,18 @@ public enum CommentPrefixResolver {
 
     /// The line-comment prefix a document's language declares, or `nil` when
     /// the language has no line-comment metadata (plain text, JSON, Diff,
-    /// HTML, CSS, XML, Markdown, OCaml, or an unknown language).
+    /// HTML, CSS, XML, Markdown, OCaml, or an unknown language). Falls back to
+    /// a user-defined language's first non-empty line comment when the name is
+    /// not a built-in language.
     public static func lineCommentPrefix(for document: DocumentModel?) -> String? {
-        guard let document,
-              let language = Language(rawValue: document.language) else {
+        guard let document else { return nil }
+        if let language = Language(rawValue: document.language) {
+            return lineCommentPrefix(for: language)
+        }
+        guard let udl = UserDefineLangStore.definition(named: document.language) else {
             return nil
         }
-        return lineCommentPrefix(for: language)
+        return udl.lineComments.first(where: { !$0.isEmpty })
     }
 
     /// Resolves the line prefix directly from a language.
@@ -211,15 +216,21 @@ public enum CommentPrefixResolver {
 
     /// The block-comment delimiters a document's language declares, or `nil`
     /// when the language has no complete block pair (for example Python,
-    /// Shell, YAML or JSON).
+    /// Shell, YAML or JSON). Falls back to a user-defined language's block
+    /// comment delimiters when the name is not a built-in language.
     public static func blockCommentDelimiters(
         for document: DocumentModel?
     ) -> (open: String, close: String)? {
-        guard let document,
-              let language = Language(rawValue: document.language) else {
+        guard let document else { return nil }
+        if let language = Language(rawValue: document.language) {
+            return blockCommentDelimiters(for: language)
+        }
+        guard let udl = UserDefineLangStore.definition(named: document.language),
+              let open = udl.blockCommentStart, !open.isEmpty,
+              let close = udl.blockCommentEnd, !close.isEmpty else {
             return nil
         }
-        return blockCommentDelimiters(for: language)
+        return (open, close)
     }
 
     /// Resolves the block delimiters directly from a language.
@@ -343,6 +354,18 @@ public final class SyntaxTokenizer {
             cache[name] = built
             return built
         }
+
+        func invalidate(named name: String) {
+            lock.lock()
+            cache.removeValue(forKey: name)
+            lock.unlock()
+        }
+
+        func invalidateAll() {
+            lock.lock()
+            cache.removeAll()
+            lock.unlock()
+        }
     }
 
     private static let userDefineLangCache = UserDefineLangCache()
@@ -351,6 +374,17 @@ public final class SyntaxTokenizer {
         userDefineLangCache.rules(for: userDefineLang.name) {
             LexerDefinitionLoader.compiledRules(from: userDefineLang.lexerDefinition())
         }
+    }
+
+    /// Drops cached compiled rules for a named UDL so the next tokenization
+    /// recompiles from the current definition.
+    public static func invalidateUserDefineLangCache(named name: String) {
+        userDefineLangCache.invalidate(named: name)
+    }
+
+    /// Drops all cached compiled UDL rules (used when the catalog changes).
+    public static func invalidateUserDefineLangCache() {
+        userDefineLangCache.invalidateAll()
     }
 
     // MARK: - Tokenizing

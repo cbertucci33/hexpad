@@ -134,8 +134,16 @@ public final class SessionStore {
         } else {
             dict.removeValue(forKey: "secondarySelectedIndex")
         }
+        // A primary-window-only (single-window) debounced save carries an empty
+        // windows list, but the on-disk session may already contain a multi-window
+        // snapshot written by the merged quit save. Removing the key in that case
+        // would drop the other windows; preserve it instead. Explicit session file
+        // saves pass existing = [:], so they still omit an empty windows key.
         if snapshot.windows.isEmpty {
-            dict.removeValue(forKey: "windows")
+            if existing["windows"] == nil {
+                dict.removeValue(forKey: "windows")
+            }
+            // else: preserve existing["windows"]
         } else {
             dict["windows"] = snapshot.windows
         }

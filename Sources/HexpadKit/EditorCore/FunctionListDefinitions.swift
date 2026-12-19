@@ -42,9 +42,10 @@ public struct FunctionListDefinitions: Equatable {
     /// Directory holding `functionList.xml`.
     public static var directoryURL: URL {
         if let overrideDirectory { return overrideDirectory }
-        return FileManager.default.urls(for: .applicationSupportDirectory,
-                                        in: .userDomainMask).first!
-            .appendingPathComponent("Hexpad", isDirectory: true)
+        let base = FileManager.default.urls(for: .applicationSupportDirectory,
+                                            in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        return base.appendingPathComponent("Hexpad", isDirectory: true)
     }
 
     /// The definition file read by ``load()``.
@@ -90,18 +91,23 @@ public struct FunctionListDefinitions: Equatable {
         parser(forLanguage: name)?.rules
     }
 
+    /// Maximum pattern length accepted for a user-defined function-list rule.
+    /// Longer patterns are rejected to avoid pathological regex work.
+    public static let maxPatternLength = 500
+
     /// Validates rules by attempting to compile each regex. Returns the rules
-    /// whose patterns compile successfully.
+    /// whose patterns compile successfully and are within size bounds.
     public static func validate(rules: [FunctionListRule]) -> [FunctionListRule] {
         rules.filter { rule in
-            (try? NSRegularExpression(pattern: rule.pattern)) != nil
+            rule.pattern.count <= maxPatternLength
+                && (try? NSRegularExpression(pattern: rule.pattern)) != nil
         }
     }
 
     // MARK: - Parsing
 
     private static func parse(data: Data) -> FunctionListDefinitions {
-        guard let document = try? XMLDocument(data: data, options: []) else {
+        guard let document = try? XMLDocument(data: data, options: [.nodeLoadExternalEntitiesNever]) else {
             return FunctionListDefinitions()
         }
         guard let root = document.rootElement() else {
