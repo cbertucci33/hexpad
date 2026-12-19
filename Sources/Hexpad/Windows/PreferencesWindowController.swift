@@ -253,7 +253,11 @@ struct Preferences: Codable, Equatable {
         result.tabSize = min(max(result.tabSize, Preferences.tabSizeRange.lowerBound),
                              Preferences.tabSizeRange.upperBound)
 
-        if ThemePreference(rawValue: result.theme) == nil {
+        // Keep a user theme name so the Style Configurator's saved themes stay
+        // selected across relaunches. Only names that are neither built-in nor
+        // present on disk fall back to System.
+        if ThemePreference(rawValue: result.theme) == nil,
+           ThemeStore.theme(named: result.theme) == nil {
             result.theme = ThemePreference.system.rawValue
         }
 
@@ -971,7 +975,7 @@ final class PreferencesWindowController: NSWindowController {
         let pane = makePane()
         pane.addArrangedSubview(sectionLabel("Syntax Theme"))
 
-        themePopup.addItems(withTitles: ThemePreference.allCases.map(\.rawValue))
+        themePopup.addItems(withTitles: Self.themeTitles())
         themePopup.target = self
         themePopup.action = #selector(themeChanged)
         themePopup.widthAnchor.constraint(greaterThanOrEqualToConstant: 180).isActive = true
@@ -1134,7 +1138,11 @@ final class PreferencesWindowController: NSWindowController {
         }
         defaultEOLPopup.selectItem(withTitle: preferences.defaultEOL)
 
-        themePopup.selectItem(withTitle: preferences.themePreference.rawValue)
+        reloadThemePopup()
+        let themeTitle = themePopup.item(withTitle: preferences.theme) != nil
+            ? preferences.theme
+            : preferences.themePreference.rawValue
+        themePopup.selectItem(withTitle: themeTitle)
         sessionSnapshotCheckbox.state = preferences.sessionSnapshotEnabled ? .on : .off
         recentFilesMaxField.integerValue = preferences.recentFilesMax
         recentFilesMaxStepper.integerValue = preferences.recentFilesMax
@@ -1268,6 +1276,32 @@ final class PreferencesWindowController: NSWindowController {
 
     @objc private func dateFormatChanged() {
         persist { $0.dateFormatString = dateFormatField.stringValue }
+    }
+
+    /// Built-in preferences first, then every user theme on disk. Names that
+    /// collide with a built-in are skipped so the popup never shows two
+    /// identical titles.
+    private static func themeTitles() -> [String] {
+        let builtIns = ThemePreference.allCases.map(\.rawValue)
+        var titles = builtIns
+        var seen = Set(builtIns)
+        for file in ThemeStore.loadUserThemes() where !seen.contains(file.name) {
+            titles.append(file.name)
+            seen.insert(file.name)
+        }
+        return titles
+    }
+
+    /// Rebuilds the theme popup from the current user theme directory, keeping
+    /// the selection when it still exists.
+    private func reloadThemePopup() {
+        let current = themePopup.titleOfSelectedItem
+        let titles = Self.themeTitles()
+        themePopup.removeAllItems()
+        themePopup.addItems(withTitles: titles)
+        if let current, titles.contains(current) {
+            themePopup.selectItem(withTitle: current)
+        }
     }
 
     @objc private func themeChanged() {

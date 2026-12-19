@@ -12,6 +12,12 @@ extension HexpadAppDelegate {
         checkForUpdatesItem.target = updaterController
         let preferencesItem = NSMenuItem(title: "Preferences…", action: #selector(showPreferences), keyEquivalent: ",")
         preferencesItem.target = self
+        // Notepad++ Settings > Style Configurator. No chord: Cmd+, belongs to
+        // Preferences and the editor offers no other standard slot.
+        let styleConfiguratorItem = NSMenuItem(title: "Style Configurator…",
+                                               action: #selector(showStyleConfigurator),
+                                               keyEquivalent: "")
+        styleConfiguratorItem.target = self
         // Notepad++ Settings > Shortcut Mapper. Read-only in v1 (editing comes
         // in a later update). No chord: Cmd+, belongs to Preferences and no
         // other standard shortcut is free.
@@ -38,6 +44,7 @@ extension HexpadAppDelegate {
         appSubMenu.addItem(checkForUpdatesItem)
         appSubMenu.addItem(.separator())
         appSubMenu.addItem(preferencesItem)
+        appSubMenu.addItem(styleConfiguratorItem)
         appSubMenu.addItem(shortcutMapperItem)
         appSubMenu.addItem(.separator())
         appSubMenu.addItem(servicesItem)

@@ -445,6 +445,9 @@ class MainWindowController: NSViewController {
         // them to whichever editor is on screen, so a change made there is not
         // lost on the next tab switch.
         NotificationCenter.default.addObserver(self, selector: #selector(handlePreferencesDidChange(_:)), name: .preferencesDidChange, object: nil)
+        // Style Configurator saves/deletes/imports user themes without touching
+        // preferences. Repaint every open pane from the new theme files.
+        NotificationCenter.default.addObserver(self, selector: #selector(handleThemeDidChange(_:)), name: .hexpadThemeDidChange, object: nil)
         // Live Ln/Col: caret moves (arrows, clicks, typing, find navigation,
         // programmatic selection) all post this notification from the text view.
         textSelectionObserver = NotificationCenter.default.addObserver(
@@ -585,6 +588,18 @@ class MainWindowController: NSViewController {
         if previous.periodicBackupEnabled != preferences.periodicBackupEnabled
             || previous.periodicBackupIntervalMinutes != preferences.periodicBackupIntervalMinutes {
             updatePeriodicBackupTimer()
+        }
+    }
+
+    /// Repaints every open editor after the Style Configurator saves, deletes,
+    /// or imports a user theme. `applyPreferences()` refreshes the active
+    /// document; the remaining panes are re-tokenized so a split window does
+    /// not keep the previous palette in its unfocused group.
+    @objc private func handleThemeDidChange(_ notification: Notification) {
+        applyPreferences()
+        for pane in allPanes where pane !== activePane {
+            guard let doc = pane.tabStore.selectedDocument else { continue }
+            rehighlightAll(in: pane.editor, document: doc)
         }
     }
 
@@ -3139,7 +3154,8 @@ class MainWindowController: NSViewController {
     /// happens on every bind and appearance change; the saved preference is not
     /// rewritten.
     private func theme(for editor: EditorContainer) -> Theme {
-        preferences.themePreference.resolvedTheme(for: editor.effectiveAppearance).theme
+        ThemeStore.resolvedTheme(preference: preferences.theme,
+                                 appearance: editor.effectiveAppearance)
     }
 
     /// Re-resolves the palette after macOS light/dark switches. System follows

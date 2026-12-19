@@ -75,6 +75,7 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     }
     private var preferencesWindowController: PreferencesWindowController?
     private var shortcutMapperWindowController: ShortcutMapperWindowController?
+    private var styleConfiguratorWindowController: StyleConfiguratorWindowController?
     private var characterPanelController: CharacterPanelWindowController?
     private(set) var updaterController: SPUStandardUpdaterController?
     /// First-launch welcome splash. Retained for the session after it is shown.
@@ -859,6 +860,22 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         preferencesWindowController?.showWindow(nil)
         preferencesWindowController?.window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    // MARK: - Style Configurator
+
+    /// Settings > Style Configurator… (N++ Settings > Style Configurator).
+    /// Reuses one window for the app's lifetime, like Preferences. After it
+    /// comes forward, nudge the editors to repaint so a theme saved in a
+    /// previous session is reflected even if no preference change occurred.
+    @objc func showStyleConfigurator() {
+        if styleConfiguratorWindowController == nil {
+            styleConfiguratorWindowController = StyleConfiguratorWindowController()
+        }
+        styleConfiguratorWindowController?.showWindow(nil)
+        styleConfiguratorWindowController?.window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        NotificationCenter.default.post(name: .hexpadThemeDidChange, object: nil)
     }
 
     // MARK: - Shortcut Mapper
