@@ -30,6 +30,10 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
     /// The .wkspc file URL the workspace was loaded from / last saved to.
     private(set) var workspaceURL: URL?
 
+    /// Whether the project tree has edits that are not on disk yet. Set by
+    /// tree mutations, cleared by a successful save, load, or new project.
+    private(set) var hasUnsavedChanges = false
+
     private var mode: Mode = .folder
 
     /// Called with the absolute path of the double-clicked file.
@@ -148,6 +152,7 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
     func show(workspace: ProjectWorkspace, url: URL?) {
         self.workspace = workspace
         self.workspaceURL = url
+        hasUnsavedChanges = false
         mode = .project
         scrollView.documentView = outlineView
         window?.title = workspaceWindowTitle()
@@ -326,6 +331,9 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
         panel.allowedFileTypes = ["wkspc"]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        // Replacing the tree throws away unsaved edits: ask first. A cancelled
+        // save or a failed write aborts the open.
+        guard confirmReplacingWorkspace() else { return }
         do {
             let loaded = try ProjectWorkspace.load(from: url)
             show(workspace: loaded, url: url)
@@ -344,6 +352,7 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
         if let url = workspaceURL {
             do {
                 try workspace?.save(to: url)
+                hasUnsavedChanges = false
                 updateProjectStatus()
             } catch {
                 showError(message: "Could not save workspace file.", info: error.localizedDescription)
@@ -354,28 +363,40 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
     }
 
     @objc func saveWorkspaceFileAs() {
+        _ = saveWorkspaceAs()
+    }
+
+    /// Shared Save As flow. Returns whether the workspace was written, so the
+    /// unsaved-changes prompt can abort when the panel is cancelled or the
+    /// write fails.
+    @discardableResult
+    private func saveWorkspaceAs() -> Bool {
         guard workspace != nil else {
             NSSound.beep()
-            return
+            return false
         }
         let panel = NSSavePanel()
         panel.title = "Save Project Workspace"
         panel.allowedFileTypes = ["wkspc"]
         panel.nameFieldStringValue = (workspaceURL?.lastPathComponent) ?? ((workspace?.name ?? "Project") + ".wkspc")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
         do {
             try workspace?.save(to: url)
             workspaceURL = url
+            hasUnsavedChanges = false
             window?.title = workspaceWindowTitle()
             updateProjectStatus()
+            return true
         } catch {
             showError(message: "Could not save workspace file.", info: error.localizedDescription)
+            return false
         }
     }
 
     @objc func newProject() {
         let name = promptForText(title: "New Project", message: "Project name:", defaultValue: "Project")
         guard let name, !name.isEmpty else { return }
+        guard confirmReplacingWorkspace() else { return }
         show(workspace: ProjectWorkspace(name: name, roots: []), url: nil)
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
@@ -387,6 +408,7 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
         guard let name, !name.isEmpty else { return }
         let parent = targetContainerIDForAdd()
         let node = workspace?.addContainer(named: name, to: parent)
+        hasUnsavedChanges = true
         reloadProjectOutline(preservingSelection: node?.id)
     }
 
@@ -405,6 +427,7 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
                 lastID = added.id
             }
         }
+        if lastID != nil { hasUnsavedChanges = true }
         reloadProjectOutline(preservingSelection: lastID)
     }
 
@@ -413,7 +436,8 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
         guard let node = selectedNode() else { NSSound.beep(); return }
         let name = promptForText(title: "Rename", message: "New name:", defaultValue: node.name)
         guard let name, !name.isEmpty else { return }
-        _ = workspace.rename(id: node.id, to: name)
+        guard workspace.rename(id: node.id, to: name) else { return }
+        hasUnsavedChanges = true
         // Workspace is a struct but node is a class in the tree; rename mutated the node in place.
         // Keep the struct value in sync (it holds the same roots references).
         self.workspace = workspace
@@ -423,21 +447,35 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
     @objc func removeSelected() {
         guard mode == .project else { NSSound.beep(); return }
         guard let node = selectedNode() else { NSSound.beep(); return }
-        _ = workspace?.remove(id: node.id)
+        // Removing a non-empty container silently discards everything under
+        // it, so ask first. Files and empty folders remove directly.
+        if node.isContainer, !node.children.isEmpty {
+            let alert = NSAlert()
+            alert.messageText = "Remove “\(node.name)” and its \(node.children.count) item\(node.children.count == 1 ? "" : "s")?"
+            alert.informativeText = "This cannot be undone."
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: "Remove")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        guard workspace?.remove(id: node.id) == true else { return }
+        hasUnsavedChanges = true
         reloadProjectOutline(preservingSelection: nil)
     }
 
     @objc func moveSelectedUp() {
         guard mode == .project else { NSSound.beep(); return }
         guard let node = selectedNode() else { NSSound.beep(); return }
-        _ = workspace?.moveUp(id: node.id)
+        guard workspace?.moveUp(id: node.id) == true else { return }
+        hasUnsavedChanges = true
         reloadProjectOutline(preservingSelection: node.id)
     }
 
     @objc func moveSelectedDown() {
         guard mode == .project else { NSSound.beep(); return }
         guard let node = selectedNode() else { NSSound.beep(); return }
-        _ = workspace?.moveDown(id: node.id)
+        guard workspace?.moveDown(id: node.id) == true else { return }
+        hasUnsavedChanges = true
         reloadProjectOutline(preservingSelection: node.id)
     }
 
@@ -446,6 +484,7 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
         guard let workspace else { throw ProjectWorkspaceError.invalidXML }
         try workspace.save(to: url)
         workspaceURL = url
+        hasUnsavedChanges = false
         window?.title = workspaceWindowTitle()
         updateProjectStatus()
     }
@@ -457,6 +496,46 @@ final class WorkspacePanelController: NSWindowController, NSTableViewDataSource,
     }
 
     // MARK: - Helpers
+
+    /// Offers Save / Don't Save / Cancel before an action replaces the project
+    /// tree. Returns whether the caller may proceed; Save proceeds only when
+    /// the existing save flow actually wrote the file.
+    private func confirmReplacingWorkspace() -> Bool {
+        guard hasUnsavedChanges else { return true }
+        let alert = NSAlert()
+        alert.messageText = "Do you want to save the changes to “\(workspace?.name ?? "Project")”?"
+        alert.informativeText = "Your changes will be lost if you don't save them."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Don't Save")
+        alert.addButton(withTitle: "Cancel")
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:  // Save
+            return saveDirtyWorkspace()
+        case .alertSecondButtonReturn: // Don't Save
+            return true
+        default:                      // Cancel
+            return false
+        }
+    }
+
+    /// Save branch of ``confirmReplacingWorkspace``: writes to the known URL,
+    /// or falls through to the Save As panel when the workspace is untitled.
+    private func saveDirtyWorkspace() -> Bool {
+        guard workspace != nil else { return true }
+        if let url = workspaceURL {
+            do {
+                try workspace?.save(to: url)
+                hasUnsavedChanges = false
+                updateProjectStatus()
+                return true
+            } catch {
+                showError(message: "Could not save workspace file.", info: error.localizedDescription)
+                return false
+            }
+        }
+        return saveWorkspaceAs()
+    }
 
     private func ensureProjectMode() {
         if workspace == nil {

@@ -304,10 +304,15 @@ final class StyleConfiguratorWindowController: NSWindowController {
         do {
             let data = try Data(contentsOf: url)
             let file = try JSONDecoder().decode(ThemeFile.self, from: data)
-            guard file.theme() != nil else { throw InvalidThemeError() }
-            try ThemeStore.save(file)
+            guard let theme = file.theme() else { throw InvalidThemeError() }
+            // The name comes from inside the imported file, so it bypasses the
+            // field's validatedName check. Run it through the same validation:
+            // a user theme called "Dark" would shadow the built-in while the
+            // theme popups hide it and Delete refuses it.
+            guard let name = validatedName(file.name, requireUnique: false) else { return }
+            try ThemeStore.save(ThemeFile(name: name, theme: theme))
             NotificationCenter.default.post(name: .hexpadThemeDidChange, object: nil)
-            reloadThemes(selecting: file.name)
+            reloadThemes(selecting: name)
         } catch {
             showError(error)
         }

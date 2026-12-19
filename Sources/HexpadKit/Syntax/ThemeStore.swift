@@ -117,6 +117,21 @@ public struct ThemeFile: Codable, Equatable {
     }
 }
 
+/// Errors raised while writing user themes.
+public enum ThemeStoreError: LocalizedError, Equatable {
+    /// The requested name belongs to a built-in palette (including System).
+    /// Saving it would shadow the built-in in ``ThemeStore/resolvedTheme``
+    /// while the theme popups hide it, leaving the file unmanageable.
+    case reservedName(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .reservedName(let name):
+            return "“\(name)” is reserved for a built-in theme. Choose another name."
+        }
+    }
+}
+
 /// Reads and writes user theme files in `Application Support/Hexpad/Themes`.
 ///
 /// A missing, unreadable, or malformed file is skipped rather than failing the
@@ -178,8 +193,12 @@ public enum ThemeStore {
 
     // MARK: - Writing
 
-    /// Writes (overwriting) the theme file for `file.name`.
+    /// Writes (overwriting) the theme file for `file.name`. Refuses a name that
+    /// belongs to a built-in palette so a user file can never shadow it.
     public static func save(_ file: ThemeFile) throws {
+        guard !isReservedName(file.name) else {
+            throw ThemeStoreError.reservedName(file.name)
+        }
         let directory = directoryURL
         try FileManager.default.createDirectory(at: directory,
                                                 withIntermediateDirectories: true)
@@ -205,6 +224,13 @@ public enum ThemeStore {
         directoryURL
             .appendingPathComponent(fileName(for: name), isDirectory: false)
             .appendingPathExtension("json")
+    }
+
+    /// Names owned by the built-in palettes (and the System appearance mode).
+    /// Matching is case-insensitive, like the theme popups' collision filter.
+    private static func isReservedName(_ name: String) -> Bool {
+        let reserved = Set(HexpadTheme.allCases.map { $0.rawValue.lowercased() } + ["system"])
+        return reserved.contains(name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
     }
 
     /// Keeps a user-entered name usable as a file name without changing the

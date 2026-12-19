@@ -2,6 +2,12 @@ import AppKit
 import HexpadKit
 import UniformTypeIdentifiers
 
+extension Notification.Name {
+    /// Posted after a user-defined language is saved, renamed, removed, or
+    /// imported, so the Language menu can rebuild its UDL entries.
+    static let hexpadUDLListDidChange = Notification.Name("HexpadUDLListDidChange")
+}
+
 /// Notepad++-style "Define Your Language" dialog.
 ///
 /// The left list shows every UDL the app can see; the tabbed editor on the
@@ -533,6 +539,7 @@ final class UDLDefinitionWindowController: NSWindowController {
             }
             try UserDefineLangStore.save(definition)
             reload(selecting: definition.name)
+            NotificationCenter.default.post(name: .hexpadUDLListDidChange, object: nil)
         } catch {
             presentError("Could not save the language.",
                          informative: error.localizedDescription)
@@ -592,6 +599,7 @@ final class UDLDefinitionWindowController: NSWindowController {
         do {
             try UserDefineLangStore.remove(name: name)
             reload()
+            NotificationCenter.default.post(name: .hexpadUDLListDidChange, object: nil)
         } catch {
             presentError("Could not remove the language.",
                          informative: error.localizedDescription)
@@ -609,6 +617,7 @@ final class UDLDefinitionWindowController: NSWindowController {
         do {
             let imported = try UserDefineLangStore.importXML(from: url)
             reload(selecting: imported.first?.name)
+            NotificationCenter.default.post(name: .hexpadUDLListDidChange, object: nil)
         } catch {
             presentError("Could not import the language file.",
                          informative: error.localizedDescription)

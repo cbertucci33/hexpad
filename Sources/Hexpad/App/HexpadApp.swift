@@ -124,6 +124,12 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
                                                selector: #selector(keybindingsDidChange(_:)),
                                                name: .keybindingsDidChange,
                                                object: nil)
+        // Define Your Language edits change the Language menu's UDL entries;
+        // rebuild the menu through the same path.
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(udlListDidChange(_:)),
+                                               name: .hexpadUDLListDidChange,
+                                               object: nil)
         NSApplication.shared.mainMenu = buildMainMenu()
         
         let window = MainWindow()
@@ -413,8 +419,12 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     private func closeExtraWindow(_ controller: MainWindowController) {
         guard let idx = extraWindowControllers.firstIndex(where: { $0 === controller }) else { return }
         let closing = extraWindowControllers.remove(at: idx)
-        closing.releaseWindowReference()
+        // Close before dropping the controller's window reference: closing
+        // through `mainWindow` after `releaseWindowReference()` is a no-op and
+        // leaves the empty restored window on screen. The controller is already
+        // out of the registry, so windowWillClose does not prompt or re-save.
         closing.mainWindow?.close()
+        closing.releaseWindowReference()
     }
 
     /// Loads an explicit session file (`-openSession`) through the same
@@ -1076,6 +1086,12 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     /// Rebuilding the entire menu is the single path that applies persisted
     /// overrides to both the Text menu and the Keybindings submenu.
     @objc private func keybindingsDidChange(_ notification: Notification) {
+        NSApplication.shared.mainMenu = buildMainMenu()
+    }
+
+    /// Define Your Language edits change the Language menu's UDL entries, so
+    /// the menu is rebuilt from the store rather than patched in place.
+    @objc private func udlListDidChange(_ notification: Notification) {
         NSApplication.shared.mainMenu = buildMainMenu()
     }
 
