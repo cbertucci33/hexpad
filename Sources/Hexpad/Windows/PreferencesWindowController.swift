@@ -58,6 +58,8 @@ struct Preferences: Codable, Equatable {
     static let maxTabLabelLengthRange: ClosedRange<Int> = 0...200
     /// Word completion minimum prefix length.
     static let wordCompletionMinLengthRange: ClosedRange<Int> = 1...10
+    /// Periodic backup interval in minutes. Clamped to 1...60.
+    static let periodicBackupIntervalRange: ClosedRange<Int> = 1...60
     /// Line-ending styles a new document can be seeded with.
     static let eolOptions = ["LF", "CRLF", "CR"]
 
@@ -135,6 +137,14 @@ struct Preferences: Codable, Equatable {
     /// Whether Cmd+Shift+] / [ walk tabs in most-recently-used order instead of
     /// positional order.
     var mruTabSwitching: Bool
+    /// Whether saving copies the previous on-disk contents to a `.bak` file
+    /// next to the destination before overwriting it.
+    var backupOnSaveEnabled: Bool
+    /// Whether unsaved buffers are periodically snapshotted to the backup
+    /// directory.
+    var periodicBackupEnabled: Bool
+    /// Periodic backup interval in minutes. Clamped to 1...60.
+    var periodicBackupIntervalMinutes: Int
 
     /// Unicode pattern used by Edit > Insert > Date Time (customized).
     var dateFormatString: String
@@ -171,6 +181,9 @@ struct Preferences: Codable, Equatable {
          sessionSnapshotEnabled: Bool = true,
          recentFilesMax: Int = 10,
          mruTabSwitching: Bool = false,
+         backupOnSaveEnabled: Bool = false,
+         periodicBackupEnabled: Bool = false,
+         periodicBackupIntervalMinutes: Int = 5,
          dateFormatString: String = DateTimeInsert.defaultCustomPattern,
          wordCompletionEnabled: Bool = false,
          wordCompletionMinLength: Int = 2) {
@@ -201,6 +214,9 @@ struct Preferences: Codable, Equatable {
         self.sessionSnapshotEnabled = sessionSnapshotEnabled
         self.recentFilesMax = recentFilesMax
         self.mruTabSwitching = mruTabSwitching
+        self.backupOnSaveEnabled = backupOnSaveEnabled
+        self.periodicBackupEnabled = periodicBackupEnabled
+        self.periodicBackupIntervalMinutes = periodicBackupIntervalMinutes
         self.dateFormatString = dateFormatString
         self.wordCompletionEnabled = wordCompletionEnabled
         self.wordCompletionMinLength = wordCompletionMinLength
@@ -264,6 +280,9 @@ struct Preferences: Codable, Equatable {
         result.wordCompletionMinLength = min(max(result.wordCompletionMinLength,
                                                  Preferences.wordCompletionMinLengthRange.lowerBound),
                                              Preferences.wordCompletionMinLengthRange.upperBound)
+        result.periodicBackupIntervalMinutes = min(max(result.periodicBackupIntervalMinutes,
+                                                       Preferences.periodicBackupIntervalRange.lowerBound),
+                                                   Preferences.periodicBackupIntervalRange.upperBound)
         result.version = Preferences.currentVersion
 
         return result
@@ -287,6 +306,7 @@ struct Preferences: Codable, Equatable {
         case closeButtonVisibility
         case defaultEncoding, defaultEOL
         case sessionSnapshotEnabled, recentFilesMax, mruTabSwitching
+        case backupOnSaveEnabled, periodicBackupEnabled, periodicBackupIntervalMinutes
         case dateFormatString
         case wordCompletionEnabled, wordCompletionMinLength
     }
@@ -356,6 +376,13 @@ struct Preferences: Codable, Equatable {
             ?? fallback.recentFilesMax
         mruTabSwitching = (try? container.decode(Bool.self, forKey: .mruTabSwitching))
             ?? fallback.mruTabSwitching
+        backupOnSaveEnabled = (try? container.decode(Bool.self, forKey: .backupOnSaveEnabled))
+            ?? fallback.backupOnSaveEnabled
+        periodicBackupEnabled = (try? container.decode(Bool.self, forKey: .periodicBackupEnabled))
+            ?? fallback.periodicBackupEnabled
+        periodicBackupIntervalMinutes = (try? container.decode(Int.self,
+                                                               forKey: .periodicBackupIntervalMinutes))
+            ?? fallback.periodicBackupIntervalMinutes
         dateFormatString = (try? container.decode(String.self, forKey: .dateFormatString))
             ?? fallback.dateFormatString
         wordCompletionEnabled = (try? container.decode(Bool.self, forKey: .wordCompletionEnabled))
@@ -663,6 +690,12 @@ final class PreferencesWindowController: NSWindowController {
                                                    target: nil, action: nil)
     private let recentFilesMaxField = NSTextField()
     private let recentFilesMaxStepper = NSStepper()
+    private let backupOnSaveCheckbox = NSButton(checkboxWithTitle: "Back up previous file on save",
+                                                target: nil, action: nil)
+    private let periodicBackupCheckbox = NSButton(checkboxWithTitle: "Periodic backup of unsaved edits",
+                                                  target: nil, action: nil)
+    private let periodicBackupIntervalField = NSTextField()
+    private let periodicBackupIntervalStepper = NSStepper()
     private let dateFormatField = NSTextField()
     private let preferencesPathLabel = NSTextField(labelWithString: "")
     private let resetButton = NSButton(title: "Restore Defaults", target: nil, action: nil)
@@ -984,6 +1017,38 @@ final class PreferencesWindowController: NSWindowController {
         pane.addArrangedSubview(hintLabel("Maximum entries in File > Open Recent; 0 disables the "
             + "list. New entries trim it immediately."))
 
+        pane.addArrangedSubview(sectionLabel("Backups"))
+
+        backupOnSaveCheckbox.target = self
+        backupOnSaveCheckbox.action = #selector(backupCheckboxChanged)
+        pane.addArrangedSubview(backupOnSaveCheckbox)
+
+        periodicBackupCheckbox.target = self
+        periodicBackupCheckbox.action = #selector(backupCheckboxChanged)
+        pane.addArrangedSubview(periodicBackupCheckbox)
+
+        periodicBackupIntervalField.alignment = .right
+        periodicBackupIntervalField.target = self
+        periodicBackupIntervalField.action = #selector(periodicBackupIntervalChanged)
+        let backupIntervalFormatter = NumberFormatter()
+        backupIntervalFormatter.allowsFloats = false
+        backupIntervalFormatter.minimum = NSNumber(value: Preferences.periodicBackupIntervalRange.lowerBound)
+        backupIntervalFormatter.maximum = NSNumber(value: Preferences.periodicBackupIntervalRange.upperBound)
+        periodicBackupIntervalField.formatter = backupIntervalFormatter
+        periodicBackupIntervalField.widthAnchor.constraint(equalToConstant: 52).isActive = true
+
+        periodicBackupIntervalStepper.minValue = Double(Preferences.periodicBackupIntervalRange.lowerBound)
+        periodicBackupIntervalStepper.maxValue = Double(Preferences.periodicBackupIntervalRange.upperBound)
+        periodicBackupIntervalStepper.increment = 1
+        periodicBackupIntervalStepper.target = self
+        periodicBackupIntervalStepper.action = #selector(periodicBackupIntervalChanged)
+
+        let backupIntervalRow = NSStackView(views: [periodicBackupIntervalField,
+                                                    periodicBackupIntervalStepper])
+        backupIntervalRow.orientation = .horizontal
+        backupIntervalRow.spacing = 4
+        pane.addArrangedSubview(row("Interval (minutes):", backupIntervalRow))
+
         pane.addArrangedSubview(sectionLabel("Date & Time"))
         dateFormatField.target = self
         dateFormatField.action = #selector(dateFormatChanged)
@@ -1073,6 +1138,10 @@ final class PreferencesWindowController: NSWindowController {
         sessionSnapshotCheckbox.state = preferences.sessionSnapshotEnabled ? .on : .off
         recentFilesMaxField.integerValue = preferences.recentFilesMax
         recentFilesMaxStepper.integerValue = preferences.recentFilesMax
+        backupOnSaveCheckbox.state = preferences.backupOnSaveEnabled ? .on : .off
+        periodicBackupCheckbox.state = preferences.periodicBackupEnabled ? .on : .off
+        periodicBackupIntervalField.integerValue = preferences.periodicBackupIntervalMinutes
+        periodicBackupIntervalStepper.integerValue = preferences.periodicBackupIntervalMinutes
         dateFormatField.stringValue = preferences.dateFormatString
         preferencesPathLabel.stringValue = PreferencesStore.preferencesFileURL.path
     }
@@ -1171,7 +1240,24 @@ final class PreferencesWindowController: NSWindowController {
     }
 
     @objc private func advancedCheckboxChanged() {
-        persist { $0.sessionSnapshotEnabled = sessionSnapshotCheckbox.state == .on }
+        persist {
+            $0.sessionSnapshotEnabled = sessionSnapshotCheckbox.state == .on
+            $0.backupOnSaveEnabled = backupOnSaveCheckbox.state == .on
+            $0.periodicBackupEnabled = periodicBackupCheckbox.state == .on
+        }
+    }
+
+    @objc private func backupCheckboxChanged() {
+        persist {
+            $0.backupOnSaveEnabled = backupOnSaveCheckbox.state == .on
+            $0.periodicBackupEnabled = periodicBackupCheckbox.state == .on
+        }
+    }
+
+    @objc private func periodicBackupIntervalChanged(_ sender: NSControl) {
+        let value = sender === periodicBackupIntervalStepper ? periodicBackupIntervalStepper.integerValue
+                                                             : periodicBackupIntervalField.integerValue
+        persist { $0.periodicBackupIntervalMinutes = value }
     }
 
     @objc private func recentFilesMaxChanged(_ sender: NSControl) {

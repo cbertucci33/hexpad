@@ -363,6 +363,10 @@ class MainWindowController: NSViewController {
     /// re-highlight reads one value instead of the file.
     private(set) var preferences = PreferencesStore.load()
 
+    /// Periodic backup timer; non-nil only while periodic backup is enabled.
+    /// Internal (not private) so app tests can fire/inspect it.
+    var periodicBackupTimer: Timer?
+
     /// Most-recently-used tab order for the focused group. Document ids (not
     /// indices) so closing or reordering tabs cannot silently retarget an
     /// entry. Used only when `preferences.mruTabSwitching` is on.
@@ -393,9 +397,12 @@ class MainWindowController: NSViewController {
         addNewTab()
         setupNotificationObservers()
         startFileWatching()
+        updatePeriodicBackupTimer()
     }
 
     deinit {
+        periodicBackupTimer?.invalidate()
+        periodicBackupTimer = nil
         stopFileWatching()
         statusFlashWorkItem?.cancel()
         statusFlashWorkItem = nil
@@ -565,6 +572,63 @@ class MainWindowController: NSViewController {
         if !preferences.wordCompletionEnabled {
             dismissWordCompletion()
         }
+        if previous.periodicBackupEnabled != preferences.periodicBackupEnabled
+            || previous.periodicBackupIntervalMinutes != preferences.periodicBackupIntervalMinutes {
+            updatePeriodicBackupTimer()
+        }
+    }
+
+    // MARK: - Backup
+
+    /// (Re)starts the periodic backup timer from the current preferences,
+    /// cancelling any existing timer. When periodic backup is off the timer
+    /// stays cancelled. Starting also takes an immediate snapshot pass so
+    /// dirty buffers are protected without waiting a full interval.
+    func updatePeriodicBackupTimer() {
+        periodicBackupTimer?.invalidate()
+        periodicBackupTimer = nil
+        guard preferences.periodicBackupEnabled else { return }
+        let minutes = preferences.normalized().periodicBackupIntervalMinutes
+        let timer = Timer.scheduledTimer(withTimeInterval: TimeInterval(minutes * 60),
+                                         repeats: true) { [weak self] _ in
+            self?.performPeriodicBackup()
+        }
+        periodicBackupTimer = timer
+        performPeriodicBackup()
+    }
+
+    /// Stops the periodic backup timer, if running.
+    func stopPeriodicBackupTimer() {
+        periodicBackupTimer?.invalidate()
+        periodicBackupTimer = nil
+    }
+
+    /// Starts the periodic backup timer from the current preferences.
+    func startPeriodicBackupTimer() {
+        updatePeriodicBackupTimer()
+    }
+
+    /// Snapshots every dirty, non-empty buffer; removes stale snapshots for
+    /// clean (or emptied) buffers.
+    func performPeriodicBackup() {
+        guard preferences.periodicBackupEnabled else {
+            stopPeriodicBackupTimer()
+            return
+        }
+        var seen: Set<UUID> = []
+        for doc in allPanes.flatMap({ $0.tabStore.documents }) {
+            guard seen.insert(doc.id).inserted else { continue }
+            if doc.unsavedChanges && !doc.text.isEmpty {
+                try? BackupManager.writePeriodicSnapshot(documentID: doc.id, text: doc.text)
+            } else {
+                BackupManager.removePeriodicSnapshot(documentID: doc.id)
+            }
+        }
+    }
+
+    private func backupBeforeSaveIfEnabled(fileURL: URL?) {
+        guard preferences.backupOnSaveEnabled, let fileURL else { return }
+        try? BackupManager.backupBeforeSave(fileURL: fileURL)
     }
     
     @objc private func handleTabCloseRequested(_ notification: Notification) {
@@ -1289,8 +1353,10 @@ class MainWindowController: NSViewController {
         // Never silently overwrite another program's version: the conflict
         // prompt decides whether to write, reload, or abort this save.
         guard applyExternalChange(externalChangeResolution(for: doc), to: doc) else { return }
+        backupBeforeSaveIfEnabled(fileURL: doc.filePath)
         do {
             try doc.save()
+            BackupManager.removePeriodicSnapshot(documentID: doc.id)
             recordSavePoint(for: doc)
             doc.setModified(false)
             NotificationCenter.default.post(name: NSNotification.Name("DocumentModifiedDidChange"), object: nil)
@@ -1300,7 +1366,7 @@ class MainWindowController: NSViewController {
             showError("Failed to save file: \(error.localizedDescription)")
         }
     }
-    
+
     func saveAsFile() {
         let panel = NSSavePanel()
         panel.title = "Save As"
@@ -1310,8 +1376,10 @@ class MainWindowController: NSViewController {
         
         guard let doc = tabStore.selectedDocument else { return }
         let oldPath = doc.filePath?.path
+        backupBeforeSaveIfEnabled(fileURL: url)
         do {
             try doc.saveAs(to: url)
+            BackupManager.removePeriodicSnapshot(documentID: doc.id)
             reDetectLanguageAfterSave(doc, url: url)
             recordSavePoint(for: doc)
             recentFilesManager?.replaceRecent(oldPath: oldPath, newPath: url.path)
@@ -1404,8 +1472,10 @@ class MainWindowController: NSViewController {
 
         if doc.isUntitled {
             let oldPath = doc.filePath?.path
+            backupBeforeSaveIfEnabled(fileURL: url)
             do {
                 try doc.saveAs(to: url)
+                BackupManager.removePeriodicSnapshot(documentID: doc.id)
                 recordSavePoint(for: doc)
                 recentFilesManager?.replaceRecent(oldPath: oldPath, newPath: url.path)
                 NotificationCenter.default.post(name: NSNotification.Name("DocumentModifiedDidChange"), object: nil)
@@ -1600,8 +1670,10 @@ class MainWindowController: NSViewController {
             if doc.filePath != nil {
                 let resolution = externalChangeResolution(for: doc)
                 if applyExternalChange(resolution, to: doc) {
+                    backupBeforeSaveIfEnabled(fileURL: doc.filePath)
                     do {
                         try doc.save()
+                        BackupManager.removePeriodicSnapshot(documentID: doc.id)
                         recordSavePoint(for: doc)
                         savedAny = true
                     } catch {
@@ -1649,8 +1721,10 @@ class MainWindowController: NSViewController {
     @discardableResult
     func saveDocument(_ doc: DocumentModel, to url: URL) -> Bool {
         let oldPath = doc.filePath?.path
+        backupBeforeSaveIfEnabled(fileURL: url)
         do {
             try doc.saveAs(to: url)
+            BackupManager.removePeriodicSnapshot(documentID: doc.id)
             reDetectLanguageAfterSave(doc, url: url)
             recordSavePoint(for: doc)
             recentFilesManager?.replaceRecent(oldPath: oldPath, newPath: url.path)
@@ -1965,9 +2039,11 @@ class MainWindowController: NSViewController {
         panel.nameFieldStringValue = doc.name
 
         guard panel.runModal() == .OK, let url = panel.url else { return false }
+        backupBeforeSaveIfEnabled(fileURL: url)
         do {
             let oldPath = doc.filePath?.path
             try doc.saveAs(to: url)
+            BackupManager.removePeriodicSnapshot(documentID: doc.id)
             recordSavePoint(for: doc)
             recentFilesManager?.replaceRecent(oldPath: oldPath, newPath: url.path)
             NotificationCenter.default.post(name: NSNotification.Name("DocumentModifiedDidChange"), object: nil)
@@ -1997,8 +2073,10 @@ class MainWindowController: NSViewController {
         guard applyExternalChange(externalChangeResolution(for: doc), to: doc) else {
             return false
         }
+        backupBeforeSaveIfEnabled(fileURL: doc.filePath)
         do {
             try doc.save()
+            BackupManager.removePeriodicSnapshot(documentID: doc.id)
             recordSavePoint(for: doc)
             doc.setModified(false)
             NotificationCenter.default.post(name: NSNotification.Name("DocumentModifiedDidChange"), object: nil)
@@ -2058,6 +2136,7 @@ class MainWindowController: NSViewController {
         guard !allPanes.contains(where: { $0.tabStore.documents.contains { $0.id == doc.id } })
         else { return }
         changeHistories.removeValue(forKey: doc.id)
+        BackupManager.removePeriodicSnapshot(documentID: doc.id)
         let wasTailMonitored = fileMonitoringIDs.remove(doc.id) != nil
         if wasTailMonitored, watchTimer != nil, fileMonitoringIDs.isEmpty {
             // Back to the ordinary poll cadence once the last tailed tab closes.
