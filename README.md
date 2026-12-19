@@ -57,6 +57,15 @@ open Hexpad.xcodeproj
 
 Then build the Hexpad scheme in Xcode. The core (parsing, brace matching, sessions, encodings) lives in the `HexpadKit` package target and has its own test suite; the app target carries the AppKit-layer tests.
 
+### Testing
+
+```sh
+Tools/run-app-tests.sh
+Tools/run-app-tests.sh -only-testing:HexpadAppTests/LayoutTests
+```
+
+The app-hosted tests launch the real app through launchd. Keep the derived data on the boot disk: if you pass `-derivedDataPath build` while the repo lives on a removable volume, macOS raises a "access files on a removable volume" TCC prompt and the test runner hangs with "The test runner hung before establishing connection." The script pins derived data to `~/Library/Developer/Xcode/DerivedData/Hexpad-AppTests` (override with `HEXPAD_TEST_DERIVED_DATA`). The core `HexpadKit` package tests run separately with `swift test`.
+
 ## License
 
 [MIT](LICENSE)
