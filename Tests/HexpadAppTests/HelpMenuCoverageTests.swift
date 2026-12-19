@@ -152,8 +152,9 @@ final class HelpMenuCoverageTests: XCTestCase {
 
         XCTAssertTrue(text.contains("open -a Hexpad file.txt"))
         XCTAssertTrue(text.contains("open -a Hexpad file1.txt file2.md"))
-        XCTAssertTrue(text.contains("defines no"))
-        XCTAssertTrue(text.contains("command-line flags"))
+        XCTAssertTrue(text.contains("--args"))
+        XCTAssertTrue(text.contains("-nosession"))
+        XCTAssertTrue(text.contains("--help"))
 
         // Aliases return the identical pinned text.
         XCTAssertEqual(HexpadAppDelegate.commandLineArgumentsText(), text)

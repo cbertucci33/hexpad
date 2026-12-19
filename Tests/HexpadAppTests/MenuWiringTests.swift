@@ -743,9 +743,11 @@ final class MenuWiringTests: XCTestCase {
         let delegate = HexpadAppDelegate()
         let fileMenu = delegate.makeFileMenu()
 
-        XCTAssertEqual(Array(fileMenu.items.prefix(10).map(\.title)),
+        XCTAssertEqual(Array(fileMenu.items.prefix(12).map(\.title)),
                        ["New Window", "New Tab", "Open...", "Open Containing Folder",
-                        "Open Recent", "Open Folder as Workspace…", "Open in Default Viewer",
+                        "Open Recent", "Open Folder as Workspace…",
+                        "Open Project Workspace…", "Save Project Workspace…",
+                        "Open in Default Viewer",
                         "Save", "Save As...", "Save All"])
 
         let containingItem = try XCTUnwrap(fileMenu.item(withTitle: "Open Containing Folder"))

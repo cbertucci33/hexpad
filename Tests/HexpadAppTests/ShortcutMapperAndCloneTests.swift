@@ -48,9 +48,12 @@ final class ShortcutMapperTests: XCTestCase {
             return XCTFail("Preferences item missing")
         }
         XCTAssertTrue(["Preferences…", "Settings…"].contains(appMenu.items[prefIndex].title))
-        let next = appMenu.items[min(prefIndex + 1, titles.count - 1)]
+        let afterPrefs = appMenu.items[min(prefIndex + 1, titles.count - 1)]
+        XCTAssertTrue(afterPrefs.title.contains("Style Configurator"),
+                      "Style Configurator sits next to Preferences, got \(titles)")
+        let next = appMenu.items[min(prefIndex + 2, titles.count - 1)]
         XCTAssertTrue(next.title.contains("Shortcut Mapper"),
-                      "Shortcut Mapper sits next to Preferences, got \(titles)")
+                      "Shortcut Mapper follows Style Configurator, got \(titles)")
         XCTAssertEqual(next.keyEquivalent, "", "no chord (⌘, stays Preferences)")
         XCTAssertTrue(next.target === delegate, "delegate-targeted like its neighbors")
     }
