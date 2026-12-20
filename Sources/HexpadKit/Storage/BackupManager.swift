@@ -32,6 +32,10 @@ public enum BackupManager {
         guard fileManager.fileExists(atPath: fileURL.path) else { return }
         let destination = fileURL.appendingPathExtension("bak")
         if fileManager.fileExists(atPath: destination.path) {
+            let attributes = try fileManager.attributesOfItem(atPath: destination.path)
+            if (attributes[.type] as? FileAttributeType) == .typeDirectory {
+                throw CocoaError(.fileWriteFileExists)
+            }
             try fileManager.removeItem(at: destination)
         }
         try fileManager.copyItem(at: fileURL, to: destination)

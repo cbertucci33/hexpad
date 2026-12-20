@@ -30,7 +30,8 @@ public final class SessionStore {
             return FileManager.default.temporaryDirectory
                 .appendingPathComponent("HexpadSessionTestHost-\(ProcessInfo.processInfo.processIdentifier)")
         }
-        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        return (FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory)
             .appendingPathComponent("Hexpad")
     }
 

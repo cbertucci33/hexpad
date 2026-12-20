@@ -120,17 +120,26 @@ extension DocumentModel {
         hasExternalChange = true
     }
 
+    /// Resolves the actual write destination for `url`. When `url` is a
+    /// symlink, writing through the symlink path would replace it with a regular
+    /// file; writing to the resolved target preserves the link. The document's
+    /// own path (`filePath`/`name`) stays as the original `url`.
+    private func writeTarget(for url: URL) -> URL {
+        let isSymlink = (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true
+        return isSymlink ? url.resolvingSymlinksInPath() : url
+    }
+
     public func save() throws {
         guard let filePath else {
             throw DocumentError.noFilePath
         }
-        try encodedData().write(to: filePath, options: .atomic)
+        try encodedData().write(to: writeTarget(for: filePath), options: .atomic)
         self.fileMissing = false
         self.setModified(false)
     }
 
     public func saveAs(to url: URL) throws {
-        try encodedData().write(to: url, options: .atomic)
+        try encodedData().write(to: writeTarget(for: url), options: .atomic)
         self.filePath = url
         self.name = url.lastPathComponent
         self.fileMissing = false
