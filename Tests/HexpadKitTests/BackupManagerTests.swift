@@ -71,4 +71,15 @@ final class BackupManagerTests: XCTestCase {
         BackupManager.removePeriodicSnapshot(documentID: id)
         XCTAssertFalse(FileManager.default.fileExists(atPath: snapshotURL.path), "the snapshot file should be removed")
     }
+
+    func testBackupBeforeSaveDoesNotDeleteDirectoryAtDotBak() throws {
+        let sampleURL = fileURL("notes.txt")
+        try "data".write(to: sampleURL, atomically: true, encoding: .utf8)
+        let bakURL = sampleURL.appendingPathExtension("bak")
+        try FileManager.default.createDirectory(at: bakURL, withIntermediateDirectories: true)
+        let inner = bakURL.appendingPathComponent("keep.txt")
+        try "keep".write(to: inner, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try BackupManager.backupBeforeSave(fileURL: sampleURL))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: inner.path))
+    }
 }
