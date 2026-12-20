@@ -113,4 +113,18 @@ if [ "$RUN_UI" = 1 ]; then
   fi
 fi
 
+# xcodebuild registers every build product with LaunchServices, so after the
+# app/UI stages the Open With menu can list stale build copies (the 1.1.0
+# regression). Clean them and require exactly the installed app.
+if [ "$RUN_APP" = 1 ] || [ "$RUN_UI" = 1 ]; then
+  echo "== open-with"
+  if Tools/open-with-regression.sh --fix > "$LOG_DIR/regression-open-with.log" 2>&1; then
+    grep -E "HEXPAD-ENTRIES=|PASS:" "$LOG_DIR/regression-open-with.log" | tail -2 | sed 's/^/   /'
+    echo "   PASS ($LOG_DIR/regression-open-with.log)"
+  else
+    tail -40 "$LOG_DIR/regression-open-with.log"
+    fail "open-with"
+  fi
+fi
+
 echo "REGRESSION PASS"
