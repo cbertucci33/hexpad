@@ -63,4 +63,26 @@ final class ThemeStoreTests: XCTestCase {
                                                 appearance: appearance).name,
                        "Light")
     }
+
+    func testSaveThemesWithCollidingFileNamesKeepsBoth() {
+        let slash = ThemeFile(name: "Solarized/Dark", theme: HexpadTheme.dark.theme)
+        let dash = ThemeFile(name: "Solarized-Dark", theme: HexpadTheme.light.theme)
+        try? ThemeStore.save(slash)
+        try? ThemeStore.save(dash)
+        let names = ThemeStore.loadUserThemes().map(\.name)
+        XCTAssertTrue(names.contains("Solarized/Dark"))
+        XCTAssertTrue(names.contains("Solarized-Dark"))
+        XCTAssertEqual(ThemeStore.theme(named: "Solarized/Dark")?.name, "Solarized/Dark")
+        XCTAssertEqual(ThemeStore.theme(named: "Solarized-Dark")?.name, "Solarized-Dark")
+    }
+
+    func testDeleteRemovesOnlyMatchingTheme() {
+        let slash = ThemeFile(name: "Solarized/Dark", theme: HexpadTheme.dark.theme)
+        let dash = ThemeFile(name: "Solarized-Dark", theme: HexpadTheme.light.theme)
+        try? ThemeStore.save(slash)
+        try? ThemeStore.save(dash)
+        XCTAssertTrue(ThemeStore.delete(name: "Solarized/Dark"))
+        XCTAssertNil(ThemeStore.theme(named: "Solarized/Dark"))
+        XCTAssertNotNil(ThemeStore.theme(named: "Solarized-Dark"))
+    }
 }
