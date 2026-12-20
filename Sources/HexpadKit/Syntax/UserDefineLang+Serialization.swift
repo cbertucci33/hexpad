@@ -154,9 +154,24 @@ public extension UserDefineLang {
         lines.append(keywordElement(name, text))
     }
 
-    /// Two-digit packed slot id followed by its value.
+    /// Two-digit packed slot id followed by its value. Values containing
+    /// whitespace or a quote are double-quoted so the packed-list parser does
+    /// not mistake their contents for another slot.
     private static func packedSlot(_ id: Int, _ value: String) -> String {
-        String(format: "%02d", id) + value
+        let prefix = String(format: "%02d", id)
+        guard value.contains(where: { $0.isWhitespace || $0 == "\"" }) else {
+            return prefix + value
+        }
+        var escaped = ""
+        escaped.reserveCapacity(value.count)
+        for character in value {
+            switch character {
+            case "\\": escaped += "\\\\"
+            case "\"": escaped += "\\\""
+            default: escaped.append(character)
+            }
+        }
+        return prefix + "\"" + escaped + "\""
     }
 
     /// Join tokens the way Notepad++ stores them. Tokens containing

@@ -206,13 +206,32 @@ public enum ThemeStore {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(file)
-        try data.write(to: fileURL(for: file.name), options: .atomic)
+
+        let target: URL
+        if let existing = existingFileURL(for: file.name) {
+            target = existing
+        } else {
+            var candidate = fileURL(for: file.name)
+            var suffix = 2
+            while FileManager.default.fileExists(atPath: candidate.path) {
+                let stored = (try? Data(contentsOf: candidate)).flatMap {
+                    try? JSONDecoder().decode(ThemeFile.self, from: $0)
+                }
+                if stored?.name == file.name { break }
+                let base = candidate.deletingPathExtension()
+                candidate = base.deletingLastPathComponent()
+                    .appendingPathComponent(base.lastPathComponent + "-\(suffix)")
+                    .appendingPathExtension("json")
+                suffix += 1
+            }
+            target = candidate
+        }
+        try data.write(to: target, options: .atomic)
     }
 
     /// Deletes the user theme named `name`. Returns whether a file was removed.
     public static func delete(name: String) -> Bool {
-        let url = fileURL(for: name)
-        guard FileManager.default.fileExists(atPath: url.path) else { return false }
+        guard let url = existingFileURL(for: name) else { return false }
         do {
             try FileManager.default.removeItem(at: url)
             return true
@@ -225,6 +244,25 @@ public enum ThemeStore {
         directoryURL
             .appendingPathComponent(fileName(for: name), isDirectory: false)
             .appendingPathExtension("json")
+    }
+
+    /// The file on disk whose stored theme name matches `name` exactly. Matching
+    /// the JSON name rather than the file name keeps names that sanitize to the
+    /// same file name, or differ only by case, from colliding.
+    private static func existingFileURL(for name: String) -> URL? {
+        guard let urls = try? FileManager.default.contentsOfDirectory(
+            at: rawDirectory,
+            includingPropertiesForKeys: nil
+        ) else {
+            return nil
+        }
+        for url in urls where url.pathExtension.lowercased() == "json" {
+            guard let data = try? Data(contentsOf: url),
+                  let file = try? JSONDecoder().decode(ThemeFile.self, from: data),
+                  file.name == name else { continue }
+            return url
+        }
+        return nil
     }
 
     /// Names owned by the built-in palettes (and the System appearance mode).

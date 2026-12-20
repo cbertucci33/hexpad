@@ -10,15 +10,68 @@ extension UserDefineLang {
     /// previous value, which is how values containing spaces survive.
     static func packedEntries(_ raw: String) -> [(id: Int, value: String)] {
         var entries: [(id: Int, value: String)] = []
-        for token in raw.split(whereSeparator: { $0.isWhitespace }) {
-            let characters = Array(token)
-            if characters.count >= 2, let id = Int(String(characters[0...1])) {
-                entries.append((id, String(characters.dropFirst(2))))
+        let characters = Array(raw)
+        var index = 0
+
+        while index < characters.count {
+            if characters[index].isWhitespace {
+                index += 1
+                continue
+            }
+
+            if characters[index] == "\"" {
+                let segment = quotedSegment(characters, from: index)
+                index = segment.next
+                if !entries.isEmpty {
+                    entries[entries.count - 1].value += " " + segment.content
+                }
+                continue
+            }
+
+            var run = ""
+            while index < characters.count,
+                  characters[index] != "\"",
+                  !characters[index].isWhitespace {
+                run.append(characters[index])
+                index += 1
+            }
+
+            let runCharacters = Array(run)
+            if runCharacters.count >= 2,
+               let id = Int(String(runCharacters[0...1])) {
+                var value = String(runCharacters.dropFirst(2))
+                if value.isEmpty, index < characters.count, characters[index] == "\"" {
+                    let segment = quotedSegment(characters, from: index)
+                    index = segment.next
+                    value = segment.content
+                }
+                entries.append((id, value))
             } else if !entries.isEmpty {
-                entries[entries.count - 1].value += " " + token
+                entries[entries.count - 1].value += " " + run
             }
         }
         return entries
+    }
+
+    /// Reads a double-quoted segment starting at `index`, unescaping `\\` and
+    /// `\"`, and returns its content plus the index just past the closing quote.
+    private static func quotedSegment(_ characters: [Character],
+                                      from index: Int) -> (content: String, next: Int) {
+        var content = ""
+        var cursor = index + 1
+        while cursor < characters.count {
+            let character = characters[cursor]
+            if character == "\\", cursor + 1 < characters.count {
+                content.append(characters[cursor + 1])
+                cursor += 2
+            } else if character == "\"" {
+                return (content, cursor + 1)
+            } else {
+                content.append(character)
+                cursor += 1
+            }
+        }
+        return (content, cursor)
     }
 }
 
