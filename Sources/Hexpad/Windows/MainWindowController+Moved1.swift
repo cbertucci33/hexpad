@@ -18,102 +18,91 @@ extension MainWindowController {
     ///
     /// This is the single live-apply path: `PreferencesStore` posts
     /// `.preferencesDidChange` with the normalized value, and observers apply
-    /// that value directly. Nothing re-reads the file or applies preferences a
-    /// second time, so font, wrap, and theme can never be applied twice or in
-    /// two different orders.
-    ///
-    /// Font and theme are global editor settings. Word wrap is still owned by
-    /// each document (`DocumentModel.editorState`), so changing the preference
-    /// goes through ``EditorContainer/setWordWrapEnabled(_:)``, which writes the
-    /// value through to the selected tab, making it that tab's explicit value;
-    /// other tabs keep their own state and new tabs use the preference as their
-    /// default.
+    /// that value directly.
     @objc func handlePreferencesDidChange(_ notification: Notification) {
         guard let updated = notification.object as? Preferences else { return }
         let previous = preferences
-        // The notification object is the value the store normalized before
-        // writing, so this is the applied truth; do not re-read from disk.
         preferences = updated.normalized()
         guard previous != preferences else { return }
 
+        applyPreferenceChanges(from: previous)
+        applyThemePreferenceChange(from: previous)
+        applyTabBarPreferenceChange(from: previous)
+
+        if !preferences.wordCompletionEnabled { dismissWordCompletion() }
+        dismissCallTip()
+        if previous.periodicBackupEnabled != preferences.periodicBackupEnabled
+            || previous.periodicBackupIntervalMinutes != preferences.periodicBackupIntervalMinutes {
+            updatePeriodicBackupTimer()
+        }
+    }
+
+    private func applyPreferenceChanges(from previous: Preferences) {
         // Font and wrap are per editor container; theme is applied through the
         // highlighting pass. Every open group is updated so switching groups
         // never shows a stale font or palette.
         for pane in allPanes {
             pane.editor.setBodyFont(PreferencesApplier.resolvedFont(family: preferences.fontFamily,
                                                                     size: preferences.fontSize))
-
             if previous.wordWrap != preferences.wordWrap {
-                // Write-through: the container persists the new value on its
-                // bound document. A direct text view or model write here would
-                // be a second, order-dependent path.
                 pane.editor.setWordWrapEnabled(preferences.wordWrap)
             }
-
             if previous.minimapVisible != preferences.minimapVisible {
-                // The document map is global, not per document, so every pane
-                // picks up the change immediately (including the unfocused
-                // split group).
                 pane.editor.setMinimapVisible(preferences.minimapVisible)
             }
-
-            if previous.showWhitespace != preferences.showWhitespace
-                || previous.showEOL != preferences.showEOL
-                || previous.showIndentGuide != preferences.showIndentGuide
-                || previous.tabSize != preferences.tabSize {
-                // Show Symbol options are global and viewport-rendered, so the
-                // same push covers every tab and the unfocused split group.
-                pane.editor.setShowSymbols(showWhitespace: preferences.showWhitespace,
-                                           showEOL: preferences.showEOL,
-                                           showIndentGuide: preferences.showIndentGuide,
-                                           tabSize: preferences.tabSize)
-            }
-
-            if previous.smartHighlightEnabled != preferences.smartHighlightEnabled
-                || previous.matchTagHighlightEnabled != preferences.matchTagHighlightEnabled {
-                pane.editor.smartHighlightEnabled = preferences.smartHighlightEnabled
-                pane.editor.matchTagHighlightEnabled = preferences.matchTagHighlightEnabled
-            }
-
-            if previous.currentLineIndicator != preferences.currentLineIndicator
-                || previous.currentLineFrameWidth != preferences.currentLineFrameWidth
-                || previous.caretWidth != preferences.caretWidth
-                || previous.caretStyle != preferences.caretStyle {
-                pane.editor.setCaretAndCurrentLineAppearance(
-                    currentLineIndicator: CurrentLineIndicator(rawValue: preferences.currentLineIndicator) ?? .none,
-                    currentLineFrameWidth: preferences.currentLineFrameWidth,
-                    caretWidth: preferences.caretWidth,
-                    caretStyle: CaretStyle(rawValue: preferences.caretStyle) ?? .line)
-            }
+            applySymbolPreferenceChanges(from: previous, to: pane.editor)
+            applyHighlightPreferenceChanges(from: previous, to: pane.editor)
+            applyCaretPreferenceChanges(from: previous, to: pane.editor)
         }
+    }
 
-        if previous.theme != preferences.theme {
-            for pane in panesFocusedLast {
-                if let doc = pane.tabStore.selectedDocument {
-                    rehighlightAll(in: pane.editor, document: doc)
-                }
-            }
+    private func applySymbolPreferenceChanges(from previous: Preferences, to editor: EditorContainer) {
+        guard previous.showWhitespace != preferences.showWhitespace
+            || previous.showEOL != preferences.showEOL
+            || previous.showIndentGuide != preferences.showIndentGuide
+            || previous.tabSize != preferences.tabSize else { return }
+        editor.setShowSymbols(showWhitespace: preferences.showWhitespace,
+                              showEOL: preferences.showEOL,
+                              showIndentGuide: preferences.showIndentGuide,
+                              tabSize: preferences.tabSize)
+    }
+
+    private func applyHighlightPreferenceChanges(from previous: Preferences, to editor: EditorContainer) {
+        guard previous.smartHighlightEnabled != preferences.smartHighlightEnabled
+            || previous.matchTagHighlightEnabled != preferences.matchTagHighlightEnabled else { return }
+        editor.smartHighlightEnabled = preferences.smartHighlightEnabled
+        editor.matchTagHighlightEnabled = preferences.matchTagHighlightEnabled
+    }
+
+    private func applyCaretPreferenceChanges(from previous: Preferences, to editor: EditorContainer) {
+        guard previous.currentLineIndicator != preferences.currentLineIndicator
+            || previous.currentLineFrameWidth != preferences.currentLineFrameWidth
+            || previous.caretWidth != preferences.caretWidth
+            || previous.caretStyle != preferences.caretStyle else { return }
+        editor.setCaretAndCurrentLineAppearance(
+            currentLineIndicator: CurrentLineIndicator(rawValue: preferences.currentLineIndicator) ?? .none,
+            currentLineFrameWidth: preferences.currentLineFrameWidth,
+            caretWidth: preferences.caretWidth,
+            caretStyle: CaretStyle(rawValue: preferences.caretStyle) ?? .line)
+    }
+
+    private func applyThemePreferenceChange(from previous: Preferences) {
+        guard previous.theme != preferences.theme else { return }
+        for pane in panesFocusedLast {
+            guard let doc = pane.tabStore.selectedDocument else { continue }
+            rehighlightAll(in: pane.editor, document: doc)
         }
+    }
 
-        // Tab bar chrome is applied live: hiding reserves no layout slot, and
-        // the interaction/label options take effect on the next reload.
+    private func applyTabBarPreferenceChange(from previous: Preferences) {
         if previous.showTabBar != preferences.showTabBar {
             updateLayout()
         }
-        if previous.showTabBar != preferences.showTabBar
+        guard previous.showTabBar != preferences.showTabBar
             || previous.lockTabBar != preferences.lockTabBar
             || previous.doubleClickTabCloses != preferences.doubleClickTabCloses
-            || previous.maxTabLabelLength != preferences.maxTabLabelLength {
-            refreshTabBar()
-        }
-        if !preferences.wordCompletionEnabled {
-            dismissWordCompletion()
-        }
-        dismissCallTip()
-        if previous.periodicBackupEnabled != preferences.periodicBackupEnabled
-            || previous.periodicBackupIntervalMinutes != preferences.periodicBackupIntervalMinutes {
-            updatePeriodicBackupTimer()
-        }
+            || previous.maxTabLabelLength != preferences.maxTabLabelLength else { return }
+        refreshTabBar()
     }
     /// Repaints every open editor after the Style Configurator saves, deletes,
     /// or imports a user theme. `applyPreferences()` refreshes the active
@@ -139,48 +128,42 @@ extension MainWindowController {
         guard let userInfo = notification.userInfo,
               let index = userInfo["index"] as? Int else { return }
         guard tabStore.count > 0, index >= 0, index < tabStore.count else { return }
-        // Resolve the index to its document right here, at prompt time. The
-        // sheet below can outlive the strip it opened on, so the close has to
-        // land on this document wherever it is by then — not on whatever sits
-        // at this index once the sheet dismisses.
+        // Resolve the index to its document right here, at prompt time.
         let doc = tabStore.documents[index]
 
-        if doc.unsavedChanges {
-            let alert = NSAlert()
-            alert.messageText = "Save changes to \(doc.name)?"
-            alert.informativeText = "You have unsaved changes to this document."
-            alert.alertStyle = .warning
-            alert.addButton(withTitle: "Save")
-            alert.addButton(withTitle: "Don't Save")
-            alert.addButton(withTitle: "Cancel")
-
-            alert.beginSheetModal(for: mainWindow ?? NSApplication.shared.windows.first ?? NSWindow()) { response in
-                DispatchQueue.main.async {
-                    switch response {
-                    case .alertFirstButtonReturn: // Save
-                        // Untitled docs need a save panel; doc.save() throws
-                        // noFilePath for them. Only close once the save succeeded
-                        // (or the user actually picked a destination).
-                        if doc.isUntitled {
-                            self.saveAsAndClose(doc)
-                        } else {
-                            // A failed write (or a cancelled/reload external-
-                            // change prompt) must leave the tab open, exactly
-                            // like the bulk-close sweep.
-                            guard self.saveDocument(doc) else { return }
-                            self.closeDocument(doc)
-                        }
-                    case .alertSecondButtonReturn: // Don't Save
-                        self.closeDocument(doc)
-                    case .alertThirdButtonReturn: // Cancel
-                        break
-                    default:
-                        break
-                    }
-                }
-            }
-        } else {
+        guard doc.unsavedChanges else {
             closeDocument(doc)
+            return
+        }
+
+        let alert = NSAlert()
+        alert.messageText = "Save changes to \(doc.name)?"
+        alert.informativeText = "You have unsaved changes to this document."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Don't Save")
+        alert.addButton(withTitle: "Cancel")
+
+        alert.beginSheetModal(for: mainWindow ?? NSApplication.shared.windows.first ?? NSWindow()) { response in
+            DispatchQueue.main.async {
+                self.handleTabCloseResponse(response, for: doc)
+            }
+        }
+    }
+
+    private func handleTabCloseResponse(_ response: NSApplication.ModalResponse, for doc: DocumentModel) {
+        switch response {
+        case .alertFirstButtonReturn: // Save
+            if doc.isUntitled {
+                self.saveAsAndClose(doc)
+            } else {
+                guard self.saveDocument(doc) else { return }
+                self.closeDocument(doc)
+            }
+        case .alertSecondButtonReturn: // Don't Save
+            self.closeDocument(doc)
+        default:
+            break
         }
     }
     @objc func handleDocumentModified(_ notification: Notification) {

@@ -111,112 +111,82 @@ extension MainWindowController {
     }
     func checkExternalChanges() {
         for doc in allPanes.flatMap({ $0.tabStore.documents }) {
-            guard let path = doc.filePath?.path else { continue }
-            // One monitoring surface: the watcher follows every open file.
-            // Tools > Monitor File only adds tail-follow semantics below; there
-            // is no per-document opt-out that could strand a checkmarked toggle
-            // between a watcher that refuses to reload and a save path that
-            // silently overwrites an unseen disk edit.
-            let attrs = try? FileManager.default.attributesOfItem(atPath: path)
-            guard let modDate = attrs?[.modificationDate] as? Date else { continue }
+            guard let path = doc.filePath?.path,
+                  let modDate = modificationDate(atPath: path) else { continue }
 
             // First sighting normally records the baseline, no reload. A
-            // restored document is the exception: it carries the modification
-            // date it was saved at, so comparing against that detects an edit
-            // another program made while the app was closed. Without this the
-            // current date became the baseline and the next save silently
-            // overwrote that edit. New documents and old sessions without the
-            // saved date keep the plain baseline behaviour.
+            // restored document compares against its saved modification date so
+            // edits made while the app was closed are detected.
             let previous = seenModDates[doc.id] ?? doc.savedModificationDate
             guard let previous else {
                 seenModDates[doc.id] = modDate
                 continue
             }
             guard modDate > previous else {
-                // At (or behind) the baseline. Recording the current date
-                // gives a restored document a baseline after this first look;
-                // for an existing baseline it is the same date.
                 seenModDates[doc.id] = modDate
                 continue
             }
 
             if isFileMonitoring(doc) {
-                // Tools > Monitor File: tail -f semantics. Suppress the
-                // dirty-buffer conflict prompt and take the on-disk text
-                // instead. Reloading a dirty buffer is deliberate here; the
-                // reload is not an undo step (P-10) because appends repeat.
-                let followsEnd = isViewportAtDocumentEnd(doc)
-                let previousLength = (doc.text as NSString).length
-                let previousSelection = tailSelection(of: doc)
-                guard FileManager.default.fileExists(atPath: path) else { continue }
-                switch reloadDocument(doc, from: URL(fileURLWithPath: path),
-                                      registersUndo: false) {
-                case .reloaded:
-                    seenModDates[doc.id] = modDate
-                    // P-09: an append must NOT force a rebind. The document
-                    // owns the storage the bound editor is already showing, so
-                    // the text is live; a forced bind rebuilt folds, bookmarks
-                    // and hidden lines and recaptured/reapplied editor state on
-                    // every 0.5 s tick. The model's change notice already
-                    // re-highlights the active buffer, updates the function
-                    // list, tab dots and window title, so only the parked
-                    // caret/scroll needs correction here.
-                    //
-                    // `previousSelection` is nil when no pane has this document
-                    // selected: nothing is on screen, so no editor is bound to
-                    // it and there is nothing to rebind. The shared storage is
-                    // current and the next bind adopts it.
-                    if let previousSelection {
-                        // Put the whole parked state back first (the setter
-                        // clamps a shrunk buffer and keeps non-empty and
-                        // multi-caret selections), then let the tail rule move
-                        // a lone end-of-buffer caret forward.
-                        restoreParkedCaret(doc, previousSelection: previousSelection)
-                        if followsEnd {
-                            followDocumentEnd(doc,
-                                              previousLength: previousLength,
-                                              previousSelection: previousSelection)
-                        }
-                    }
-                case .unchanged:
-                    seenModDates[doc.id] = modDate
-                case .failed:
-                    // As below: keep the old baseline so the next tick retries.
-                    continue
-                }
-                continue
+                handleMonitoredExternalChange(for: doc, path: path, modDate: modDate)
+            } else {
+                handleExternalChange(for: doc, path: path, modDate: modDate)
             }
+        }
+    }
 
-            if doc.unsavedChanges {
-                // Dirty buffer: keep the user's edits. setModified(true) used
-                // to stand here, but it is a no-op once the document is
-                // already dirty. Record the conflict explicitly instead and
-                // refresh the chrome so the tab keeps showing its dirty state.
-                // Move the baseline forward too, so the conflict is not
-                // re-announced every tick.
-                seenModDates[doc.id] = modDate
-                doc.noteExternalChange()
-                NotificationCenter.default.post(name: NSNotification.Name("DocumentModifiedDidChange"), object: nil)
-                continue
+    private func modificationDate(atPath path: String) -> Date? {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: path)
+        return attrs?[.modificationDate] as? Date
+    }
+
+    private func handleMonitoredExternalChange(for doc: DocumentModel, path: String, modDate: Date) {
+        // Tools > Monitor File: tail -f semantics. Suppress the dirty-buffer
+        // conflict prompt and take the on-disk text instead.
+        let followsEnd = isViewportAtDocumentEnd(doc)
+        let previousLength = (doc.text as NSString).length
+        let previousSelection = tailSelection(of: doc)
+        guard FileManager.default.fileExists(atPath: path) else { return }
+
+        switch reloadDocument(doc, from: URL(fileURLWithPath: path), registersUndo: false) {
+        case .reloaded:
+            seenModDates[doc.id] = modDate
+            guard let previousSelection else { return }
+            // Put the whole parked state back first, then let the tail rule
+            // move a lone end-of-buffer caret forward.
+            restoreParkedCaret(doc, previousSelection: previousSelection)
+            if followsEnd {
+                followDocumentEnd(doc, previousLength: previousLength, previousSelection: previousSelection)
             }
-            guard FileManager.default.fileExists(atPath: path) else { continue }
-            // Watcher-driven, not user-initiated: do not add a full-buffer
-            // undo entry for a change the user did not make (P-10).
-            switch reloadDocument(doc, from: URL(fileURLWithPath: path),
-                                  registersUndo: false) {
-            case .reloaded:
-                seenModDates[doc.id] = modDate
-                if allPanes.contains(where: { $0.tabStore.selectedDocument === doc }) {
-                    updateEditor(forceRebind: true)
-                }
-            case .unchanged:
-                seenModDates[doc.id] = modDate
-            case .failed:
-                // Leave the baseline at the previous date so a transient read
-                // or decode failure is retried on the next tick. Never alert
-                // from the watcher.
-                continue
+        case .unchanged:
+            seenModDates[doc.id] = modDate
+        case .failed:
+            // Keep the old baseline so the next tick retries.
+            return
+        }
+    }
+
+    private func handleExternalChange(for doc: DocumentModel, path: String, modDate: Date) {
+        if doc.unsavedChanges {
+            // Dirty buffer: keep the user's edits, but record the conflict.
+            seenModDates[doc.id] = modDate
+            doc.noteExternalChange()
+            NotificationCenter.default.post(name: NSNotification.Name("DocumentModifiedDidChange"), object: nil)
+            return
+        }
+        guard FileManager.default.fileExists(atPath: path) else { return }
+        // Watcher-driven, not user-initiated: do not add a full-buffer undo entry.
+        switch reloadDocument(doc, from: URL(fileURLWithPath: path), registersUndo: false) {
+        case .reloaded:
+            seenModDates[doc.id] = modDate
+            if allPanes.contains(where: { $0.tabStore.selectedDocument === doc }) {
+                updateEditor(forceRebind: true)
             }
+        case .unchanged:
+            seenModDates[doc.id] = modDate
+        case .failed:
+            // Leave the baseline at the previous date so a transient failure is retried.
+            return
         }
     }
     func isViewportAtDocumentEnd(_ doc: DocumentModel) -> Bool {

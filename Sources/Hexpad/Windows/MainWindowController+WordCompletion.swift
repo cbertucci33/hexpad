@@ -38,28 +38,47 @@ extension MainWindowController {
             return
         }
 
+        guard let context = currentWordCompletionContext() else {
+            dismissWordCompletion()
+            return
+        }
+
+        let suggestions = wordCompletionSuggestions(prefix: context.prefix,
+                                                    documentText: context.documentText,
+                                                    languageName: context.languageName)
+        guard !suggestions.isEmpty else {
+            dismissWordCompletion()
+            return
+        }
+
+        wordCompletionCandidates = suggestions
+        wordCompletionPrefixRange = context.prefixRange
+        wordCompletionPrefix = context.prefix
+        presentWordCompletionSuggestions(suggestions, in: context.textView, caret: context.caret)
+    }
+
+    private struct WordCompletionContext {
+        let textView: NSTextView
+        let caret: Int
+        let prefix: String
+        let prefixRange: NSRange
+        let documentText: String
+        let languageName: String
+    }
+
+    private func currentWordCompletionContext() -> WordCompletionContext? {
         guard preferences.wordCompletionEnabled,
               let doc = tabStore.selectedDocument,
               let editor = editorContainer,
               editor.multiCaretState.count == 1,
-              !doc.isReadOnly else {
-            dismissWordCompletion()
-            return
-        }
+              !doc.isReadOnly else { return nil }
 
         let textView = editor.textView
-        guard textView.selectedRange.length == 0,
-              !textView.hasMarkedText() else {
-            dismissWordCompletion()
-            return
-        }
+        guard textView.selectedRange.length == 0, !textView.hasMarkedText() else { return nil }
 
         let caret = textView.selectedRange.location
         let nsText = textView.string as NSString
-        guard caret >= 0, caret <= nsText.length else {
-            dismissWordCompletion()
-            return
-        }
+        guard caret >= 0, caret <= nsText.length else { return nil }
 
         var start = caret
         while start > 0 {
@@ -67,51 +86,47 @@ extension MainWindowController {
             start -= 1
         }
         let prefixRange = NSRange(location: start, length: caret - start)
-        guard prefixRange.length >= preferences.wordCompletionMinLength else {
-            dismissWordCompletion()
-            return
-        }
+        guard prefixRange.length >= preferences.wordCompletionMinLength else { return nil }
 
-        let prefix = nsText.substring(with: prefixRange)
-        let documentWords = WordCompletionModel.suggestions(
-            prefix: prefix,
-            in: doc.text,
-            minimumLength: preferences.wordCompletionMinLength,
-            limit: .max)
-        let language = Language(rawValue: doc.language) ?? .plain
-        let suggestions = CompletionDefinitions.candidates(
-            prefix: prefix,
-            language: language,
-            documentWords: documentWords,
-            minimumLength: preferences.wordCompletionMinLength,
-            limit: WordCompletionModel.defaultLimit).map { $0.text }
-        guard !suggestions.isEmpty else {
-            dismissWordCompletion()
-            return
-        }
+        return WordCompletionContext(textView: textView,
+                                     caret: caret,
+                                     prefix: nsText.substring(with: prefixRange),
+                                     prefixRange: prefixRange,
+                                     documentText: doc.text,
+                                     languageName: doc.language)
+    }
 
-        wordCompletionCandidates = suggestions
-        wordCompletionPrefixRange = prefixRange
-        wordCompletionPrefix = prefix
+    private func wordCompletionSuggestions(prefix: String, documentText: String, languageName: String) -> [String] {
+        let documentWords = WordCompletionModel.suggestions(prefix: prefix,
+                                                            in: documentText,
+                                                            minimumLength: preferences.wordCompletionMinLength,
+                                                            limit: .max)
+        let language = Language(rawValue: languageName) ?? .plain
+        return CompletionDefinitions.candidates(prefix: prefix,
+                                                language: language,
+                                                documentWords: documentWords,
+                                                minimumLength: preferences.wordCompletionMinLength,
+                                                limit: WordCompletionModel.defaultLimit).map { $0.text }
+    }
 
+    private func presentWordCompletionSuggestions(_ suggestions: [String], in textView: NSTextView, caret: Int) {
         let popup = wordCompletionPopup()
         if popup.isVisible {
             popup.update(items: suggestions)
-            wordCompletionSelectedIndex = min(max(wordCompletionSelectedIndex, 0),
-                                              suggestions.count - 1)
+            wordCompletionSelectedIndex = min(max(wordCompletionSelectedIndex, 0), suggestions.count - 1)
             popup.selectedIndex = wordCompletionSelectedIndex
             wordCompletionSelectedIndex = popup.selectedIndex
-        } else {
-            guard let screenPoint = Self.wordCompletionScreenPoint(belowCaretIn: textView,
-                                                                   caret: caret),
-                  let parent = textView.window else {
-                dismissWordCompletion()
-                return
-            }
-            wordCompletionSelectedIndex = 0
-            popup.show(items: suggestions, at: screenPoint, in: parent)
-            wordCompletionSelectedIndex = popup.selectedIndex
+            return
         }
+
+        guard let screenPoint = Self.wordCompletionScreenPoint(belowCaretIn: textView, caret: caret),
+              let parent = textView.window else {
+            dismissWordCompletion()
+            return
+        }
+        wordCompletionSelectedIndex = 0
+        popup.show(items: suggestions, at: screenPoint, in: parent)
+        wordCompletionSelectedIndex = popup.selectedIndex
     }
 
     func acceptWordCompletion(_ word: String) {

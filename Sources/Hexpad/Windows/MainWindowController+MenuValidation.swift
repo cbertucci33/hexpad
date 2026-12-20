@@ -13,42 +13,51 @@ extension MainWindowController: NSMenuItemValidation {
     }
 
     func validateEditingActions(_ menuItem: NSMenuItem) -> Bool? {
-        if menuItem.action == NSSelectorFromString("performCommandWithIdentifier:")
-            || menuItem.action == NSSelectorFromString("performCommentCommand:")
-            || menuItem.action == NSSelectorFromString("performBookmarkCommandWithIdentifier:")
-            || menuItem.action == NSSelectorFromString("performTokenStyleCommandWithIdentifier:")
-            || menuItem.action == NSSelectorFromString("performMultiSelectCommandWithIdentifier:") {
+        if let result = validateCommandIdentifierActions(menuItem) { return result }
+        if let result = validateEncodingActions(menuItem) { return result }
+        switch menuItem.action {
+        case NSSelectorFromString("insertHashDigest:"), NSSelectorFromString("insertDateTime:"):
+            return canInsertToolOutput()
+        case NSSelectorFromString("goToMatchingBrace:"), NSSelectorFromString("selectAllInBetweenBraces:"):
+            return editorContainer != nil && (tabStore.selectedDocument?.textStorage.length ?? 0) > 0
+        default:
+            return nil
+        }
+    }
+
+    private func validateCommandIdentifierActions(_ menuItem: NSMenuItem) -> Bool? {
+        switch menuItem.action {
+        case NSSelectorFromString("performCommandWithIdentifier:"),
+             NSSelectorFromString("performCommentCommand:"),
+             NSSelectorFromString("performBookmarkCommandWithIdentifier:"),
+             NSSelectorFromString("performTokenStyleCommandWithIdentifier:"),
+             NSSelectorFromString("performMultiSelectCommandWithIdentifier:"):
             guard let identifier = menuItem.representedObject as? String else { return false }
             return canPerformCommand(identifier: identifier)
-        }
-        if menuItem.action == NSSelectorFromString("beginEndSelect:") {
+        case NSSelectorFromString("beginEndSelect:"):
             return canPerformBeginEndSelectCommand("begin-end-select")
-        }
-        if menuItem.action == NSSelectorFromString("beginEndSelectColumn:") {
+        case NSSelectorFromString("beginEndSelectColumn:"):
             return canPerformBeginEndSelectCommand("begin-end-select-column")
-        }
-        if menuItem.action == NSSelectorFromString("showColumnEditor:") {
+        case NSSelectorFromString("showColumnEditor:"):
             return canShowColumnEditor()
+        default:
+            return nil
         }
-        if menuItem.action == NSSelectorFromString("encodeIn:") {
+    }
+
+    private func validateEncodingActions(_ menuItem: NSMenuItem) -> Bool? {
+        switch menuItem.action {
+        case NSSelectorFromString("encodeIn:"):
             guard let encoding = menuItem.representedObject as? String else { return false }
             menuItem.state = (tabStore.selectedDocument?.encoding == encoding) ? .on : .off
             return canEncodeIn(encoding)
-        }
-        if menuItem.action == NSSelectorFromString("convertToEncoding:") {
+        case NSSelectorFromString("convertToEncoding:"):
             guard let encoding = menuItem.representedObject as? String else { return false }
             menuItem.state = (tabStore.selectedDocument?.saveEncoding == encoding) ? .on : .off
             return canConvertTo(encoding)
+        default:
+            return nil
         }
-        if menuItem.action == NSSelectorFromString("insertHashDigest:")
-            || menuItem.action == NSSelectorFromString("insertDateTime:") {
-            return canInsertToolOutput()
-        }
-        if menuItem.action == NSSelectorFromString("goToMatchingBrace:")
-            || menuItem.action == NSSelectorFromString("selectAllInBetweenBraces:") {
-            return editorContainer != nil && (tabStore.selectedDocument?.textStorage.length ?? 0) > 0
-        }
-        return nil
     }
 
     func validateTabActions(_ menuItem: NSMenuItem) -> Bool? {
@@ -85,50 +94,49 @@ extension MainWindowController: NSMenuItemValidation {
     }
 
     func validateViewActions(_ menuItem: NSMenuItem) -> Bool? {
-        if menuItem.action == NSSelectorFromString("toggleFunctionList:") {
+        switch menuItem.action {
+        case NSSelectorFromString("toggleFunctionList:"):
             menuItem.state = isFunctionListSidebarVisible ? .on : .off
             return canShowFunctionList()
-        }
-        if menuItem.action == NSSelectorFromString("toggleFloatingFunctionList:") {
+        case NSSelectorFromString("toggleFloatingFunctionList:"):
             menuItem.state = isFloatingFunctionListVisible ? .on : .off
             return canShowFunctionList()
-        }
-        if menuItem.action == NSSelectorFromString("toggleDocumentList:") {
+        case NSSelectorFromString("toggleDocumentList:"):
             menuItem.state = isDocumentListVisible ? .on : .off
             return true
-        }
-        if menuItem.action == NSSelectorFromString("toggleWorkspacePanel:") {
+        case NSSelectorFromString("toggleWorkspacePanel:"):
             menuItem.state = isWorkspacePanelVisible() ? .on : .off
             return true
-        }
-        if menuItem.action == NSSelectorFromString("toggleAlwaysOnTop:") {
+        case NSSelectorFromString("toggleAlwaysOnTop:"):
             menuItem.state = isAlwaysOnTop ? .on : .off
             return windowForModes != nil
-        }
-        if menuItem.action == NSSelectorFromString("togglePostIt:") {
+        case NSSelectorFromString("togglePostIt:"):
             menuItem.state = chromeMode == .postIt ? .on : .off
             return windowForModes != nil
-        }
-        if menuItem.action == NSSelectorFromString("toggleDistractionFreeMode:") {
+        case NSSelectorFromString("toggleDistractionFreeMode:"):
             menuItem.state = chromeMode == .distractionFree ? .on : .off
             return windowForModes != nil
+        default:
+            return validateSplitAndSearchViewActions(menuItem)
         }
-        if menuItem.action == NSSelectorFromString("toggleSplitView:") {
+    }
+
+    private func validateSplitAndSearchViewActions(_ menuItem: NSMenuItem) -> Bool? {
+        switch menuItem.action {
+        case NSSelectorFromString("toggleSplitView:"):
             menuItem.state = isSplitViewOpen ? .on : .off
             return view.window != nil && (isSplitViewOpen || primaryPane.tabStore.selectedDocument != nil)
-        }
-        if menuItem.action == NSSelectorFromString("toggleSynchronizeScrolling:") {
+        case NSSelectorFromString("toggleSynchronizeScrolling:"):
             menuItem.state = synchronizeScrolling ? .on : .off
             return canSynchronizeScrolling()
-        }
-        if menuItem.action == NSSelectorFromString("toggleZoomSynchronize:") {
+        case NSSelectorFromString("toggleZoomSynchronize:"):
             menuItem.state = synchronizeZoom ? .on : .off
             return canSynchronizeScrolling()
-        }
-        if menuItem.action == NSSelectorFromString("toggleIncrementalSearch:") {
+        case NSSelectorFromString("toggleIncrementalSearch:"):
             return tabStore.selectedDocument != nil
+        default:
+            return nil
         }
-        return nil
     }
 
     func validateDocumentActions(_ menuItem: NSMenuItem) -> Bool? {
@@ -138,14 +146,25 @@ extension MainWindowController: NSMenuItemValidation {
     }
 
     func validateMacroAndSearchActions(_ menuItem: NSMenuItem) -> Bool? {
+        if let result = validateSearchActions(menuItem) { return result }
+        return validateMacroActions(menuItem)
+    }
+
+    private func validateSearchActions(_ menuItem: NSMenuItem) -> Bool? {
         switch menuItem.action {
-        case NSSelectorFromString("nextSearchResult:"),
-             NSSelectorFromString("previousSearchResult:"):
+        case NSSelectorFromString("nextSearchResult:"), NSSelectorFromString("previousSearchResult:"):
             return searchResultsController?.window?.isVisible == true
         case NSSelectorFromString("findAllInCurrentDocument:"):
             return canFindAllInCurrentDocument()
         case NSSelectorFromString("findAllInAllOpenedDocuments:"):
             return canFindAllInAllOpenedDocuments()
+        default:
+            return nil
+        }
+    }
+
+    private func validateMacroActions(_ menuItem: NSMenuItem) -> Bool? {
+        switch menuItem.action {
         case NSSelectorFromString("toggleMacroRecording:"):
             menuItem.state = isRecordingMacro ? .on : .off
             return true
@@ -155,22 +174,34 @@ extension MainWindowController: NSMenuItemValidation {
             return canPlayLastMacro()
         case NSSelectorFromString("showRunMacroMultipleTimesDialog:"):
             return canRunMacroMultipleTimes()
+        case NSSelectorFromString("saveRecordingAs:"):
+            return canSaveMacroRecording()
+        case NSSelectorFromString("showRunCommandDialog:"):
+            return canRunCommand()
+        default:
+            return validateNamedMacroActions(menuItem)
+        }
+    }
+
+    private func validateNamedMacroActions(_ menuItem: NSMenuItem) -> Bool? {
+        switch menuItem.action {
         case NSSelectorFromString("playSavedMacro:"):
             guard let name = menuItem.representedObject as? String else { return false }
             return canPlaySavedMacro(named: name)
-        case NSSelectorFromString("saveRecordingAs:"):
-            return canSaveMacroRecording()
         case NSSelectorFromString("deleteMacro:"):
             guard let name = menuItem.representedObject as? String else { return false }
             return canDeleteMacro(named: name)
-        case NSSelectorFromString("showRunCommandDialog:"):
-            return canRunCommand()
         default:
             return nil
         }
     }
 
     func validateFoldAndFileActions(_ menuItem: NSMenuItem) -> Bool? {
+        if let result = validateFoldActions(menuItem) { return result }
+        return validateFileAndDocumentActions(menuItem)
+    }
+
+    private func validateFoldActions(_ menuItem: NSMenuItem) -> Bool? {
         switch menuItem.action {
         case NSSelectorFromString("foldAll:"):
             return canFoldAll()
@@ -188,6 +219,13 @@ extension MainWindowController: NSMenuItemValidation {
             return canHideLines()
         case NSSelectorFromString("unhideLines:"):
             return canUnhideLines()
+        default:
+            return nil
+        }
+    }
+
+    private func validateFileAndDocumentActions(_ menuItem: NSMenuItem) -> Bool? {
+        switch menuItem.action {
         case NSSelectorFromString("toggleFileMonitoring:"):
             menuItem.state = (tabStore.selectedDocument.map(isFileMonitoring) ?? false) ? .on : .off
             return tabStore.selectedDocument?.filePath != nil
@@ -199,8 +237,7 @@ extension MainWindowController: NSMenuItemValidation {
             return canShowDocumentSwitcher()
         case NSSelectorFromString("reloadActiveDocument:"):
             return tabStore.selectedDocument?.filePath != nil
-        case NSSelectorFromString("printDocument:"),
-             NSSelectorFromString("printDocumentNow:"):
+        case NSSelectorFromString("printDocument:"), NSSelectorFromString("printDocumentNow:"):
             return canPrintDocument()
         case NSSelectorFromString("revertToHistoryEntry:"):
             return tabStore.selectedDocument?.isReadOnly != true

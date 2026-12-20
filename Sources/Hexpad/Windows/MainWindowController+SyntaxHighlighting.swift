@@ -9,121 +9,136 @@ extension MainWindowController {
         editedRange: NSRange? = nil,
         forceReset: Bool = false
     ) {
-        let textStorage = editor.textView.textStorage
-        guard let textStorage else { return }
-        // The editor must already be showing this document's buffer. Every
-        // caller either binds first or works on the focused pane; a mismatch
-        // here would paint offsets from `doc` onto a different (possibly
-        // shorter) storage and raise NSRangeException, so refuse instead.
-        guard textStorage === doc.textStorage else { return }
+        guard let textStorage = editor.textView.textStorage, textStorage === doc.textStorage else { return }
 
-        let text = doc.text
-        let textLength = (text as NSString).length
         let theme = theme(for: editor)
         editor.apply(theme: theme)
-        // Temporary-attribute backgrounds are independent of the text-storage
-        // attribute rewrite below, but they must be re-applied when the theme
-        // (and therefore the palette) can have changed, on a forced reset, or
-        // when this view is showing a different state. The storage observer
-        // (`handleTokenStyleEdit`) has already remapped this edit's state by the
-        // time typing reaches here, and may have queued its repaint for the next
-        // turn; comparing catches that queued work here instead of repeating a
-        // whole-buffer temporary-attribute rewrite once per keystroke.
-        let tokenStylesNeedApply = forceReset
-            || docThemeNames[doc.id] != theme.name
-            || editor.textView.tokenStyleState != doc.editorState.tokenStyleState
-        if tokenStylesNeedApply {
-            editor.textView.applyTokenStyles(doc.editorState.tokenStyleState, theme: theme)
-        }
+        applyTokenStylesIfNeeded(for: doc, editor: editor, theme: theme, forceReset: forceReset)
 
-        // Per-document state: alternating split panes (or tabs) each keep their
-        // own token store and painted band. A document entering the cache for
-        // the first time is the equivalent of the old "document changed" path.
         let cached = syntaxHighlightCache.entry(for: doc)
-        let syntaxStore = cached.entry.store
-        let docChanged = cached.isNew
-        var lastHighlightedRange = cached.entry.lastHighlightedRange
-        if docChanged {
-            lastHighlightedRange = NSRange(location: 0, length: 0)
-        }
+        let context = HighlightContext(textStorage: textStorage,
+                                       doc: doc,
+                                       editor: editor,
+                                       syntaxStore: cached.entry.store,
+                                       theme: theme,
+                                       textLength: (doc.text as NSString).length)
+        let lastHighlightedRange = cached.isNew ? NSRange(location: 0, length: 0) : cached.entry.lastHighlightedRange
+        let didReset = resetHighlightingStorageIfNeeded(context,
+                                                        forceReset: forceReset,
+                                                        docChanged: cached.isNew)
+        let currentRange = didReset ? NSRange(location: 0, length: 0) : lastHighlightedRange
 
-        let languageName = doc.language
-        let isPlainLanguage = languageName == Language.plain.rawValue
-        // The store's own language is part of the staleness check: a cache
-        // tokenized for another grammar can hold colours outside the band this
-        // pass will paint, even when the external theme tag still matches.
-        let languageChanged = syntaxStore.languageName != languageName
-
-        // A cold document, a forced reset, a language change, or an appearance
-        // change cannot know which characters still carry old colours, so reset
-        // the whole storage once. Switching to an already-themed tab and the
-        // per-keystroke path never do this.
-        if docChanged || forceReset || languageChanged || docThemeNames[doc.id] != theme.name {
-            // Set the store's language first: the pass below tokenizes for it,
-            // and the condition above already captured the previous value.
-            syntaxStore.reset(languageName: languageName)
-            textStorage.beginEditing()
-            textStorage.setAttributes([
-                .font: editor.bodyFont,
-                .foregroundColor: theme.foreground
-            ], range: NSRange(location: 0, length: textLength))
-            textStorage.endEditing()
-            docThemeNames[doc.id] = theme.name
-            lastHighlightedRange = NSRange(location: 0, length: 0)
-            syntaxHighlightCache.setLastHighlightedRange(lastHighlightedRange, for: doc)
-        }
-
-        // Plain Text = no token colors, but keep the editor's monospaced font:
-        // an unattributed shared storage would render as Helvetica.
-        guard !isPlainLanguage else {
-            clearHighlighting(in: textStorage, range: lastHighlightedRange,
-                              theme: theme, font: editor.bodyFont, textLength: textLength)
-            lastHighlightedRange = NSRange(location: 0, length: 0)
-            syntaxHighlightCache.setLastHighlightedRange(lastHighlightedRange, for: doc)
-            syntaxStore.reset(languageName: Language.plain.rawValue)
+        guard doc.language != Language.plain.rawValue else {
+            applyPlainLanguageHighlighting(context, lastHighlightedRange: currentRange)
             return
         }
 
+        updateSyntaxStore(context.syntaxStore,
+                          text: doc.text,
+                          languageName: doc.language,
+                          editedRange: editedRange,
+                          textLength: context.textLength)
+        let target = context.syntaxStore.ensureTokens(for: doc.text, range: editor.visibleCharacterRange())
+        paintSyntaxTokens(context, previousRange: currentRange, target: target)
+    }
+
+    private struct HighlightContext {
+        let textStorage: NSTextStorage
+        let doc: DocumentModel
+        let editor: EditorContainer
+        let syntaxStore: TokenStore
+        let theme: Theme
+        let textLength: Int
+    }
+
+    private func applyTokenStylesIfNeeded(for doc: DocumentModel,
+                                          editor: EditorContainer,
+                                          theme: Theme,
+                                          forceReset: Bool) {
+        // Temporary-attribute backgrounds are independent of the text-storage
+        // attribute rewrite below, but they must be re-applied when the theme
+        // (and therefore the palette) can have changed, on a forced reset, or
+        // when this view is showing a different state.
+        let tokenStylesNeedApply = forceReset
+            || docThemeNames[doc.id] != theme.name
+            || editor.textView.tokenStyleState != doc.editorState.tokenStyleState
+        guard tokenStylesNeedApply else { return }
+        editor.textView.applyTokenStyles(doc.editorState.tokenStyleState, theme: theme)
+    }
+
+    private func resetHighlightingStorageIfNeeded(_ context: HighlightContext,
+                                                  forceReset: Bool,
+                                                  docChanged: Bool) -> Bool {
+        let languageChanged = context.syntaxStore.languageName != context.doc.language
+        let themeChanged = docThemeNames[context.doc.id] != context.theme.name
+        guard docChanged || forceReset || languageChanged || themeChanged else { return false }
+        context.syntaxStore.reset(languageName: context.doc.language)
+        context.textStorage.beginEditing()
+        context.textStorage.setAttributes([.font: context.editor.bodyFont, .foregroundColor: context.theme.foreground],
+                                          range: NSRange(location: 0, length: context.textLength))
+        context.textStorage.endEditing()
+        docThemeNames[context.doc.id] = context.theme.name
+        syntaxHighlightCache.setLastHighlightedRange(NSRange(location: 0, length: 0), for: context.doc)
+        return true
+    }
+
+    private func applyPlainLanguageHighlighting(_ context: HighlightContext,
+                                                lastHighlightedRange: NSRange) {
+        // Plain Text = no token colors, but keep the editor's monospaced font.
+        clearHighlighting(in: context.textStorage,
+                          range: lastHighlightedRange,
+                          theme: context.theme,
+                          font: context.editor.bodyFont,
+                          textLength: context.textLength)
+        syntaxHighlightCache.setLastHighlightedRange(NSRange(location: 0, length: 0), for: context.doc)
+        context.syntaxStore.reset(languageName: Language.plain.rawValue)
+    }
+
+    private func updateSyntaxStore(_ syntaxStore: TokenStore,
+                                   text: String,
+                                   languageName: String,
+                                   editedRange: NSRange?,
+                                   textLength: Int) {
         if let editedRange {
             syntaxStore.update(text: text, languageName: languageName, editedRange: editedRange)
         } else if syntaxStore.textLength != textLength {
             syntaxStore.reset(languageName: languageName)
         }
+    }
 
-        let visibleRange = editor.visibleCharacterRange()
-        let target = syntaxStore.ensureTokens(for: text, range: visibleRange)
+    private func paintSyntaxTokens(_ context: HighlightContext,
+                                   previousRange: NSRange,
+                                   target: NSRange) {
+        context.textStorage.beginEditing()
+        resetPreviousHighlightRange(previousRange, context: context)
+        paintTargetHighlightRange(target, context: context)
+        context.textStorage.endEditing()
+        syntaxHighlightCache.setLastHighlightedRange(target, for: context.doc)
+    }
 
-        textStorage.beginEditing()
-        // Reset the previous viewport before painting the new one so stale
-        // colours cannot survive outside the current band.
-        if lastHighlightedRange.length > 0 {
-            let previous = clipped(lastHighlightedRange, to: textLength)
-            if previous.length > 0 {
-                textStorage.setAttributes([
-                    .font: editor.bodyFont,
-                    .foregroundColor: theme.foreground
-                ], range: previous)
-            }
+    private func resetPreviousHighlightRange(_ range: NSRange, context: HighlightContext) {
+        guard range.length > 0 else { return }
+        let previous = clipped(range, to: context.textLength)
+        guard previous.length > 0 else { return }
+        context.textStorage.setAttributes([.font: context.editor.bodyFont,
+                                           .foregroundColor: context.theme.foreground],
+                                          range: previous)
+    }
+
+    private func paintTargetHighlightRange(_ target: NSRange, context: HighlightContext) {
+        guard target.length > 0 else { return }
+        let safeTarget = clipped(target, to: context.textLength)
+        context.textStorage.setAttributes([.font: context.editor.bodyFont,
+                                           .foregroundColor: context.theme.foreground],
+                                          range: safeTarget)
+        for token in context.syntaxStore.tokens(in: safeTarget) {
+            guard token.type != .whitespace, token.type != .plain else { continue }
+            let tokenRange = clipped(token.range, to: context.textLength)
+            guard tokenRange.length > 0 else { continue }
+            context.textStorage.addAttribute(.foregroundColor,
+                                             value: SyntaxTokenizer.color(for: token.type, theme: context.theme),
+                                             range: tokenRange)
         }
-        if target.length > 0 {
-            let safeTarget = clipped(target, to: textLength)
-            textStorage.setAttributes([
-                .font: editor.bodyFont,
-                .foregroundColor: theme.foreground
-            ], range: safeTarget)
-
-            for token in syntaxStore.tokens(in: safeTarget) {
-                guard token.type != .whitespace, token.type != .plain else { continue }
-                let tokenRange = clipped(token.range, to: textLength)
-                guard tokenRange.length > 0 else { continue }
-                textStorage.addAttribute(.foregroundColor,
-                                         value: SyntaxTokenizer.color(for: token.type, theme: theme),
-                                         range: tokenRange)
-            }
-        }
-        textStorage.endEditing()
-        lastHighlightedRange = target
-        syntaxHighlightCache.setLastHighlightedRange(target, for: doc)
     }
     func pane(for group: TabGroup) -> TabGroupPane? {
         group == .primary ? primaryPane : secondaryPane

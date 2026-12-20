@@ -253,57 +253,61 @@ extension MainWindowController {
                 return
             }
 
-            if doc.unsavedChanges {
-                let alert = NSAlert()
-                alert.messageText = "Save changes to \(doc.name)?"
-                alert.informativeText = "You have unsaved changes to this document."
-                alert.alertStyle = .warning
-                alert.addButton(withTitle: "Save")
-                alert.addButton(withTitle: "Don't Save")
-                alert.addButton(withTitle: "Cancel")
-
-                alert.beginSheetModal(for: mainWindow ?? NSApplication.shared.windows.first ?? NSWindow()) { response in
-                    DispatchQueue.main.async {
-                        switch response {
-                        case .alertFirstButtonReturn: // Save
-                            // Untitled docs need a save panel; doc.save() throws
-                            // noFilePath for them. Only close once the save succeeded
-                            // (or the user actually picked a destination). A
-                            // cancelled panel must stop the whole sweep.
-                            if doc.isUntitled {
-                                self.focusGroup(pane.group)
-                                guard self.saveAsAndClose(doc) else {
-                                    shouldContinueClosing = false
-                                    return
-                                }
-                            } else {
-                                guard self.saveDocument(doc) else {
-                                    shouldContinueClosing = false
-                                    return
-                                }
-                                self.closeDocument(doc)
-                            }
-                            index += 1
-                            closeNextTab()
-                        case .alertSecondButtonReturn: // Don't Save
-                            self.closeDocument(doc)
-                            index += 1
-                            closeNextTab()
-                        case .alertThirdButtonReturn: // Cancel
-                            shouldContinueClosing = false
-                        default:
-                            shouldContinueClosing = false
-                        }
-                    }
-                }
-            } else {
+            guard doc.unsavedChanges else {
                 closeDocument(doc)
                 index += 1
                 closeNextTab()
+                return
+            }
+
+            let alert = NSAlert()
+            alert.messageText = "Save changes to \(doc.name)?"
+            alert.informativeText = "You have unsaved changes to this document."
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: "Save")
+            alert.addButton(withTitle: "Don't Save")
+            alert.addButton(withTitle: "Cancel")
+
+            alert.beginSheetModal(for: mainWindow ?? NSApplication.shared.windows.first ?? NSWindow()) { response in
+                DispatchQueue.main.async {
+                    self.handleCloseDocumentsResponse(response,
+                                                      pane: pane,
+                                                      doc: doc,
+                                                      shouldContinueClosing: &shouldContinueClosing)
+                    guard shouldContinueClosing else { return }
+                    index += 1
+                    closeNextTab()
+                }
             }
         }
 
         closeNextTab()
+    }
+
+    private func handleCloseDocumentsResponse(_ response: NSApplication.ModalResponse,
+                                              pane: TabGroupPane,
+                                              doc: DocumentModel,
+                                              shouldContinueClosing: inout Bool) {
+        switch response {
+        case .alertFirstButtonReturn: // Save
+            if doc.isUntitled {
+                focusGroup(pane.group)
+                guard saveAsAndClose(doc) else {
+                    shouldContinueClosing = false
+                    return
+                }
+            } else {
+                guard saveDocument(doc) else {
+                    shouldContinueClosing = false
+                    return
+                }
+                closeDocument(doc)
+            }
+        case .alertSecondButtonReturn: // Don't Save
+            closeDocument(doc)
+        default:
+            shouldContinueClosing = false
+        }
     }
     func selectTab(at index: Int) {
         guard index >= 0, index < tabStore.count else { return }

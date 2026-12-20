@@ -42,89 +42,110 @@ extension MainWindowController: NSTextViewDelegate {
         // Read-Only veto. AppKit routes typing, paste, drag-and-drop drops and
         // programmatic insertText through this one delegate callback, so
         // returning false stops the text-storage mutation for all of them.
-        // Caret movement, selection and folding never call it, so those keep
-        // working on a locked buffer. Resolve against the pane that owns the
-        // text view, so a split view can lock one side independently.
         let boundDoc = pane(containing: textView)?.boundDocument ?? tabStore.selectedDocument
         if boundDoc?.isReadOnly == true { return false }
 
-        // Auto-close: typing an opener at a collapsed caret inserts its pair as
-        // one edit and leaves the caret between them. Overwrite mode must still
-        // replace the character under the caret, and a marked (IME) composition
-        // owns its own text. The same guards cover HTML/XML tag auto-close.
-        if !isInsertingAutoClose,
-           affectedCharRange.location != NSNotFound,
-           affectedCharRange.length == 0,
-           textView.selectedRange.length == 0,
-           !textView.hasMarkedText(),
-           let replacement = replacementString,
-           let editor = pane(containing: textView)?.editor,
-           editor.multiCaretState.count == 1,
-           !editor.isOverwriteMode {
-            let nsText = (textView.textStorage?.mutableString
-                ?? (textView.string as NSString)) as NSString
-            let location = max(0, min(affectedCharRange.location, nsText.length))
-            let previous: String? = location > 0
-                ? nsText.substring(with: NSRange(location: location - 1, length: 1))
-                : nil
-            let next: String? = location < nsText.length
-                ? nsText.substring(with: NSRange(location: location, length: 1))
-                : nil
-            let customPairs = [preferences.customAutoClosePair1,
-                               preferences.customAutoClosePair2,
-                               preferences.customAutoClosePair3]
-
-            // Skip over an existing auto-close closer instead of inserting a
-            // duplicate (e.g. typing " before the final " in "abc").
-            if preferences.autoCloseBrackets,
-               let next,
-               replacement == next,
-               Self.isAutoCloseCloser(replacement, customPairs: customPairs) {
-                textView.setSelectedRange(
-                    NSRange(location: location + (next as NSString).length, length: 0))
-                return false
-            }
-
-            if preferences.autoCloseBrackets,
-               let pair = Self.autoClosePair(for: replacement, customPairs: customPairs),
-               Self.shouldAutoClose(opener: pair.opener,
-                                    closer: pair.closer,
-                                    previous: previous,
-                                    next: next) {
-                isInsertingAutoClose = true
-                textView.insertText(pair.opener + pair.closer,
-                                    replacementRange: affectedCharRange)
-                isInsertingAutoClose = false
-                textView.setSelectedRange(
-                    NSRange(location: affectedCharRange.location + pair.opener.utf16.count,
-                            length: 0))
-                return false
-            }
-
-            if preferences.autoCloseTags,
-               replacement == ">",
-               let language = boundDoc.flatMap({ Language(rawValue: $0.language) }),
-               language == .html || language == .xml {
-                var lineStart = 0
-                nsText.getLineStart(&lineStart, end: nil, contentsEnd: nil,
-                                    for: NSRange(location: location, length: 0))
-                let linePrefix = nsText.substring(
-                    with: NSRange(location: lineStart, length: location - lineStart))
-                if let suffix = Self.autoCloseTagSuffix(beforeCaret: linePrefix) {
-                    isInsertingAutoClose = true
-                    textView.insertText(">" + suffix, replacementRange: affectedCharRange)
-                    isInsertingAutoClose = false
-                    textView.setSelectedRange(
-                        NSRange(location: affectedCharRange.location + 1, length: 0))
-                    return false
-                }
-            }
+        if shouldHandleAutoClose(in: textView,
+                                 affectedCharRange: affectedCharRange,
+                                 replacementString: replacementString,
+                                 boundDoc: boundDoc) {
+            return false
         }
 
         // Remember the post-edit range so textDidChange can re-tokenize only
         // the touched line band instead of the whole document.
         pendingEditRange = NSRange(location: affectedCharRange.location,
                                    length: (replacementString ?? "").utf16.count)
+        return true
+    }
+
+    private struct AutoCloseContext {
+        let textView: NSTextView
+        let affectedCharRange: NSRange
+        let replacement: String
+        let nsText: NSString
+        let location: Int
+        let previous: String?
+        let next: String?
+        let customPairs: [String]
+        let boundDoc: DocumentModel?
+    }
+
+    private func shouldHandleAutoClose(in textView: NSTextView,
+                                       affectedCharRange: NSRange,
+                                       replacementString: String?,
+                                       boundDoc: DocumentModel?) -> Bool {
+        guard !isInsertingAutoClose,
+              affectedCharRange.location != NSNotFound,
+              affectedCharRange.length == 0,
+              textView.selectedRange.length == 0,
+              !textView.hasMarkedText(),
+              let replacement = replacementString,
+              let editor = pane(containing: textView)?.editor,
+              editor.multiCaretState.count == 1,
+              !editor.isOverwriteMode else { return false }
+
+        let nsText = (textView.textStorage?.mutableString ?? (textView.string as NSString)) as NSString
+        let location = max(0, min(affectedCharRange.location, nsText.length))
+        let previous = location > 0 ? nsText.substring(with: NSRange(location: location - 1, length: 1)) : nil
+        let next = location < nsText.length ? nsText.substring(with: NSRange(location: location, length: 1)) : nil
+        let context = AutoCloseContext(textView: textView,
+                                       affectedCharRange: affectedCharRange,
+                                       replacement: replacement,
+                                       nsText: nsText,
+                                       location: location,
+                                       previous: previous,
+                                       next: next,
+                                       customPairs: [preferences.customAutoClosePair1,
+                                                     preferences.customAutoClosePair2,
+                                                     preferences.customAutoClosePair3],
+                                       boundDoc: boundDoc)
+
+        if handleAutoCloseSkipOver(context) { return true }
+        if handleAutoClosePairInsertion(context) { return true }
+        return handleAutoCloseTag(context)
+    }
+
+    private func handleAutoCloseSkipOver(_ context: AutoCloseContext) -> Bool {
+        guard preferences.autoCloseBrackets,
+              let next = context.next,
+              context.replacement == next,
+              Self.isAutoCloseCloser(context.replacement, customPairs: context.customPairs) else { return false }
+        context.textView.setSelectedRange(NSRange(location: context.location + (next as NSString).length, length: 0))
+        return true
+    }
+
+    private func handleAutoClosePairInsertion(_ context: AutoCloseContext) -> Bool {
+        guard preferences.autoCloseBrackets,
+              let pair = Self.autoClosePair(for: context.replacement, customPairs: context.customPairs),
+              Self.shouldAutoClose(opener: pair.opener,
+                                    closer: pair.closer,
+                                    previous: context.previous,
+                                    next: context.next)
+        else { return false }
+        isInsertingAutoClose = true
+        context.textView.insertText(pair.opener + pair.closer, replacementRange: context.affectedCharRange)
+        isInsertingAutoClose = false
+        let caret = context.affectedCharRange.location + pair.opener.utf16.count
+        context.textView.setSelectedRange(NSRange(location: caret, length: 0))
+        return true
+    }
+
+    private func handleAutoCloseTag(_ context: AutoCloseContext) -> Bool {
+        guard preferences.autoCloseTags,
+              context.replacement == ">",
+              let language = context.boundDoc.flatMap({ Language(rawValue: $0.language) }),
+              language == .html || language == .xml else { return false }
+        var lineStart = 0
+        context.nsText.getLineStart(&lineStart, end: nil, contentsEnd: nil,
+                                    for: NSRange(location: context.location, length: 0))
+        let linePrefix = context.nsText.substring(with: NSRange(location: lineStart,
+                                                                length: context.location - lineStart))
+        guard let suffix = Self.autoCloseTagSuffix(beforeCaret: linePrefix) else { return false }
+        isInsertingAutoClose = true
+        context.textView.insertText(">" + suffix, replacementRange: context.affectedCharRange)
+        isInsertingAutoClose = false
+        context.textView.setSelectedRange(NSRange(location: context.affectedCharRange.location + 1, length: 0))
         return true
     }
 
