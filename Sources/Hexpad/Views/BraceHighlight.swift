@@ -12,18 +12,19 @@ import AppKit
 /// zoom with the glyphs without a timer or scroll observer.
 final class BraceHighlight: NSView {
 
+    /// Which tone a highlight flush uses.
+    enum Style: Int, Equatable {
+        case match
+        case unmatched
+    }
+
     /// One highlight flush: the bracket ranges to outline and which tone to use.
     struct Highlight: Equatable {
-        enum Style: Int, Equatable {
-            case match
-            case unmatched
-        }
-
         let ranges: [NSRange]
         let style: Style
     }
 
-    /// Temporary-attribute key carrying the ``Highlight/Style`` raw value.
+    /// Temporary-attribute key carrying the ``Style`` raw value.
     /// Private so the find and incremental-search overlays, which own
     /// `.backgroundColor`, cannot collide with or clear these marks.
     static let attributeKey = NSAttributedString.Key("HexpadBraceHighlight")

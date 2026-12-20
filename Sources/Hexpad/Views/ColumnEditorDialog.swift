@@ -206,17 +206,17 @@ final class ColumnEditorDialog: NSWindowController {
         let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancel(_:)))
         cancel.frame = NSRect(x: 200, y: 20, width: 80, height: 28)
         cancel.bezelStyle = .rounded
-        let ok = NSButton(title: "OK", target: self, action: #selector(confirm(_:)))
-        ok.frame = NSRect(x: 288, y: 20, width: 70, height: 28)
-        ok.bezelStyle = .rounded
-        ok.keyEquivalent = "\r"
+        let okButton = NSButton(title: "OK", target: self, action: #selector(confirm(_:)))
+        okButton.frame = NSRect(x: 288, y: 20, width: 70, height: 28)
+        okButton.bezelStyle = .rounded
+        okButton.keyEquivalent = "\r"
         content.addSubview(cancel)
-        content.addSubview(ok)
+        content.addSubview(okButton)
     }
 
-    private func label(_ title: String, at y: CGFloat) -> NSTextField {
+    private func label(_ title: String, at originY: CGFloat) -> NSTextField {
         let field = NSTextField(labelWithString: title)
-        field.frame = NSRect(x: 20, y: y, width: 94, height: 18)
+        field.frame = NSRect(x: 20, y: originY, width: 94, height: 18)
         field.font = .systemFont(ofSize: 13)
         field.alignment = .right
         return field

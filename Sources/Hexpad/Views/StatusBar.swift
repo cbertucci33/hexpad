@@ -107,76 +107,57 @@ class StatusBar: NSView {
     }
 
     private func setupUI() {
-        let font = NSFont.systemFont(ofSize: 11)
-        let height = bounds.height
-
         let pos = NSTextField(labelWithString: "Ln 1, Col 1")
-        pos.font = font
-        pos.frame = NSRect(x: 8, y: (height - 14) / 2, width: 120, height: 14)
-        pos.setAccessibilityLabel("Cursor position")
-        pos.setAccessibilityValue(pos.stringValue)
+        configure(pos, originX: 8, width: 120,
+                  accessibility: "Cursor position")
         addSubview(pos)
         positionLabel = pos
 
         // The mode indicator is the bar's only interactive field: a click
         // toggles overwrite typing for the focused editor (Notepad++ parity).
         let mode = ClickableStatusLabel(labelWithString: "INS")
-        mode.font = font
-        mode.frame = NSRect(x: 136, y: (height - 14) / 2, width: 34, height: 14)
+        configure(mode, originX: 136, width: 34,
+                  accessibility: "Typing mode")
         mode.onClick = { [weak self] in self?.onToggleOverwriteMode?() }
-        mode.setAccessibilityLabel("Typing mode")
         mode.setAccessibilityRole(.button)
-        mode.setAccessibilityValue(mode.stringValue)
         addSubview(mode)
         modeLabel = mode
 
         let sel = NSTextField(labelWithString: "0 selected")
-        sel.font = font
-        sel.frame = NSRect(x: 178, y: (height - 14) / 2, width: 100, height: 14)
-        sel.setAccessibilityLabel("Selection")
-        sel.setAccessibilityValue(sel.stringValue)
+        configure(sel, originX: 178, width: 100,
+                  accessibility: "Selection")
         addSubview(sel)
         selectionLabel = sel
 
         let eol = NSTextField(labelWithString: "LF")
-        eol.font = font
-        eol.frame = NSRect(x: 286, y: (height - 14) / 2, width: 40, height: 14)
-        eol.setAccessibilityLabel("End of line")
-        eol.setAccessibilityValue(eol.stringValue)
+        configure(eol, originX: 286, width: 40,
+                  accessibility: "End of line")
         addSubview(eol)
         eolLabel = eol
 
         let enc = NSTextField(labelWithString: "UTF-8")
-        enc.font = font
-        enc.frame = NSRect(x: 334, y: (height - 14) / 2, width: 70, height: 14)
-        enc.setAccessibilityLabel("Encoding")
-        enc.setAccessibilityValue(enc.stringValue)
+        configure(enc, originX: 334, width: 70,
+                  accessibility: "Encoding")
         addSubview(enc)
         encodingLabel = enc
 
         let lang = NSTextField(labelWithString: "Plain Text")
-        lang.font = font
-        lang.frame = NSRect(x: 412, y: (height - 14) / 2, width: 100, height: 14)
-        lang.setAccessibilityLabel("Language")
-        lang.setAccessibilityValue(lang.stringValue)
+        configure(lang, originX: 412, width: 100,
+                  accessibility: "Language")
         addSubview(lang)
         languageLabel = lang
 
         // Notepad++ shows length and lines as separate counters; the bar has
         // room at the 800pt minimum window width, so they stay separate.
         let length = NSTextField(labelWithString: "length : 0")
-        length.font = font
-        length.frame = NSRect(x: 520, y: (height - 14) / 2, width: 110, height: 14)
-        length.setAccessibilityLabel("Length")
-        length.setAccessibilityValue(length.stringValue)
+        configure(length, originX: 520, width: 110,
+                  accessibility: "Length")
         addSubview(length)
         lengthLabel = length
 
         let lines = NSTextField(labelWithString: "lines : 1")
-        lines.font = font
-        lines.frame = NSRect(x: 638, y: (height - 14) / 2, width: 80, height: 14)
-        lines.setAccessibilityLabel("Lines")
-        lines.setAccessibilityValue(lines.stringValue)
+        configure(lines, originX: 638, width: 80,
+                  accessibility: "Lines")
         addSubview(lines)
         linesLabel = lines
 
@@ -189,6 +170,16 @@ class StatusBar: NSView {
         addSubview(separator)
     }
 
+    /// Applies the shared font, frame and accessibility metadata to one label.
+    private func configure(_ label: NSTextField, originX: CGFloat,
+                           width: CGFloat, accessibility: String) {
+        label.font = NSFont.systemFont(ofSize: 11)
+        label.frame = NSRect(x: originX, y: (bounds.height - 14) / 2,
+                             width: width, height: 14)
+        label.setAccessibilityLabel(accessibility)
+        label.setAccessibilityValue(label.stringValue)
+    }
+
     private var separatorView: NSView?
 
     /// Labels are laid out here, not in setupUI: the bar is created with a
@@ -196,10 +187,10 @@ class StatusBar: NSView {
     /// to sit at y=-7 (half below the bar) with a zero-width separator.
     override func layout() {
         super.layout()
-        let h = bounds.height
+        let barHeight = bounds.height
         let labelHeight: CGFloat = 14
-        let y = max(0, (h - labelHeight) / 2)
-        let xs: [(CGFloat, CGFloat)] = [
+        let labelY = max(0, (barHeight - labelHeight) / 2)
+        let labelFrames: [(CGFloat, CGFloat)] = [
             (8, 120),   // Ln/Col
             (136, 34),  // INS/OVR
             (178, 100), // selection
@@ -211,10 +202,12 @@ class StatusBar: NSView {
         ]
         let labels: [NSTextField?] = [positionLabel, modeLabel, selectionLabel, eolLabel,
                                       encodingLabel, languageLabel, lengthLabel, linesLabel]
-        for (label, geo) in zip(labels, xs) {
-            label?.frame = NSRect(x: geo.0, y: y, width: geo.1, height: labelHeight)
+        for (label, geometry) in zip(labels, labelFrames) {
+            label?.frame = NSRect(x: geometry.0, y: labelY,
+                                  width: geometry.1, height: labelHeight)
         }
-        separatorView?.frame = NSRect(x: 0, y: h - 1, width: bounds.width, height: 1)
+        separatorView?.frame = NSRect(x: 0, y: barHeight - 1,
+                                      width: bounds.width, height: 1)
     }
 
     func update(with doc: DocumentModel?, textView: NSTextView?, lineIndex: LineIndex? = nil) {
