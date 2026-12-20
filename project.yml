@@ -125,6 +125,14 @@ packages:
     from: "2.6.0"
 
 schemes:
+  Hexpad:
+    build:
+      targets:
+        Hexpad: all
+        HexpadAppTests: [test]
+    test:
+      targets:
+        - HexpadAppTests
   HexpadUITests:
     build:
       targets:

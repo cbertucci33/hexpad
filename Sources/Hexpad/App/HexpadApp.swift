@@ -95,6 +95,19 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     var readOnlyAllMenuItem: NSMenuItem?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        // UI-test isolation: when HEXPAD_TEST_SUPPORT_DIR is set, every
+        // on-disk store writes under that directory instead of the user's
+        // real Application Support. Never set in production.
+        if let supportRoot = ProcessInfo.processInfo.environment["HEXPAD_TEST_SUPPORT_DIR"],
+           !supportRoot.isEmpty {
+            let base = URL(fileURLWithPath: supportRoot, isDirectory: true)
+            SessionStore.overrideDirectory = base.appendingPathComponent("Session", isDirectory: true)
+            ThemeStore.overrideDirectory = base.appendingPathComponent("Themes", isDirectory: true)
+            UserDefineLangStore.overrideDirectory =
+                base.appendingPathComponent("UserDefineLang", isDirectory: true)
+            BackupManager.overrideDirectory = base.appendingPathComponent("Backups", isDirectory: true)
+            PreferencesStore.overrideDirectory = base.appendingPathComponent("Preferences", isDirectory: true)
+        }
         // Hexpad has one tab system (TabBarView). Native window tabbing is off
         // app-wide so helper windows created outside MainWindow (function list,
         // find in files, preferences) cannot join a document window's tab
