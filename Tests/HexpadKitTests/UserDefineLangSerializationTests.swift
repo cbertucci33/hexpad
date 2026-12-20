@@ -82,4 +82,16 @@ final class UserDefineLangSerializationTests: XCTestCase {
         XCTAssertEqual(imported[0], lang)
         XCTAssertNotNil(UserDefineLangStore.definition(named: "Bar"))
     }
+
+    func testPackedCommentsWithWhitespaceRoundTrip() throws {
+        let lang = UserDefineLang(name: "SpaceComments",
+                                  extensions: ["xyz"],
+                                  lineComments: ["// 12:34"],
+                                  blockCommentStart: "<!-- -->",
+                                  blockCommentEnd: "-->")
+        let xml = "<NotepadPlus>\(lang.xmlEntry())</NotepadPlus>"
+        let parsed = try UserDefineLang.parse(xml: xml)
+        XCTAssertEqual(parsed.count, 1)
+        XCTAssertEqual(parsed[0], lang)
+    }
 }
