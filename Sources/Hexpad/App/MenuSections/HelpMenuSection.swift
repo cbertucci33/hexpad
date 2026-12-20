@@ -14,7 +14,9 @@ extension HexpadAppDelegate {
 
     func makeHelpMenu() -> NSMenu {
         let helpMenu = NSMenu(title: "Help")
-        let aboutHexpad = NSMenuItem(title: "About Hexpad", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let aboutHexpad = NSMenuItem(title: "About Hexpad",
+                                     action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+                                     keyEquivalent: "")
         helpMenu.addItem(aboutHexpad)
         helpMenu.addItem(helpLinkItem(title: "Hexpad Online Manual",
                                       urlString: Self.onlineManualURL))

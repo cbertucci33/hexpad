@@ -114,15 +114,15 @@ extension BookmarkMarginTests {
         }
 
         let toggle = try XCTUnwrap(item("bookmark-toggle"))
-        XCTAssertEqual(toggle.keyEquivalent, EditorCommandBinding.f2)
+        XCTAssertEqual(toggle.keyEquivalent, EditorCommandBinding.f2Key)
         XCTAssertEqual(toggle.keyEquivalentModifierMask, [.command])
 
         let next = try XCTUnwrap(item("bookmark-next"))
-        XCTAssertEqual(next.keyEquivalent, EditorCommandBinding.f2)
+        XCTAssertEqual(next.keyEquivalent, EditorCommandBinding.f2Key)
         XCTAssertEqual(next.keyEquivalentModifierMask, [])
 
         let previous = try XCTUnwrap(item("bookmark-prev"))
-        XCTAssertEqual(previous.keyEquivalent, EditorCommandBinding.f2)
+        XCTAssertEqual(previous.keyEquivalent, EditorCommandBinding.f2Key)
         XCTAssertEqual(previous.keyEquivalentModifierMask, [.shift])
 
         let clearAll = try XCTUnwrap(item("bookmark-clear-all"))

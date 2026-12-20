@@ -4,13 +4,19 @@ import HexpadKit
 extension HexpadAppDelegate {
     func makeWindowMenu() -> NSMenu {
         let windowMenu = NSMenu(title: "Window")
-        let minimizeItem = NSMenuItem(title: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        let zoomItem = NSMenuItem(title: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        let minimizeItem = NSMenuItem(title: "Minimize",
+                                      action: #selector(NSWindow.performMiniaturize(_:)),
+                                      keyEquivalent: "m")
+        let zoomItem = NSMenuItem(title: "Zoom",
+                                  action: #selector(NSWindow.performZoom(_:)),
+                                  keyEquivalent: "")
         let bringAllToFrontItem = NSMenuItem(title: "Bring All to Front",
                                              action: #selector(NSApplication.arrangeInFront(_:)),
                                              keyEquivalent: "")
         bringAllToFrontItem.target = NSApp
-        let fullscreenItem = NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        let fullscreenItem = NSMenuItem(title: "Enter Full Screen",
+                                        action: #selector(NSWindow.toggleFullScreen(_:)),
+                                        keyEquivalent: "f")
         fullscreenItem.keyEquivalentModifierMask = [.command, .control]
 
         windowMenu.addItem(minimizeItem)
@@ -59,20 +65,28 @@ extension HexpadAppDelegate {
 /// in representedObject and the tag distinguishes ascending (1) from
 /// descending (0).
 enum TabSortMenu {
+    /// One row of the Sort By submenu: the title plus the sort key and
+    /// direction stored on the item.
+    private struct SortCommand {
+        let title: String
+        let key: TabSortKey
+        let ascending: Bool
+    }
+
     static func makeItem() -> NSMenuItem {
         let sortByItem = NSMenuItem(title: "Sort By", action: nil, keyEquivalent: "")
         let sortByMenu = NSMenu(title: "Sort By")
-        let sortCommands: [(title: String, key: TabSortKey, ascending: Bool)] = [
-            ("Name (Ascending)", .name, true),
-            ("Name (Descending)", .name, false),
-            ("Path (Ascending)", .path, true),
-            ("Path (Descending)", .path, false),
-            ("Type (Ascending)", .type, true),
-            ("Type (Descending)", .type, false),
-            ("Length (Ascending)", .length, true),
-            ("Length (Descending)", .length, false),
-            ("Modified (Ascending)", .modified, true),
-            ("Modified (Descending)", .modified, false)
+        let sortCommands: [SortCommand] = [
+            SortCommand(title: "Name (Ascending)", key: .name, ascending: true),
+            SortCommand(title: "Name (Descending)", key: .name, ascending: false),
+            SortCommand(title: "Path (Ascending)", key: .path, ascending: true),
+            SortCommand(title: "Path (Descending)", key: .path, ascending: false),
+            SortCommand(title: "Type (Ascending)", key: .type, ascending: true),
+            SortCommand(title: "Type (Descending)", key: .type, ascending: false),
+            SortCommand(title: "Length (Ascending)", key: .length, ascending: true),
+            SortCommand(title: "Length (Descending)", key: .length, ascending: false),
+            SortCommand(title: "Modified (Ascending)", key: .modified, ascending: true),
+            SortCommand(title: "Modified (Descending)", key: .modified, ascending: false)
         ]
         for command in sortCommands {
             let item = NSMenuItem(title: command.title,

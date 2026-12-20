@@ -1,51 +1,6 @@
 import AppKit
 import HexpadKit
 
-/// Notepad++'s Edit > Copy to Clipboard variants. The raw value doubles as the
-/// menu item tag, so one delegate action serves all five entries.
-enum CopyPathVariant: Int, CaseIterable {
-    case currentFullPath
-    case currentFilename
-    case currentDirectory
-    case allFilenames
-    case allPaths
-
-    /// Current variants read the focused tab and are no-ops on an untitled
-    /// buffer; All variants span every file-backed tab in the window.
-    var isCurrent: Bool {
-        switch self {
-        case .currentFullPath, .currentFilename, .currentDirectory: return true
-        case .allFilenames, .allPaths: return false
-        }
-    }
-}
-
-/// Builds the clipboard text for the Copy to Clipboard entries. Untitled
-/// documents have no path, so they contribute nothing to the All variants and
-/// make the Current variants return nil (the action then leaves the pasteboard
-/// untouched).
-enum CopyPathCollector {
-    static func text(for variant: CopyPathVariant,
-                     selected: DocumentModel?,
-                     documents: [DocumentModel]) -> String? {
-        switch variant {
-        case .currentFullPath, .currentFilename, .currentDirectory:
-            guard let url = selected?.filePath else { return nil }
-            switch variant {
-            case .currentFullPath: return url.path
-            case .currentFilename: return url.lastPathComponent
-            default: return url.deletingLastPathComponent().path
-            }
-        case .allFilenames, .allPaths:
-            let urls = documents.compactMap(\.filePath)
-            guard !urls.isEmpty else { return nil }
-            return urls
-                .map { variant == .allFilenames ? $0.lastPathComponent : $0.path }
-                .joined(separator: "\n")
-        }
-    }
-}
-
 extension HexpadAppDelegate {
     func makeEditMenu() -> NSMenu {
         let editMenu = NSMenu(title: "Edit")
@@ -64,52 +19,20 @@ extension HexpadAppDelegate {
 
         // Notepad++ nests the path-copying commands right under Copy. All five
         // share one action; the tag selects the variant (and drives validation).
-        let copyPathItem = NSMenuItem(title: "Copy to Clipboard", action: nil, keyEquivalent: "")
-        let copyPathMenu = NSMenu(title: "Copy to Clipboard")
-        let pathVariants: [(CopyPathVariant, String)] = [
-            (.currentFullPath, "Copy Current Full File Path"),
-            (.currentFilename, "Copy Current Filename"),
-            (.currentDirectory, "Copy Current Dir. Path"),
-            (.allFilenames, "Copy All Filenames"),
-            (.allPaths, "Copy All File Paths")
-        ]
-        for (variant, title) in pathVariants {
-            let item = NSMenuItem(title: title,
-                                  action: #selector(copyPathToClipboard(_:)),
-                                  keyEquivalent: "")
-            item.target = self
-            item.tag = variant.rawValue
-            copyPathMenu.addItem(item)
-        }
-        copyPathItem.submenu = copyPathMenu
+        let copyPathItem = makeCopyPathItem()
 
         // Wave 5B: Notepad++'s Edit > Change History. Rows depend on the
         // focused document and change on every save/typing burst, so the
         // submenu is rebuilt from the controller's Kit model whenever it opens
         // (NSMenuDelegate conformance at the bottom of this file). With no
         // history it shows a single disabled "No History" row.
-        let changeHistoryItem = NSMenuItem(title: Self.changeHistoryTitle,
-                                           action: nil, keyEquivalent: "")
-        let changeHistoryMenu = NSMenu(title: Self.changeHistoryTitle)
-        changeHistoryMenu.delegate = self
-        changeHistoryItem.submenu = changeHistoryMenu
-        Self.populateChangeHistoryMenu(changeHistoryMenu, controller: activeController)
+        let changeHistoryItem = makeChangeHistoryItem()
 
         // Notepad++ nests the eight text-case conversions under Edit >
         // Convert Case to. They run through the shared registry command path,
         // so validation (no-op cases disabled) and macro recording match the
         // other editor commands.
-        let convertCaseItem = NSMenuItem(title: "Convert Case to", action: nil, keyEquivalent: "")
-        let convertCaseMenu = NSMenu(title: "Convert Case to")
-        for command in CommandRegistry.default.caseCommands {
-            let item = NSMenuItem(title: command.title,
-                                  action: #selector(MainWindowController.performCommand(withIdentifier:)),
-                                  keyEquivalent: "")
-            item.target = nil
-            item.representedObject = command.identifier
-            convertCaseMenu.addItem(item)
-        }
-        convertCaseItem.submenu = convertCaseMenu
+        let convertCaseItem = makeConvertCaseItem()
 
         // Notepad++ nests Increase/Decrease Line Indent under Edit > Indent.
         // Cmd+] / Cmd+[ are the standard Mac editor chords; the Window menu's
@@ -118,48 +41,14 @@ extension HexpadAppDelegate {
         // controller's Preferences at action time and passes the tabs-vs-spaces
         // policy through the command's macro-style parameter, keeping the
         // single registry/undo path.
-        let indentItem = NSMenuItem(title: "Indent", action: nil, keyEquivalent: "")
-        let indentMenu = NSMenu(title: "Indent")
-        for command in CommandRegistry.default.indentCommands {
-            let item = NSMenuItem(title: command.title,
-                                  action: #selector(performIndentCommand(_:)),
-                                  keyEquivalent: "")
-            item.target = self
-            item.representedObject = command.identifier
-            switch command.identifier {
-            case "indent-increase":
-                item.keyEquivalent = "]"
-                item.keyEquivalentModifierMask = [.command]
-            case "indent-decrease":
-                item.keyEquivalent = "["
-                item.keyEquivalentModifierMask = [.command]
-            default:
-                break
-            }
-            indentMenu.addItem(item)
-        }
-        indentItem.submenu = indentMenu
+        let indentItem = makeIndentItem()
 
         // Notepad++ nests its three Date Time inserts under Edit > Insert >
         // Date Time. The short/long commands format the current clock when they
         // run; the customized one receives the live Settings pattern through
         // the same parameter path the Indent commands use, so a macro replay
         // reproduces the format the user had at record time.
-        let insertItem = NSMenuItem(title: "Insert", action: nil, keyEquivalent: "")
-        let insertMenu = NSMenu(title: "Insert")
-        let dateTimeItem = NSMenuItem(title: "Date Time", action: nil, keyEquivalent: "")
-        let dateTimeMenu = NSMenu(title: "Date Time")
-        for command in CommandRegistry.default.dateCommands {
-            let item = NSMenuItem(title: command.title,
-                                  action: #selector(performDateInsertCommand(_:)),
-                                  keyEquivalent: "")
-            item.target = self
-            item.representedObject = command.identifier
-            dateTimeMenu.addItem(item)
-        }
-        dateTimeItem.submenu = dateTimeMenu
-        insertMenu.addItem(dateTimeItem)
-        insertItem.submenu = insertMenu
+        let insertItem = makeInsertItem()
 
         // Wave 3A: Notepad++ groups comment toggles, blank operations and the
         // non-bookmarked-line removal under Edit. The block-comment leaf is
@@ -169,46 +58,16 @@ extension HexpadAppDelegate {
         // validation and the single undo path still run through the registry.
         // The controller disables the item when the grammar declares no pair;
         // no C-family default is ever guessed.
-        let commentItem = NSMenuItem(title: "Comment/Uncomment", action: nil, keyEquivalent: "")
-        let commentMenu = NSMenu(title: "Comment/Uncomment")
-        for command in CommandRegistry.default.commentCommands {
-            let item = NSMenuItem(title: command.title,
-                                  action: #selector(MainWindowController.performCommentCommand(_:)),
-                                  keyEquivalent: "")
-            item.target = nil
-            item.representedObject = command.identifier
-            commentMenu.addItem(item)
-        }
-        commentItem.submenu = commentMenu
+        let commentItem = makeCommentItem()
         editMenu.addItem(commentItem)
 
-        let blankOpsItem = NSMenuItem(title: "Blank Operations", action: nil, keyEquivalent: "")
-        let blankOpsMenu = NSMenu(title: "Blank Operations")
-        for command in CommandRegistry.default.blankOpCommands {
-            let item = NSMenuItem(title: command.title,
-                                  action: #selector(MainWindowController.performCommand(withIdentifier:)),
-                                  keyEquivalent: "")
-            item.target = nil
-            item.representedObject = command.identifier
-            blankOpsMenu.addItem(item)
-        }
-        blankOpsItem.submenu = blankOpsMenu
+        let blankOpsItem = makeBlankOpsItem()
         editMenu.addItem(blankOpsItem)
 
         // Notepad++ files this command under Search > Bookmark. That menu
         // section is owned by another lane, so the Edit mirror carries the same
         // registry command and bookmark selector.
-        let bookmarkOpsItem = NSMenuItem(title: "Bookmark", action: nil, keyEquivalent: "")
-        let bookmarkOpsMenu = NSMenu(title: "Bookmark")
-        for command in CommandRegistry.default.bookmarkLineOpCommands {
-            let item = NSMenuItem(title: command.title,
-                                  action: #selector(MainWindowController.performBookmarkCommand(withIdentifier:)),
-                                  keyEquivalent: "")
-            item.target = nil
-            item.representedObject = command.identifier
-            bookmarkOpsMenu.addItem(item)
-        }
-        bookmarkOpsItem.submenu = bookmarkOpsMenu
+        let bookmarkOpsItem = makeBookmarkOpsItem()
         editMenu.addItem(bookmarkOpsItem)
 
         editMenu.addItem(undoItem)
@@ -238,6 +97,13 @@ extension HexpadAppDelegate {
         // focused document's NEW state to every open tab in both split groups.
         // Both are stored on the delegate so checkmarks can be refreshed from
         // the controller's tab-switch path as well as from menu validation.
+        addReadOnlyItems(to: editMenu)
+        return editMenu
+    }
+
+    /// The Read-Only / Read-Only for All Documents pair, retained on the
+    /// delegate for checkmark refreshes.
+    private func addReadOnlyItems(to editMenu: NSMenu) {
         editMenu.addItem(.separator())
         let readOnlyItem = NSMenuItem(title: "Read-Only",
                                       action: #selector(HexpadAppDelegate.toggleReadOnly),
@@ -251,15 +117,161 @@ extension HexpadAppDelegate {
         readOnlyAllMenuItem = readOnlyAllItem
         editMenu.addItem(readOnlyItem)
         editMenu.addItem(readOnlyAllItem)
-        return editMenu
+    }
+
+    /// Edit > Copy to Clipboard and its five path variants. The item tag is
+    /// the variant's raw value, so one action serves them all.
+    private func makeCopyPathItem() -> NSMenuItem {
+        let copyPathItem = NSMenuItem(title: "Copy to Clipboard", action: nil, keyEquivalent: "")
+        let copyPathMenu = NSMenu(title: "Copy to Clipboard")
+        let pathVariants: [(CopyPathVariant, String)] = [
+            (.currentFullPath, "Copy Current Full File Path"),
+            (.currentFilename, "Copy Current Filename"),
+            (.currentDirectory, "Copy Current Dir. Path"),
+            (.allFilenames, "Copy All Filenames"),
+            (.allPaths, "Copy All File Paths")
+        ]
+        for (variant, title) in pathVariants {
+            let item = NSMenuItem(title: title,
+                                  action: #selector(copyPathToClipboard(_:)),
+                                  keyEquivalent: "")
+            item.target = self
+            item.tag = variant.rawValue
+            copyPathMenu.addItem(item)
+        }
+        copyPathItem.submenu = copyPathMenu
+        return copyPathItem
+    }
+
+    /// Edit > Change History. The rows are rebuilt by the menu delegate every
+    /// time the submenu opens.
+    private func makeChangeHistoryItem() -> NSMenuItem {
+        let changeHistoryItem = NSMenuItem(title: Self.changeHistoryTitle,
+                                           action: nil, keyEquivalent: "")
+        let changeHistoryMenu = NSMenu(title: Self.changeHistoryTitle)
+        changeHistoryMenu.delegate = self
+        changeHistoryItem.submenu = changeHistoryMenu
+        Self.populateChangeHistoryMenu(changeHistoryMenu, controller: activeController)
+        return changeHistoryItem
+    }
+
+    /// Edit > Convert Case to, one leaf per registry case command.
+    private func makeConvertCaseItem() -> NSMenuItem {
+        let convertCaseItem = NSMenuItem(title: "Convert Case to", action: nil, keyEquivalent: "")
+        let convertCaseMenu = NSMenu(title: "Convert Case to")
+        for command in CommandRegistry.default.caseCommands {
+            let item = NSMenuItem(title: command.title,
+                                  action: #selector(MainWindowController.performCommand(withIdentifier:)),
+                                  keyEquivalent: "")
+            item.target = nil
+            item.representedObject = command.identifier
+            convertCaseMenu.addItem(item)
+        }
+        convertCaseItem.submenu = convertCaseMenu
+        return convertCaseItem
+    }
+
+    /// Edit > Indent, one leaf per registry indent command with the standard
+    /// bracket chords attached.
+    private func makeIndentItem() -> NSMenuItem {
+        let indentItem = NSMenuItem(title: "Indent", action: nil, keyEquivalent: "")
+        let indentMenu = NSMenu(title: "Indent")
+        for command in CommandRegistry.default.indentCommands {
+            let item = NSMenuItem(title: command.title,
+                                  action: #selector(performIndentCommand(_:)),
+                                  keyEquivalent: "")
+            item.target = self
+            item.representedObject = command.identifier
+            switch command.identifier {
+            case "indent-increase":
+                item.keyEquivalent = "]"
+                item.keyEquivalentModifierMask = [.command]
+            case "indent-decrease":
+                item.keyEquivalent = "["
+                item.keyEquivalentModifierMask = [.command]
+            default:
+                break
+            }
+            indentMenu.addItem(item)
+        }
+        indentItem.submenu = indentMenu
+        return indentItem
+    }
+
+    /// Edit > Insert > Date Time, one leaf per registry date command.
+    private func makeInsertItem() -> NSMenuItem {
+        let insertItem = NSMenuItem(title: "Insert", action: nil, keyEquivalent: "")
+        let insertMenu = NSMenu(title: "Insert")
+        let dateTimeItem = NSMenuItem(title: "Date Time", action: nil, keyEquivalent: "")
+        let dateTimeMenu = NSMenu(title: "Date Time")
+        for command in CommandRegistry.default.dateCommands {
+            let item = NSMenuItem(title: command.title,
+                                  action: #selector(performDateInsertCommand(_:)),
+                                  keyEquivalent: "")
+            item.target = self
+            item.representedObject = command.identifier
+            dateTimeMenu.addItem(item)
+        }
+        dateTimeItem.submenu = dateTimeMenu
+        insertMenu.addItem(dateTimeItem)
+        insertItem.submenu = insertMenu
+        return insertItem
+    }
+
+    /// Edit > Comment/Uncomment, one leaf per registry comment command.
+    private func makeCommentItem() -> NSMenuItem {
+        let commentItem = NSMenuItem(title: "Comment/Uncomment", action: nil, keyEquivalent: "")
+        let commentMenu = NSMenu(title: "Comment/Uncomment")
+        for command in CommandRegistry.default.commentCommands {
+            let item = NSMenuItem(title: command.title,
+                                  action: #selector(MainWindowController.performCommentCommand(_:)),
+                                  keyEquivalent: "")
+            item.target = nil
+            item.representedObject = command.identifier
+            commentMenu.addItem(item)
+        }
+        commentItem.submenu = commentMenu
+        return commentItem
+    }
+
+    /// Edit > Blank Operations, one leaf per registry blank-op command.
+    private func makeBlankOpsItem() -> NSMenuItem {
+        let blankOpsItem = NSMenuItem(title: "Blank Operations", action: nil, keyEquivalent: "")
+        let blankOpsMenu = NSMenu(title: "Blank Operations")
+        for command in CommandRegistry.default.blankOpCommands {
+            let item = NSMenuItem(title: command.title,
+                                  action: #selector(MainWindowController.performCommand(withIdentifier:)),
+                                  keyEquivalent: "")
+            item.target = nil
+            item.representedObject = command.identifier
+            blankOpsMenu.addItem(item)
+        }
+        blankOpsItem.submenu = blankOpsMenu
+        return blankOpsItem
+    }
+
+    /// Edit > Bookmark, mirroring the registry's bookmark line-op group.
+    private func makeBookmarkOpsItem() -> NSMenuItem {
+        let bookmarkOpsItem = NSMenuItem(title: "Bookmark", action: nil, keyEquivalent: "")
+        let bookmarkOpsMenu = NSMenu(title: "Bookmark")
+        for command in CommandRegistry.default.bookmarkLineOpCommands {
+            let item = NSMenuItem(title: command.title,
+                                  action: #selector(MainWindowController.performBookmarkCommand(withIdentifier:)),
+                                  keyEquivalent: "")
+            item.target = nil
+            item.representedObject = command.identifier
+            bookmarkOpsMenu.addItem(item)
+        }
+        bookmarkOpsItem.submenu = bookmarkOpsMenu
+        return bookmarkOpsItem
     }
 
     /// Mirrors the focused document's read-only flag onto both Edit items.
     /// Called by menu validation and by the controller whenever the focused tab
     /// changes, so the checkmark is correct even before the menu next opens.
     func updateReadOnlyCheckmarks() {
-        let on = activeController?.tabStore.selectedDocument?.isReadOnly == true
-        let state: NSControl.StateValue = on ? .on : .off
+        let isReadOnly = activeController?.tabStore.selectedDocument?.isReadOnly == true
+        let state: NSControl.StateValue = isReadOnly ? .on : .off
         readOnlyMenuItem?.state = state
         readOnlyAllMenuItem?.state = state
     }

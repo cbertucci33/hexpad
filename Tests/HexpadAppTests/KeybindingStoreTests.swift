@@ -207,7 +207,7 @@ final class KeybindingStoreTests: XCTestCase {
     // MARK: - Validation
 
     func testBareFunctionKeyIsUsableWithoutModifier() throws {
-        let functionKey2 = EditorCommandBinding.f2
+        let functionKey2 = EditorCommandBinding.f2Key
         XCTAssertTrue(KeybindingStore.isUsable(keyEquivalent: functionKey2,
                                                modifierMask: []))
 

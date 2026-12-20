@@ -20,7 +20,7 @@ struct EditorCommandBinding {
     /// F2, the Notepad++ bookmark chord. macOS represents function keys with
     /// the same private-use range as the arrows; the menu item shows the raw
     /// scalar and `KeybindingStore.displayString` renders it as "F2".
-    static let f2 = "\u{F705}"
+    static let f2Key = "\u{F705}"
 
     static let defaultBindings: [EditorCommandBinding] = [
         EditorCommandBinding(identifier: "duplicate-line",
@@ -49,13 +49,13 @@ struct EditorCommandBinding {
         // Shift+F2 to the previous one. F2 with no modifier is only safe for a
         // function key, which never inserts text.
         EditorCommandBinding(identifier: "bookmark-toggle",
-                             keyEquivalent: f2,
+                             keyEquivalent: f2Key,
                              modifierMask: [.command]),
         EditorCommandBinding(identifier: "bookmark-next",
-                             keyEquivalent: f2,
+                             keyEquivalent: f2Key,
                              modifierMask: []),
         EditorCommandBinding(identifier: "bookmark-prev",
-                             keyEquivalent: f2,
+                             keyEquivalent: f2Key,
                              modifierMask: [.shift])
     ]
 

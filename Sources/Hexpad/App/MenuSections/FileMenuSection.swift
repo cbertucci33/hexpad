@@ -4,6 +4,15 @@ import HexpadKit
 extension HexpadAppDelegate {
     func makeFileMenu() -> NSMenu {
         let fileMenu = NSMenu(title: "File")
+        addOpenItems(to: fileMenu)
+        addSaveAndPrintItems(to: fileMenu)
+        addCloseItems(to: fileMenu)
+        return fileMenu
+    }
+
+    /// The New/Open group: new window and tab, the open commands, Open Recent
+    /// and the workspace commands.
+    private func addOpenItems(to fileMenu: NSMenu) {
         let newWindowItem = NSMenuItem(title: "New Window", action: #selector(newWindow), keyEquivalent: "n")
         newWindowItem.target = self
         let newItem = NSMenuItem(title: "New Tab", action: #selector(newTab), keyEquivalent: "t")
@@ -28,12 +37,6 @@ extension HexpadAppDelegate {
         openContainingFolderMenu.addItem(revealInFinderItem)
         openContainingFolderMenu.addItem(openInTerminalItem)
         openContainingFolderItem.submenu = openContainingFolderMenu
-        // Notepad++'s Open in Default Viewer sits at the end of the open group;
-        // nil-targeted for the same file-backed-document validation.
-        let openInDefaultViewerItem = NSMenuItem(title: "Open in Default Viewer",
-                                                 action: #selector(HexpadAppDelegate.openInDefaultViewer(_:)),
-                                                 keyEquivalent: "")
-        openInDefaultViewerItem.target = nil
         let openFolderItem = NSMenuItem(title: "Open Folder as Workspace…",
                                         action: #selector(openFolderAsWorkspace),
                                         keyEquivalent: "")
@@ -46,6 +49,29 @@ extension HexpadAppDelegate {
                                                   action: #selector(saveProjectWorkspace),
                                                   keyEquivalent: "")
         saveProjectWorkspaceItem.target = self
+        // Notepad++'s Open in Default Viewer sits at the end of the open group;
+        // nil-targeted for the same file-backed-document validation.
+        let openInDefaultViewerItem = NSMenuItem(title: "Open in Default Viewer",
+                                                 action: #selector(HexpadAppDelegate.openInDefaultViewer(_:)),
+                                                 keyEquivalent: "")
+        openInDefaultViewerItem.target = nil
+
+        // Open Recent submenu
+        let openRecentItem = makeOpenRecentItem()
+
+        fileMenu.addItem(newWindowItem)
+        fileMenu.addItem(newItem)
+        fileMenu.addItem(openItem)
+        fileMenu.addItem(openContainingFolderItem)
+        fileMenu.addItem(openRecentItem)
+        fileMenu.addItem(openFolderItem)
+        fileMenu.addItem(openProjectWorkspaceItem)
+        fileMenu.addItem(saveProjectWorkspaceItem)
+        fileMenu.addItem(openInDefaultViewerItem)
+    }
+
+    /// The Save/Print group, plus the explicit session-file commands.
+    private func addSaveAndPrintItems(to fileMenu: NSMenu) {
         let saveItem = NSMenuItem(title: "Save", action: #selector(saveFile), keyEquivalent: "s")
         saveItem.target = self
         let saveAsItem = NSMenuItem(title: "Save As...", action: #selector(saveAsFile), keyEquivalent: "S")
@@ -92,6 +118,38 @@ extension HexpadAppDelegate {
                                       action: #selector(HexpadAppDelegate.printNow(_:)),
                                       keyEquivalent: "")
         printNowItem.target = self
+
+        fileMenu.addItem(saveItem)
+        fileMenu.addItem(saveAsItem)
+        fileMenu.addItem(saveAllItem)
+        // Kept after Save All so the established first-ten-items File menu
+        // contract (Save, Save As..., Save All) stays intact.
+        fileMenu.addItem(saveACopyAsItem)
+        fileMenu.addItem(renameItem)
+        fileMenu.addItem(saveSessionItem)
+        fileMenu.addItem(loadSessionItem)
+        fileMenu.addItem(reloadItem)
+        fileMenu.addItem(printItem)
+        fileMenu.addItem(printNowItem)
+    }
+
+    /// The Open Recent submenu, seeded with the recent-file command items.
+    /// The delegate rebuilds it in place whenever it opens.
+    private func makeOpenRecentItem() -> NSMenuItem {
+        let openRecentItem = NSMenuItem(title: "Open Recent", action: nil, keyEquivalent: "")
+        let openRecentMenu = NSMenu(title: "Open Recent")
+        openRecentMenu.delegate = self
+        openRecentItem.submenu = openRecentMenu
+        self.openRecentMenu = openRecentMenu
+        for item in makeRecentFileCommandItems() {
+            openRecentMenu.addItem(item)
+        }
+        return openRecentItem
+    }
+
+    /// The tab-closing tail of the File menu: Close Tab / Close All Tabs,
+    /// the bulk-close submenu and Move to Trash.
+    private func addCloseItems(to fileMenu: NSMenu) {
         let closeTabItem = NSMenuItem(title: "Close Tab", action: #selector(closeTab), keyEquivalent: "w")
         closeTabItem.target = self
         let closeAllItem = NSMenuItem(title: "Close All Tabs", action: #selector(closeAllTabs), keyEquivalent: "W")
@@ -136,43 +194,11 @@ extension HexpadAppDelegate {
                                          keyEquivalent: "")
         moveToTrashItem.target = self
 
-        // Open Recent submenu
-        let openRecentItem = NSMenuItem(title: "Open Recent", action: nil, keyEquivalent: "")
-        let openRecentMenu = NSMenu(title: "Open Recent")
-        openRecentMenu.delegate = self
-        openRecentItem.submenu = openRecentMenu
-        self.openRecentMenu = openRecentMenu
-        for item in makeRecentFileCommandItems() {
-            openRecentMenu.addItem(item)
-        }
-
-        fileMenu.addItem(newWindowItem)
-        fileMenu.addItem(newItem)
-        fileMenu.addItem(openItem)
-        fileMenu.addItem(openContainingFolderItem)
-        fileMenu.addItem(openRecentItem)
-        fileMenu.addItem(openFolderItem)
-        fileMenu.addItem(openProjectWorkspaceItem)
-        fileMenu.addItem(saveProjectWorkspaceItem)
-        fileMenu.addItem(openInDefaultViewerItem)
-        fileMenu.addItem(saveItem)
-        fileMenu.addItem(saveAsItem)
-        fileMenu.addItem(saveAllItem)
-        // Kept after Save All so the established first-ten-items File menu
-        // contract (Save, Save As..., Save All) stays intact.
-        fileMenu.addItem(saveACopyAsItem)
-        fileMenu.addItem(renameItem)
-        fileMenu.addItem(saveSessionItem)
-        fileMenu.addItem(loadSessionItem)
-        fileMenu.addItem(reloadItem)
-        fileMenu.addItem(printItem)
-        fileMenu.addItem(printNowItem)
         fileMenu.addItem(.separator())
         fileMenu.addItem(closeTabItem)
         fileMenu.addItem(closeAllItem)
         fileMenu.addItem(closeMultipleItem)
         fileMenu.addItem(moveToTrashItem)
-        return fileMenu
     }
 
     /// Tail of the File > Open Recent submenu: N++'s three commands after the

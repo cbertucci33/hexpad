@@ -146,7 +146,7 @@ enum KeybindingStore {
         if modifierMask.isEmpty, isFunctionKey(keyEquivalent) {
             return true
         }
-        return !modifierMask.intersection([.command, .option, .control]).isEmpty
+        return !modifierMask.isDisjoint(with: [.command, .option, .control])
     }
 
     /// Function keys F1–F12 arrive as private-use unicode scalars (F2 is
@@ -189,23 +189,31 @@ enum KeybindingStore {
     /// private-use function-key scalars, uppercase for everything else.
     static func displayString(for binding: EditorCommandBinding?) -> String {
         guard let binding else { return "None" }
+        return modifierString(for: binding.modifierMask) + keyString(for: binding.keyEquivalent)
+    }
 
+    /// The modifier glyphs in the conventional ⌃⌥⇧⌘ order.
+    private static func modifierString(for mask: NSEvent.ModifierFlags) -> String {
         var result = ""
-        if binding.modifierMask.contains(.control) { result += "⌃" }
-        if binding.modifierMask.contains(.option) { result += "⌥" }
-        if binding.modifierMask.contains(.shift) { result += "⇧" }
-        if binding.modifierMask.contains(.command) { result += "⌘" }
-
-        switch binding.keyEquivalent {
-        case EditorCommandBinding.upArrow: result += "↑"
-        case EditorCommandBinding.downArrow: result += "↓"
-        case EditorCommandBinding.f2: result += "F2"
-        case "\u{F702}": result += "←"
-        case "\u{F703}": result += "→"
-        case " ": result += "Space"
-        case "\t": result += "Tab"
-        default: result += binding.keyEquivalent.uppercased()
-        }
+        if mask.contains(.control) { result += "⌃" }
+        if mask.contains(.option) { result += "⌥" }
+        if mask.contains(.shift) { result += "⇧" }
+        if mask.contains(.command) { result += "⌘" }
         return result
+    }
+
+    /// The key half of a chord: named glyphs for the AppKit special keys,
+    /// otherwise the uppercase character.
+    private static func keyString(for keyEquivalent: String) -> String {
+        switch keyEquivalent {
+        case EditorCommandBinding.upArrow: return "↑"
+        case EditorCommandBinding.downArrow: return "↓"
+        case EditorCommandBinding.f2Key: return "F2"
+        case "\u{F702}": return "←"
+        case "\u{F703}": return "→"
+        case " ": return "Space"
+        case "\t": return "Tab"
+        default: return keyEquivalent.uppercased()
+        }
     }
 }
