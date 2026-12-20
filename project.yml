@@ -104,6 +104,18 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         BUNDLE_LOADER: "$(TEST_HOST)"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Hexpad.app/Contents/MacOS/Hexpad"
+  HexpadUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: Tests/HexpadUITests
+    dependencies:
+      - target: Hexpad
+    settings:
+      base:
+        SWIFT_VERSION: "5.10"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Hexpad
 
 packages:
   HexpadKit:
@@ -111,3 +123,13 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: "2.6.0"
+
+schemes:
+  HexpadUITests:
+    build:
+      targets:
+        Hexpad: all
+        HexpadUITests: [test]
+    test:
+      targets:
+        - HexpadUITests
