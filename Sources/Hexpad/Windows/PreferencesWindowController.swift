@@ -16,7 +16,7 @@ final class PreferencesWindowController: NSWindowController {
                                                   trackingMode: .selectOne,
                                                   target: nil,
                                                   action: nil)
-    let paneContainer = NSView()
+    let paneContainer = NSStackView()
     var panes: [NSView] = []
 
     // Font pane
@@ -132,19 +132,30 @@ final class PreferencesWindowController: NSWindowController {
         paneSelector.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(paneSelector)
 
+        let scrollView = NSScrollView()
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.drawsBackground = false
+        scrollView.borderType = .noBorder
+        content.addSubview(scrollView)
+
+        let documentView = FlippedView()
+        documentView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.documentView = documentView
+
+        paneContainer.orientation = .vertical
+        paneContainer.alignment = .leading
+        paneContainer.spacing = 0
+        paneContainer.detachesHiddenViews = true
         paneContainer.translatesAutoresizingMaskIntoConstraints = false
-        content.addSubview(paneContainer)
+        documentView.addSubview(paneContainer)
 
         panes = [makeFontPane(), makeEditorPane(), makeAppearancePane(), makeAdvancedPane()]
         for (index, pane) in panes.enumerated() {
             pane.translatesAutoresizingMaskIntoConstraints = false
-            paneContainer.addSubview(pane)
-            NSLayoutConstraint.activate([
-                pane.leadingAnchor.constraint(equalTo: paneContainer.leadingAnchor),
-                pane.trailingAnchor.constraint(equalTo: paneContainer.trailingAnchor),
-                pane.topAnchor.constraint(equalTo: paneContainer.topAnchor),
-                pane.bottomAnchor.constraint(lessThanOrEqualTo: paneContainer.bottomAnchor)
-            ])
+            paneContainer.addArrangedSubview(pane)
+            pane.widthAnchor.constraint(equalTo: paneContainer.widthAnchor).isActive = true
             pane.isHidden = index != 0
         }
 
@@ -152,11 +163,18 @@ final class PreferencesWindowController: NSWindowController {
             paneSelector.topAnchor.constraint(equalTo: content.topAnchor, constant: 16),
             paneSelector.centerXAnchor.constraint(equalTo: content.centerXAnchor),
 
-            paneContainer.topAnchor.constraint(equalTo: paneSelector.bottomAnchor, constant: 16),
-            paneContainer.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 24),
-            paneContainer.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -24),
-            paneContainer.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
-            paneContainer.heightAnchor.constraint(greaterThanOrEqualToConstant: 300)
+            scrollView.topAnchor.constraint(equalTo: paneSelector.bottomAnchor, constant: 16),
+            scrollView.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 24),
+            scrollView.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -24),
+            scrollView.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
+
+            documentView.leadingAnchor.constraint(equalTo: scrollView.contentView.leadingAnchor),
+            documentView.topAnchor.constraint(equalTo: scrollView.contentView.topAnchor),
+            documentView.widthAnchor.constraint(equalTo: scrollView.contentView.widthAnchor),
+            paneContainer.leadingAnchor.constraint(equalTo: documentView.leadingAnchor),
+            paneContainer.trailingAnchor.constraint(equalTo: documentView.trailingAnchor),
+            paneContainer.topAnchor.constraint(equalTo: documentView.topAnchor),
+            paneContainer.bottomAnchor.constraint(equalTo: documentView.bottomAnchor)
         ])
     }
 
