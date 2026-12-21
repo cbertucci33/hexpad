@@ -58,7 +58,18 @@ final class FeatureRoundTripUITests: XCTestCase {
 
         _ = openSettings(app)
         app.radioButtons["Editor"].click()
-        XCTAssertEqual((app.checkBoxes["Word wrap long lines"].value as? NSNumber)?.intValue, 1)
+        let reopened = app.checkBoxes["Word wrap long lines"]
+        XCTAssertEqual((reopened.value as? NSNumber)?.intValue, 1)
+
+        // Toggle back off, close, relaunch: the off state persists too.
+        reopened.click()
+        XCTAssertTrue(savedPreferences().contains("\"wordWrap\" : false"))
+        closeWindow(app.windows["Preferences"])
+        app.terminate()
+        let relaunched = launchApp()
+        _ = openSettings(relaunched)
+        relaunched.radioButtons["Editor"].click()
+        XCTAssertEqual((relaunched.checkBoxes["Word wrap long lines"].value as? NSNumber)?.intValue, 0)
     }
 
     func testThemeSelectionPersists() {
@@ -77,6 +88,11 @@ final class FeatureRoundTripUITests: XCTestCase {
         _ = openSettings(app)
         app.radioButtons["Appearance"].click()
         XCTAssertTrue(app.popUpButtons["Monokai"].exists)
+
+        // Switching back to System also persists.
+        app.popUpButtons["Monokai"].click()
+        app.menuItems["System"].click()
+        XCTAssertTrue(savedPreferences().contains("\"theme\" : \"System\""))
     }
 
     func testPreferencesWindowFitsScreenAndScrolls() {
@@ -189,6 +205,32 @@ final class FeatureRoundTripUITests: XCTestCase {
         XCTAssertEqual(attrs[.type] as? FileAttributeType, .typeSymbolicLink)
         XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: link.path),
                        target.path)
+    }
+
+    func testBackupOnSaveWritesPreviousContent() throws {
+        let dir = supportDir.appendingPathComponent("BackupContent", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent("notes.txt")
+        try "v1".write(to: file, atomically: true, encoding: .utf8)
+
+        let app = launchApp(arguments: ["-nosession", file.path])
+        let window = openSettings(app)
+        app.radioButtons["Advanced"].click()
+        let backup = app.checkBoxes["Back up previous file on save"]
+        XCTAssertTrue(backup.waitForExistence(timeout: 3))
+        if (backup.value as? NSNumber)?.intValue == 0 { backup.click() }
+        closeWindow(window)
+
+        let text = app.textViews.firstMatch
+        text.click()
+        app.typeKey("a", modifierFlags: [.command])
+        app.typeText("v2")
+        app.typeKey("s", modifierFlags: [.command])
+        sleep(1)
+
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "v2")
+        XCTAssertEqual(try String(contentsOf: dir.appendingPathComponent("notes.txt.bak"),
+                                  encoding: .utf8), "v1")
     }
 
     func testBackupDirectoryGuardThroughSave() throws {

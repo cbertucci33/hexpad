@@ -74,5 +74,38 @@ final class EditorFlowUITests: XCTestCase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "View menu should have Toggle Split View")
         toggle.click()
         XCTAssertTrue(app.textViews.count == 2, "split view should show two editors")
+
+        // Toggling again closes the second pane instead of adding a third.
+        app.menuBarItems["View"].click()
+        app.menuItems["Toggle Split View"].click()
+        XCTAssertTrue(app.textViews.count == 1, "split view should close back to one editor")
+    }
+
+    func testFindBarNoMatchesAndClose() {
+        let app = launchApp()
+        typeIntoEditor(app, "foo foo bar")
+        app.typeKey("f", modifierFlags: .command)
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("foo")
+        let count = app.staticTexts["Match count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertEqual(count.value as? String, "1 of 2")
+
+        field.click()
+        app.typeKey("a", modifierFlags: .command)
+        field.typeText("zzz")
+        XCTAssertEqual(count.value as? String, "No matches")
+
+        app.buttons["×"].click()
+        XCTAssertFalse(field.exists, "find bar should close")
+    }
+
+    func testNewTabThenCloseReturnsToOneTab() {
+        let app = launchApp()
+        app.buttons["New"].click()
+        XCTAssertEqual(tabCount(app), 2)
+        app.buttons["Close"].click()
+        XCTAssertEqual(tabCount(app), 1)
     }
 }
