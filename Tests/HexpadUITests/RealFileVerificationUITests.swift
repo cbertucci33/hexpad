@@ -17,11 +17,11 @@ final class RealFileVerificationUITests: XCTestCase {
     }
 
     private func launch(_ path: String) -> XCUIApplication {
-        let app = XCUIApplication(bundleIdentifier: "com.hexpad.Hexpad")
+        let app = XCUIApplication(url: URL(fileURLWithPath: "/Applications/Hexpad.app"))
         app.launchArguments = ["-nosession", path]
         app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20))
-        if app.buttons["Check Automatically"].exists { app.buttons["Check Automatically"].click() }
+        dismissFirstRunPrompt(app)
         sleep(1)
         return app
     }

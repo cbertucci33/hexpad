@@ -103,13 +103,23 @@ if [ "$RUN_UI" = 1 ]; then
   echo "== ui"
   Tools/prepare-real-file-fixtures.sh >/dev/null
   xcodegen generate >/dev/null
+  # RealFileVerificationUITests launches the installed /Applications app by URL.
+  # Run it separately: when it shares a run with the Debug-hosted tests, both
+  # apps share a bundle id and XCUITest fails to launch the installed copy.
   if xcodebuild test -project Hexpad.xcodeproj -scheme HexpadUITests \
       -configuration Debug -derivedDataPath "$UI_DERIVED" \
-      > "$LOG_DIR/regression-ui.log" 2>&1; then
-    grep -E "Executed .* tests" "$LOG_DIR/regression-ui.log" | tail -1 | sed 's/^/   /'
-    echo "   PASS ($LOG_DIR/regression-ui.log)"
+      -skip-testing:HexpadUITests/RealFileVerificationUITests \
+      > "$LOG_DIR/regression-ui.log" 2>&1 \
+      && xcodebuild test -project Hexpad.xcodeproj -scheme HexpadUITests \
+      -configuration Debug -derivedDataPath "$UI_DERIVED" \
+      -only-testing:HexpadUITests/RealFileVerificationUITests \
+      > "$LOG_DIR/regression-ui-installed.log" 2>&1; then
+    grep -E "Executed .* tests" "$LOG_DIR/regression-ui.log" "$LOG_DIR/regression-ui-installed.log" \
+      | sed 's/^/   /'
+    echo "   PASS ($LOG_DIR/regression-ui.log, $LOG_DIR/regression-ui-installed.log)"
   else
-    tail -40 "$LOG_DIR/regression-ui.log"
+    tail -40 "$LOG_DIR/regression-ui.log" 2>/dev/null
+    tail -40 "$LOG_DIR/regression-ui-installed.log" 2>/dev/null
     fail "ui"
   fi
 fi

@@ -23,6 +23,7 @@ final class FeatureRoundTripUITests: XCTestCase {
         app.launchArguments = arguments
         app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20))
+        dismissFirstRunPrompt(app)
         return app
     }
 

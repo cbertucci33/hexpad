@@ -23,6 +23,7 @@ final class EditorFlowUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20),
                       "main window should appear")
+        dismissFirstRunPrompt(app)
         return app
     }
 

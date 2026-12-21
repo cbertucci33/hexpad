@@ -29,6 +29,7 @@ final class DebugRealFileAutoInsertUITests: XCTestCase {
         app.launchEnvironment["HEXPAD_TEST_SUPPORT_DIR"] = supportDir.path
         app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20))
+        dismissFirstRunPrompt(app)
         return app
     }
 

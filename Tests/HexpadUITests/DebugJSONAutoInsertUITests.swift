@@ -36,6 +36,7 @@ final class DebugJSONAutoInsertUITests: XCTestCase {
         app.launchEnvironment["HEXPAD_TEST_SUPPORT_DIR"] = supportDir.path
         app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20))
+        dismissFirstRunPrompt(app)
         app.menuBarItems["Hexpad"].click()
         app.menuItems["Settings…"].click()
         XCTAssertTrue(app.windows["Preferences"].waitForExistence(timeout: 5))

@@ -11,6 +11,7 @@ final class LaunchSmokeUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20),
                       "main window should appear")
+        dismissFirstRunPrompt(app)
         XCTAssertTrue(app.menuBars.firstMatch.exists, "menu bar should exist")
     }
 }
