@@ -4,7 +4,15 @@ import HexpadKit
 extension HexpadAppDelegate {
     func makeLanguageMenu() -> NSMenu {
         let languageMenu = NSMenu(title: "Language")
-        for lang in Language.allCases {
+        languageMenu.delegate = self
+        // Plain Text stays first; every other language sorts alphabetically.
+        // Tags keep the Language.allCases index so setLanguage(_:) resolves
+        // the same enum cases regardless of menu order.
+        let ordered = [Language.plain]
+            + Language.allCases
+            .filter { $0 != .plain }
+            .sorted { $0.rawValue.localizedCaseInsensitiveCompare($1.rawValue) == .orderedAscending }
+        for lang in ordered {
             let item = NSMenuItem(title: lang.rawValue, action: #selector(setLanguage(_:)), keyEquivalent: "")
             item.target = self
             item.tag = Language.allCases.firstIndex(of: lang) ?? 0

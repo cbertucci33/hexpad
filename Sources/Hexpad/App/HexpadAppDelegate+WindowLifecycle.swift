@@ -62,15 +62,18 @@ extension HexpadAppDelegate: NSWindowDelegate {
     /// session still preserves the buffer). Save writes through before the
     /// close. windowWillClose then snapshots the merged session.
     ///
-    /// The primary window runs the same flow whenever extra windows remain:
-    /// the app keeps running, so nothing else would prompt or persist its
-    /// buffers. When it is the last window, the termination path already
-    /// prompts across every window; return true there to avoid a double prompt.
+    /// The last primary window prompts here too, before the window can close,
+    /// so Cancel keeps the window open and the user never lands in a prompt
+    /// with no window behind it. A confirmed last-window close sets
+    /// closeConfirmedForLastWindow so applicationShouldTerminate skips its
+    /// own prompt when the app terminates right after the window closes.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         if isClosingAdditionalWindowsForTest { return true }
         guard let controller = controller(for: sender) else { return true }
-        if sender === mainWindow && extraWindowControllers.isEmpty { return true }
-        return confirmClose(of: controller)
+        let isLastPrimary = sender === mainWindow && extraWindowControllers.isEmpty
+        guard confirmClose(of: controller) else { return false }
+        if isLastPrimary { closeConfirmedForLastWindow = true }
+        return true
     }
 
     /// Closing any window persists the whole app's tabs before the window leaves

@@ -60,4 +60,19 @@ final class TestWindowShouldCloseTests: XCTestCase {
         defer { delegate.closeAllAdditionalWindowsForTest() }
         XCTAssertTrue(delegate.windowShouldClose(window))
     }
+
+    // MARK: - windowShouldClose itself (last primary window)
+
+    func testWindowShouldCloseCleanLastPrimaryReturnsTrueAndMarksConfirmed() {
+        let delegate = HexpadAppDelegate()
+        let window = MainWindow()
+        let controller = MainWindowController(window: window)
+        window.contentViewController = controller
+        delegate.windowController = controller
+        delegate.mainWindow = window
+
+        XCTAssertTrue(delegate.windowShouldClose(window))
+        XCTAssertTrue(delegate.closeConfirmedForLastWindow,
+                      "a confirmed last-window close must suppress the terminate-time re-prompt")
+    }
 }

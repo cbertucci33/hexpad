@@ -47,6 +47,10 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     /// Queue early arrivals and drain them once the real launch window exists.
     var pendingExternalURLs: [URL] = []
     var didFinishLaunching = false
+    /// Set when the last window's close was already confirmed (Save / Don't
+    /// Save) in windowShouldClose. applicationShouldTerminate consumes it so
+    /// the app-via-last-window-closed path does not prompt a second time.
+    var closeConfirmedForLastWindow = false
     /// Windows opened with File > New Window. Retained here so their editors and
     /// watchers stay alive; removed when the window closes.
     var extraWindowControllers: [MainWindowController] = []
@@ -185,6 +189,13 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // The last window's close already ran the per-document Save / Don't
+        // Save / Cancel prompt before the window closed; do not ask again.
+        if closeConfirmedForLastWindow {
+            closeConfirmedForLastWindow = false
+            saveMergedSession()
+            return .terminateNow
+        }
         // Quit confirmation for unsaved changes: matches the close-tab alert
         // style (Save All / Don't Save / Cancel). Save All writes every dirty
         // document before proceeding; Don't Save discards; Cancel aborts.
@@ -324,7 +335,6 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(topLevelMenuItem(title: "File", submenu: makeFileMenu()))
         menu.addItem(topLevelMenuItem(title: "Edit", submenu: makeEditMenu()))
-        menu.addItem(topLevelMenuItem(title: "Format", submenu: makeFormatMenu()))
         menu.addItem(topLevelMenuItem(title: "Text", submenu: makeTextMenu()))
         menu.addItem(topLevelMenuItem(title: "Search", submenu: makeSearchMenu()))
         menu.addItem(topLevelMenuItem(title: "View", submenu: makeViewMenu()))

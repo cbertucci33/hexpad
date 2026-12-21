@@ -11,8 +11,20 @@ extension HexpadAppDelegate {
         addSplitViewItems(to: viewMenu)
         addTabItem(to: viewMenu)
         addViewCurrentFileInItem(to: viewMenu)
+        addFontsItem(to: viewMenu)
         addAppearanceItem(to: viewMenu)
         return viewMenu
+    }
+
+    /// Show Fonts (⌘T) opens the system font panel. Moved from the old
+    /// one-item Format menu; the View menu is its natural home.
+    private func addFontsItem(to viewMenu: NSMenu) {
+        let showFontsItem = NSMenuItem(title: "Show Fonts",
+                                       action: #selector(NSFontManager.orderFrontFontPanel(_:)),
+                                       keyEquivalent: "t")
+        showFontsItem.keyEquivalentModifierMask = [.command, .shift]
+        showFontsItem.target = NSFontManager.shared
+        viewMenu.addItem(showFontsItem)
     }
 
     /// Word wrap, Document Map, Show Symbol, and the panel toggles.

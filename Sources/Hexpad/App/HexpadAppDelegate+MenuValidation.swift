@@ -17,6 +17,10 @@ extension HexpadAppDelegate: NSMenuDelegate {
             Self.populateChangeHistoryMenu(menu, controller: activeController)
             return
         }
+        if menu.title == "Language" {
+            updateLanguageMenuCurrent(menu)
+            return
+        }
         guard menu === openRecentMenu else { return }
         menu.removeAllItems()
 
@@ -44,6 +48,24 @@ extension HexpadAppDelegate: NSMenuDelegate {
         for item in makeRecentFileCommandItems() {
             menu.addItem(item)
         }
+    }
+
+    /// Marks the current document's language with a leading dot, N++-style:
+    /// the matching Language / UDL item shows as "• Name". Titles are
+    /// recomputed from their base every time the menu opens.
+    private func updateLanguageMenuCurrent(_ menu: NSMenu) {
+        let current = activeController?.tabStore.selectedDocument?.language
+        for item in menu.items where item.action == #selector(setLanguage(_:)) {
+            guard let base = languageMenuBaseTitle(for: item) else { continue }
+            item.title = base == current ? "• " + base : base
+        }
+    }
+
+    private func languageMenuBaseTitle(for item: NSMenuItem) -> String? {
+        if let name = item.representedObject as? String { return name }
+        let cases = Language.allCases
+        guard item.tag >= 0, item.tag < cases.count else { return nil }
+        return cases[item.tag].rawValue
     }
 }
 
