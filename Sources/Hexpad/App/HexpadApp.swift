@@ -339,7 +339,6 @@ class HexpadAppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(topLevelMenuItem(title: "Search", submenu: makeSearchMenu()))
         menu.addItem(topLevelMenuItem(title: "View", submenu: makeViewMenu()))
         menu.addItem(topLevelMenuItem(title: "Encoding", submenu: makeEncodingMenu()))
-        menu.addItem(topLevelMenuItem(title: "Line Ops", submenu: makeLineOpsMenu()))
         menu.addItem(topLevelMenuItem(title: "Language", submenu: makeLanguageMenu()))
         menu.addItem(topLevelMenuItem(title: "Macro", submenu: makeMacroMenu()))
         menu.addItem(topLevelMenuItem(title: "Run", submenu: makeRunMenu()))

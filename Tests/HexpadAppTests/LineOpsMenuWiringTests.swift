@@ -26,7 +26,9 @@ final class LineOpsMenuWiringTests: XCTestCase {
 
     private func lineOpsMenu() throws -> NSMenu {
         let menu = HexpadAppDelegate().buildMainMenu()
-        return try XCTUnwrap(menu.item(withTitle: "Line Ops")?.submenu)
+        let editMenu = try XCTUnwrap(menu.item(withTitle: "Edit")?.submenu)
+        let item = try XCTUnwrap(editMenu.item(withTitle: "Line Operations"))
+        return try XCTUnwrap(item.submenu)
     }
 
     func testLineOpsMenuMirrorsRegistryCommandsInOrder() throws {

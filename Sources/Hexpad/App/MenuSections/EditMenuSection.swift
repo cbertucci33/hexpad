@@ -63,6 +63,8 @@ extension HexpadAppDelegate {
 
         let blankOpsItem = makeBlankOpsItem()
         editMenu.addItem(blankOpsItem)
+        // Line Operations lives under Edit, matching Notepad++.
+        editMenu.addItem(makeLineOpsItem())
 
         // Notepad++ files this command under Search > Bookmark. That menu
         // section is owned by another lane, so the Edit mirror carries the same
@@ -248,6 +250,13 @@ extension HexpadAppDelegate {
         }
         blankOpsItem.submenu = blankOpsMenu
         return blankOpsItem
+    }
+
+    /// Edit > Line Operations, the registry's line-op command group.
+    private func makeLineOpsItem() -> NSMenuItem {
+        let lineOpsItem = NSMenuItem(title: "Line Operations", action: nil, keyEquivalent: "")
+        lineOpsItem.submenu = makeLineOpsMenu()
+        return lineOpsItem
     }
 
     /// Edit > Bookmark, mirroring the registry's bookmark line-op group.
