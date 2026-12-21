@@ -1,0 +1,13 @@
+.editor {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  font-family: Menlo, monospace;
+}
+
+.editor .caret {
+  border-left: 2px solid #ffffff;
+}
+
+.editor .selection {
+  background: rgba(38, 79, 120, 0.8);
+}

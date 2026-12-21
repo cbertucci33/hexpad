@@ -29,14 +29,46 @@ class AutoInsertTests: XCTestCase {
                                                            closer: ")",
                                                            previous: " ",
                                                            next: " "))
-        XCTAssertTrue(MainWindowController.shouldAutoClose(opener: "(",
-                                                           closer: ")",
-                                                           previous: " ",
-                                                           next: ")"))
+        // A closer already sitting next to the caret is not doubled.
         XCTAssertFalse(MainWindowController.shouldAutoClose(opener: "(",
                                                              closer: ")",
+                                                             previous: " ",
+                                                             next: ")"))
+        // Brackets pair after a word character, e.g. print( and foo[ in real code.
+        XCTAssertTrue(MainWindowController.shouldAutoClose(opener: "(",
+                                                            closer: ")",
+                                                            previous: "n",
+                                                            next: " "))
+        XCTAssertTrue(MainWindowController.shouldAutoClose(opener: "{",
+                                                           closer: "}",
+                                                           previous: "t",
+                                                           next: nil))
+        XCTAssertTrue(MainWindowController.shouldAutoClose(opener: "[",
+                                                           closer: "]",
+                                                           previous: "=",
+                                                           next: " "))
+    }
+
+    func testQuoteContextRules() {
+        XCTAssertTrue(MainWindowController.shouldAutoClose(opener: "\"",
+                                                           closer: "\"",
+                                                           previous: "(",
+                                                           next: nil))
+        XCTAssertTrue(MainWindowController.shouldAutoClose(opener: "\"",
+                                                           closer: "\"",
+                                                           previous: "=",
+                                                           next: nil))
+        // Apostrophe inside a word stays literal so don't does not become don''t.
+        XCTAssertFalse(MainWindowController.shouldAutoClose(opener: "'",
+                                                             closer: "'",
                                                              previous: "n",
-                                                             next: " "))
+                                                             next: "t"))
+        // Double quotes pair even after a word character, e.g. adding a value
+        // inside an existing JSON line.
+        XCTAssertTrue(MainWindowController.shouldAutoClose(opener: "\"",
+                                                           closer: "\"",
+                                                           previous: "n",
+                                                           next: nil))
     }
 
     func testHTMLTagSuffix() {

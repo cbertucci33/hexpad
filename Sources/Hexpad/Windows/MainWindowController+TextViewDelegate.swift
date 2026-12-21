@@ -133,9 +133,22 @@ extension MainWindowController: NSTextViewDelegate {
 
     private func handleAutoCloseTag(_ context: AutoCloseContext) -> Bool {
         guard preferences.autoCloseTags,
-              context.replacement == ">",
               let language = context.boundDoc.flatMap({ Language(rawValue: $0.language) }),
               language == .html || language == .xml else { return false }
+
+        // Typing `</` completes the nearest unclosed opening tag name.
+        if context.replacement == "/", context.previous == "<" {
+            guard let name = TagMatcher.unmatchedOpenTagName(in: context.nsText as String,
+                                                             before: context.location) else {
+                return false
+            }
+            isInsertingAutoClose = true
+            context.textView.insertText("/" + name, replacementRange: context.affectedCharRange)
+            isInsertingAutoClose = false
+            return true
+        }
+
+        guard context.replacement == ">" else { return false }
         var lineStart = 0
         context.nsText.getLineStart(&lineStart, end: nil, contentsEnd: nil,
                                     for: NSRange(location: context.location, length: 0))

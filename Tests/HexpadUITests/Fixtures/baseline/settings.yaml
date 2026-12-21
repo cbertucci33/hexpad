@@ -1,0 +1,8 @@
+service:
+  name: hexpad
+  port: 8080
+  replicas: 2
+limits:
+  memory: 512Mi
+  cpu: "1"
+  retry: 3

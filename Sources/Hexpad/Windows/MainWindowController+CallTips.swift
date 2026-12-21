@@ -321,24 +321,33 @@ extension MainWindowController {
         return false
     }
 
-    /// N++ context rules: insert a closer only when the caret sits inside an
-    /// empty pair, has whitespace/newline (or document edge) on both sides, or
-    /// has whitespace/newline before and a closing bracket after. Everything
-    /// else (notably apostrophes inside words) falls through to literal typing.
+    /// Whether typing `opener` should insert its closing partner.
+    ///
+    /// Brackets and custom pairs always insert the closer at a collapsed
+    /// caret, so `print(`, `foo[`, `{` and `«` pair inside real code.
+    /// Double quotes pair anywhere; single quotes pair unless the previous
+    /// character is a word character, which keeps apostrophes inside words
+    /// (`don't`) literal. Typing the opener inside its own empty pair nests a
+    /// new pair.
     static func shouldAutoClose(opener: String,
                                 closer: String,
                                 previous: String?,
                                 next: String?) -> Bool {
         if previous == opener && next == closer { return true }
-        let previousBoundary = isBoundaryOrWhitespace(previous)
-        if previousBoundary && isBoundaryOrWhitespace(next) { return true }
-        if previousBoundary, let next, [")", "]", "}"].contains(next) { return true }
-        return false
+        if next == closer { return false }
+        if opener == closer {
+            // Single quotes suppress pairing after a word character so
+            // apostrophes (don't) stay literal. Double quotes pair anywhere;
+            // a following quote is handled by skip-over.
+            if opener == "'", let previous, isWordCharacter(previous) { return false }
+            return true
+        }
+        return true
     }
 
-    static func isBoundaryOrWhitespace(_ character: String?) -> Bool {
-        guard let character, !character.isEmpty else { return true }
-        return character.rangeOfCharacter(from: .whitespacesAndNewlines) != nil
+    static func isWordCharacter(_ character: String) -> Bool {
+        guard let scalar = character.unicodeScalars.first else { return false }
+        return CharacterSet.alphanumerics.contains(scalar) || character == "_"
     }
 
     /// Returns `</name>` when typing `>` would finish a plain opening tag; otherwise nil.

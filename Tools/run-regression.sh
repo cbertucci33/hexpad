@@ -101,6 +101,7 @@ if [ "$RUN_UI" = 1 ]; then
     fail "ui (locked console)"
   fi
   echo "== ui"
+  Tools/prepare-real-file-fixtures.sh >/dev/null
   xcodegen generate >/dev/null
   if xcodebuild test -project Hexpad.xcodeproj -scheme HexpadUITests \
       -configuration Debug -derivedDataPath "$UI_DERIVED" \

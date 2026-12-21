@@ -14,7 +14,7 @@ I built Hexpad from scratch because Notepad++ doesn't have a native macOS versio
 
 ## Install
 
-Grab `Hexpad-1.0.2.dmg` from [Releases](https://github.com/cbertucci33/hexpad/releases), open it, and drag Hexpad to Applications. The app is signed and notarized, so Gatekeeper stays quiet.
+Grab `Hexpad-1.1.0.dmg` from [Releases](https://github.com/cbertucci33/hexpad/releases), open it, and drag Hexpad to Applications. The app is signed and notarized, so Gatekeeper stays quiet.
 
 Updates are automatic: Hexpad checks for new releases once a day and offers to update itself. You can also check manually from the app menu. Updates are verified with a signed key before anything is installed.
 
@@ -65,6 +65,8 @@ Tools/run-app-tests.sh -only-testing:HexpadAppTests/LayoutTests
 ```
 
 The app-hosted tests launch the real app through launchd. Keep the derived data on the boot disk: if you pass `-derivedDataPath build` while the repo lives on a removable volume, macOS raises a "access files on a removable volume" TCC prompt and the test runner hangs with "The test runner hung before establishing connection." The script pins derived data to `~/Library/Developer/Xcode/DerivedData/Hexpad-AppTests` (override with `HEXPAD_TEST_DERIVED_DATA`). The core `HexpadKit` package tests run separately with `swift test`.
+
+The full gate (lint, Kit, app-hosted, UI, Open With) is `Tools/run-regression.sh`; see `docs/TESTING.md` for the UI suites, real-file fixtures, and LaunchServices cleanup rules.
 
 ## License
 

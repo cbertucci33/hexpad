@@ -47,4 +47,18 @@ final class SmartHighlightTests: XCTestCase {
         }
         XCTAssertNil(TagMatcher.matchingTagRanges(in: "plain text", caret: 3))
     }
+
+    func testUnmatchedOpenTagName() {
+        let text = "<div><span>x</span>"
+        XCTAssertEqual(TagMatcher.unmatchedOpenTagName(in: text, before: (text as NSString).length),
+                       "div")
+        XCTAssertNil(TagMatcher.unmatchedOpenTagName(in: "<div><span>x</span></div>",
+                                                      before: 25))
+        // Self-closing tags and comments do not push onto the stack.
+        XCTAssertNil(TagMatcher.unmatchedOpenTagName(in: "<img src=\"a\"/> <!-- <p> -->",
+                                                      before: 27))
+        XCTAssertEqual(TagMatcher.unmatchedOpenTagName(in: "<div><img src=\"a\"/>\n",
+                                                       before: 20),
+                       "div")
+    }
 }
