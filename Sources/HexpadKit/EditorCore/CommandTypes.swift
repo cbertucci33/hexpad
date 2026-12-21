@@ -198,6 +198,14 @@ public struct EditorCommand {
     /// matching hook is a no-op.
     public typealias ViewAction = (_ context: EditorCommandContext) -> Bool
 
+    /// Cheap applicability check: whether the command would change the state.
+    ///
+    /// Menu validation uses this instead of executing the whole transformation
+    /// over the document, which is what made validation proportional to the
+    /// buffer size for every menu item. `nil` means no cheap check is
+    /// registered and callers fall back to running the command.
+    public typealias Applicability = (_ state: DocumentState) -> Bool
+
     /// Stable, machine-readable identifier (for example `"duplicate-line"`).
     public let identifier: String
 
@@ -241,7 +249,13 @@ public struct EditorCommand {
     /// writes the returned one; headless callers can pass `nil`.
     public let clipboardExecute: ClipboardAction?
 
-    public init(identifier: String, title: String, execute: @escaping Action) {
+    /// Cheap applicability check, or `nil` to fall back to execution.
+    public let applicability: Applicability?
+
+    public init(identifier: String,
+                title: String,
+                execute: @escaping Action,
+                applicability: Applicability? = nil) {
         self.identifier = identifier
         self.title = title
         self.execute = execute
@@ -249,13 +263,15 @@ public struct EditorCommand {
         self.documentExecute = nil
         self.viewExecute = nil
         self.clipboardExecute = nil
+        self.applicability = applicability
     }
 
     /// Creates a command that also supports a recorded parameter.
     public init(identifier: String,
                 title: String,
                 execute: @escaping Action,
-                parameterizedExecute: @escaping ParameterizedAction) {
+                parameterizedExecute: @escaping ParameterizedAction,
+                applicability: Applicability? = nil) {
         self.identifier = identifier
         self.title = title
         self.execute = execute
@@ -263,6 +279,7 @@ public struct EditorCommand {
         self.documentExecute = nil
         self.viewExecute = nil
         self.clipboardExecute = nil
+        self.applicability = applicability
     }
 
     /// Creates a command that reads and writes the full document state.
@@ -273,7 +290,8 @@ public struct EditorCommand {
                 title: String,
                 execute: @escaping Action,
                 documentExecute: @escaping DocumentAction,
-                clipboardExecute: ClipboardAction? = nil) {
+                clipboardExecute: ClipboardAction? = nil,
+                applicability: Applicability? = nil) {
         self.identifier = identifier
         self.title = title
         self.execute = execute
@@ -281,6 +299,7 @@ public struct EditorCommand {
         self.documentExecute = documentExecute
         self.viewExecute = nil
         self.clipboardExecute = clipboardExecute
+        self.applicability = applicability
     }
 
     /// Creates a view-only command that runs through ``EditorCommandContext``.
@@ -298,6 +317,7 @@ public struct EditorCommand {
         self.documentExecute = nil
         self.viewExecute = viewExecute
         self.clipboardExecute = nil
+        self.applicability = nil
     }
 }
 

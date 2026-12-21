@@ -199,6 +199,9 @@ public struct CommandRegistry {
                 { text, selection in
                     LineOps.toggleLineComment(text, selection: selection, prefix: parameter)
                 }
+            },
+            applicability: { state in
+                CommandApplicability.toggleLineCommentChanges(state, prefix: prefix)
             }
         )
     }
@@ -209,33 +212,39 @@ public struct CommandRegistry {
             EditorCommand(
                 identifier: "duplicate-line",
                 title: "Duplicate Line",
-                execute: LineOps.duplicateLine
+                execute: LineOps.duplicateLine,
+                applicability: { _ in true }
             ),
             EditorCommand(
                 identifier: "delete-line",
                 title: "Delete Line",
-                execute: LineOps.deleteLine
+                execute: LineOps.deleteLine,
+                applicability: { !$0.text.isEmpty }
             ),
             EditorCommand(
                 identifier: "move-line-up",
                 title: "Move Line Up",
-                execute: LineOps.moveLineUp
+                execute: LineOps.moveLineUp,
+                applicability: CommandApplicability.moveLineUpChanges
             ),
             EditorCommand(
                 identifier: "move-line-down",
                 title: "Move Line Down",
-                execute: LineOps.moveLineDown
+                execute: LineOps.moveLineDown,
+                applicability: CommandApplicability.moveLineDownChanges
             ),
             CommandRegistry.toggleLineCommentCommand(prefix: lineCommentPrefix),
             EditorCommand(
                 identifier: "uppercase",
                 title: "Uppercase",
-                execute: LineOps.uppercase
+                execute: LineOps.uppercase,
+                applicability: CommandApplicability.lineSelectionUppercaseChanges
             ),
             EditorCommand(
                 identifier: "lowercase",
                 title: "Lowercase",
-                execute: LineOps.lowercase
+                execute: LineOps.lowercase,
+                applicability: CommandApplicability.lineSelectionLowercaseChanges
             )
         ]
     }
@@ -255,25 +264,29 @@ public struct CommandRegistry {
                 identifier: "bookmark-toggle",
                 title: "Toggle Bookmark",
                 execute: { text, selection in (text, selection) },
-                documentExecute: BookmarkCommandOps.toggle
+                documentExecute: BookmarkCommandOps.toggle,
+                applicability: { _ in true }
             ),
             EditorCommand(
                 identifier: "bookmark-next",
                 title: "Next Bookmark",
                 execute: { text, selection in (text, selection) },
-                documentExecute: BookmarkCommandOps.next
+                documentExecute: BookmarkCommandOps.next,
+                applicability: CommandApplicability.hasBookmarks
             ),
             EditorCommand(
                 identifier: "bookmark-prev",
                 title: "Previous Bookmark",
                 execute: { text, selection in (text, selection) },
-                documentExecute: BookmarkCommandOps.previous
+                documentExecute: BookmarkCommandOps.previous,
+                applicability: CommandApplicability.hasBookmarks
             ),
             EditorCommand(
                 identifier: "bookmark-clear-all",
                 title: "Clear All Bookmarks",
                 execute: { text, selection in (text, selection) },
-                documentExecute: BookmarkCommandOps.clearAll
+                documentExecute: BookmarkCommandOps.clearAll,
+                applicability: CommandApplicability.hasBookmarks
             )
         ]
     }

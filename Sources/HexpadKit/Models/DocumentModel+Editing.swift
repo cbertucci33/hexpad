@@ -215,8 +215,10 @@ extension DocumentModel {
     /// out "Convert to" entries that would fail on the next save.
     public func canEncode(as encoding: String) -> Bool {
         let nsEncoding = String.Encoding(rawValue: EncodingDetective.nsEncoding(from: encoding))
-        let serialized = EOLDetective.converting(self.text, to: self.eolType)
-        return serialized.data(using: nsEncoding) != nil
+        // EOL conversion is skipped: it only rewrites CR/LF terminators, which
+        // every supported encoding represents, and rebuilding the whole text
+        // for each menu validation made the check copy the document per entry.
+        return text.data(using: nsEncoding) != nil
     }
 
     /// "Convert to": retarget the next save at `encoding` without changing the

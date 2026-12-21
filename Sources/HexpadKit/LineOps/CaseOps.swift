@@ -85,6 +85,16 @@ public struct CaseOps {
 
     // MARK: - Target resolution
 
+    /// The UTF-16 range a case conversion targets: the clamped selection when
+    /// non-empty, otherwise the word at the caret (`nil` when the caret touches
+    /// no word character).
+    static func targetRange(_ text: String, selection: NSRange) -> NSRange? {
+        let nsText = text as NSString
+        let caret = clamped(selection, in: nsText.length)
+        if caret.length > 0 { return caret }
+        return wordRange(at: caret.location, in: text)
+    }
+
     /// Runs `transform` over the selection, or over the word at the caret when
     /// the selection is empty, and maps the selection onto the result.
     private static func applying(_ transform: (String) -> String,
@@ -92,12 +102,7 @@ public struct CaseOps {
                                  selection: NSRange) -> (text: String, selection: NSRange) {
         let nsText = text as NSString
         let caret = clamped(selection, in: nsText.length)
-        let target: NSRange
-        if caret.length > 0 {
-            target = caret
-        } else if let word = wordRange(at: caret.location, in: text) {
-            target = word
-        } else {
+        guard let target = targetRange(text, selection: selection) else {
             return (text, caret)
         }
 
@@ -113,29 +118,43 @@ public struct CaseOps {
     /// end of a word still selects that word. A caret surrounded by non-word
     /// characters yields `nil`.
     private static func wordRange(at caret: Int, in text: String) -> NSRange? {
-        let length = text.utf16.count
-        let location = max(0, min(caret, length))
-        var start = String.Index(utf16Offset: location, in: text)
-        var end = start
-
-        while start > text.startIndex {
-            let previous = text.index(before: start)
-            guard isWordCharacter(text[previous]) else { break }
-            start = previous
-        }
-        while end < text.endIndex {
-            guard isWordCharacter(text[end]) else { break }
-            end = text.index(after: end)
-        }
-
+        let units = text.utf16
+        let count = units.count
+        let location = max(0, min(caret, count))
+        var start = location
+        while start > 0, isWord(at: start - 1, in: units) { start -= 1 }
+        var end = location
+        while end < count, isWord(at: end, in: units) { end += 1 }
         guard start < end else { return nil }
-        let startOffset = start.utf16Offset(in: text)
-        let endOffset = end.utf16Offset(in: text)
-        return NSRange(location: startOffset, length: endOffset - startOffset)
+        return NSRange(location: start, length: end - start)
     }
 
-    private static func isWordCharacter(_ character: Character) -> Bool {
-        character == "_" || character.isLetter || character.isNumber
+    /// Whether the UTF-16 unit at `offset` is a word unit: a letter, digit or
+    /// underscore. Operates on UTF-16 units so a caret inside a grapheme
+    /// cluster (e.g. between CR and LF) never indexes out of bounds.
+    private static func isWord(at offset: Int, in units: String.UTF16View) -> Bool {
+        let unit = units[units.index(units.startIndex, offsetBy: offset)]
+        if unit == 0x5F { return true }
+        if unit >= 0xD800 && unit <= 0xDBFF, offset + 1 < units.count {
+            let low = units[units.index(units.startIndex, offsetBy: offset + 1)]
+            if low >= 0xDC00 && low <= 0xDFFF {
+                let combined = 0x10000 + ((UInt32(unit) - 0xD800) << 10) + (UInt32(low) - 0xDC00)
+                if let scalar = Unicode.Scalar(combined) { return isWordScalar(scalar) }
+            }
+        }
+        if unit >= 0xDC00 && unit <= 0xDFFF { return true }
+        guard let scalar = Unicode.Scalar(unit) else { return false }
+        return isWordScalar(scalar)
+    }
+
+    private static func isWordScalar(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter,
+             .otherLetter, .decimalNumber, .letterNumber, .otherNumber:
+            return true
+        default:
+            return false
+        }
     }
 
     private static func clamped(_ selection: NSRange, in length: Int) -> NSRange {

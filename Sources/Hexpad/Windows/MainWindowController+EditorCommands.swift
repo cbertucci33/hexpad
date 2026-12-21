@@ -12,33 +12,11 @@ extension MainWindowController {
         if command.viewExecute != nil {
             return canPerformViewCommand(identifier)
         }
-        // Block comment needs the focused language's delimiter pair, which the
-        // bare command does not carry. Validation therefore asks the same
-        // metadata resolver the menu action uses: enabled exactly when the
-        // language declares a complete pair and the document is writable, so
-        // Python/Shell/JSON/Plain/Diff stay disabled rather than guessing a
-        // C-family pair.
-        if identifier == "toggle-block-comment" {
-            return !doc.isReadOnly
-                && CommentPrefixResolver.blockCommentParameter(for: doc) != nil
+        if let blockComment = validateBlockComment(identifier, doc: doc) {
+            return blockComment
         }
-        // The bookmarked-line commands have applicability rules that the
-        // pure transform cannot express: Copy changes only the pasteboard,
-        // Paste needs a clipboard the command cannot see here, and Inverse is
-        // available on any non-empty document. Copy and Inverse are read-safe;
-        // the three editing commands are disabled on a locked document, exactly
-        // as ``commandResult`` would reject their text/bookmark result.
-        switch identifier {
-        case "bookmark-copy-lines":
-            return !doc.bookmarkState.isEmpty
-        case "bookmark-cut-lines",
-             "bookmark-paste-replace-lines",
-             "bookmark-remove-lines":
-            return !doc.isReadOnly && !doc.bookmarkState.isEmpty
-        case "bookmark-inverse":
-            return !doc.text.isEmpty
-        default:
-            break
+        if let bookmarked = validateBookmarkedLineCommands(identifier, doc: doc) {
+            return bookmarked
         }
         if let applicable = tokenStyleApplicability(identifier: identifier,
                                                     doc: doc,
@@ -49,6 +27,14 @@ extension MainWindowController {
                                   selection: editor.textView.selectedRange,
                                   bookmarkState: doc.bookmarkState,
                                   tokenStyleState: doc.editorState.tokenStyleState)
+        // A registered cheap applicability check answers menu validation without
+        // executing the whole command over the document. Read-only documents
+        // keep the exact execution path because the read-only gate compares
+        // the real result (a read-only document still allows bookmark-only
+        // commands).
+        if let applicable = cheapCommandApplicability(command, state: state, doc: doc) {
+            return applicable
+        }
         if let result = commandRegistry.execute(identifier, on: state), command.documentExecute != nil {
             // Read-only documents still allow selection and bookmark changes,
             // but a text or token-style mutation is a no-op there.
@@ -62,6 +48,43 @@ extension MainWindowController {
         }
         let result = command.execute(doc.text, editor.textView.selectedRange)
         return result.text != doc.text && !doc.isReadOnly
+    }
+    private func cheapCommandApplicability(_ command: EditorCommand,
+                                           state: DocumentState,
+                                           doc: DocumentModel) -> Bool? {
+        guard let applicability = command.applicability, !doc.isReadOnly else { return nil }
+        return applicability(state)
+    }
+    /// Block comment needs the focused language's delimiter pair, which the
+    /// bare command does not carry. Validation therefore asks the same
+    /// metadata resolver the menu action uses: enabled exactly when the
+    /// language declares a complete pair and the document is writable, so
+    /// Python/Shell/JSON/Plain/Diff stay disabled rather than guessing a
+    /// C-family pair.
+    private func validateBlockComment(_ identifier: String, doc: DocumentModel) -> Bool? {
+        guard identifier == "toggle-block-comment" else { return nil }
+        return !doc.isReadOnly && CommentPrefixResolver.blockCommentParameter(for: doc) != nil
+    }
+    /// The bookmarked-line commands have applicability rules that the pure
+    /// transform cannot express: Copy changes only the pasteboard, Paste needs
+    /// a clipboard the command cannot see here, and Inverse is available on any
+    /// non-empty document. Copy and Inverse are read-safe; the three editing
+    /// commands are disabled on a locked document, exactly as ``commandResult``
+    /// would reject their text/bookmark result.
+    private func validateBookmarkedLineCommands(_ identifier: String,
+                                                doc: DocumentModel) -> Bool? {
+        switch identifier {
+        case "bookmark-copy-lines":
+            return !doc.bookmarkState.isEmpty
+        case "bookmark-cut-lines",
+             "bookmark-paste-replace-lines",
+             "bookmark-remove-lines":
+            return !doc.isReadOnly && !doc.bookmarkState.isEmpty
+        case "bookmark-inverse":
+            return !doc.text.isEmpty
+        default:
+            return nil
+        }
     }
     func canPerformViewCommand(_ identifier: String) -> Bool {
         switch identifier {

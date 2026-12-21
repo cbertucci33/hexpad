@@ -16,28 +16,32 @@ extension CommandRegistry {
                 title: "MD5",
                 execute: { text, selection in
                     HashCommandOps.insert(HashKit.md5, text: text, selection: selection)
-                }
+                },
+                applicability: { _ in true }
             ),
             EditorCommand(
                 identifier: "hash-sha1",
                 title: "SHA-1",
                 execute: { text, selection in
                     HashCommandOps.insert(HashKit.sha1, text: text, selection: selection)
-                }
+                },
+                applicability: { _ in true }
             ),
             EditorCommand(
                 identifier: "hash-sha256",
                 title: "SHA-256",
                 execute: { text, selection in
                     HashCommandOps.insert(HashKit.sha256, text: text, selection: selection)
-                }
+                },
+                applicability: { _ in true }
             ),
             EditorCommand(
                 identifier: "hash-sha512",
                 title: "SHA-512",
                 execute: { text, selection in
                     HashCommandOps.insert(HashKit.sha512, text: text, selection: selection)
-                }
+                },
+                applicability: { _ in true }
             )
         ]
     }
@@ -51,7 +55,8 @@ extension CommandRegistry {
                     HashCommandOps.insert({ HashKit.digestPerLine($0, HashKit.md5) },
                                          text: text,
                                          selection: selection)
-                }
+                },
+                applicability: CommandApplicability.hasHashableLine
             ),
             EditorCommand(
                 identifier: "hash-sha1-per-line",
@@ -60,7 +65,8 @@ extension CommandRegistry {
                     HashCommandOps.insert({ HashKit.digestPerLine($0, HashKit.sha1) },
                                          text: text,
                                          selection: selection)
-                }
+                },
+                applicability: CommandApplicability.hasHashableLine
             ),
             EditorCommand(
                 identifier: "hash-sha256-per-line",
@@ -69,7 +75,8 @@ extension CommandRegistry {
                     HashCommandOps.insert({ HashKit.digestPerLine($0, HashKit.sha256) },
                                          text: text,
                                          selection: selection)
-                }
+                },
+                applicability: CommandApplicability.hasHashableLine
             ),
             EditorCommand(
                 identifier: "hash-sha512-per-line",
@@ -78,7 +85,8 @@ extension CommandRegistry {
                     HashCommandOps.insert({ HashKit.digestPerLine($0, HashKit.sha512) },
                                          text: text,
                                          selection: selection)
-                }
+                },
+                applicability: CommandApplicability.hasHashableLine
             )
         ]
     }
@@ -183,35 +191,40 @@ extension CommandRegistry {
                 title: "Sort Lines A-Z",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.sortAscending, text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.sortLinesAscendingChanges
             ),
             EditorCommand(
                 identifier: "sort-lines-descending",
                 title: "Sort Lines Z-A",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.sortDescending, text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.sortLinesDescendingChanges
             ),
             EditorCommand(
                 identifier: "remove-duplicate-lines",
                 title: "Remove Duplicate Lines",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.removeDuplicates, text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.lineOpHasDuplicateLines
             ),
             EditorCommand(
                 identifier: "remove-blank-lines",
                 title: "Remove Blank Lines",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.removeBlankLines, text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.lineOpHasBlankLine
             ),
             EditorCommand(
                 identifier: "reverse-line-order",
                 title: "Reverse Line Order",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.reverseLines, text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.lineOpReverseChanges
             )
         ]
     }
@@ -227,6 +240,10 @@ extension CommandRegistry {
                 title: "Sort Lines as Integers Ascending",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.sortLinesIntegerAscending, text: text, selection: selection)
+                },
+                applicability: { state in
+                    LineOps.sortLinesIntegerWouldChange(CommandApplicability.lineOpSource(state),
+                                                        ascending: true)
                 }
             ),
             EditorCommand(
@@ -234,6 +251,10 @@ extension CommandRegistry {
                 title: "Sort Lines as Integers Descending",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.sortLinesIntegerDescending, text: text, selection: selection)
+                },
+                applicability: { state in
+                    LineOps.sortLinesIntegerWouldChange(CommandApplicability.lineOpSource(state),
+                                                        ascending: false)
                 }
             ),
             EditorCommand(
@@ -241,6 +262,10 @@ extension CommandRegistry {
                 title: "Sort Lines as Decimal Numbers Ascending (Dot)",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.sortLinesDecimalAscending, text: text, selection: selection)
+                },
+                applicability: { state in
+                    LineOps.sortLinesDecimalWouldChange(CommandApplicability.lineOpSource(state),
+                                                        ascending: true)
                 }
             ),
             EditorCommand(
@@ -248,6 +273,10 @@ extension CommandRegistry {
                 title: "Sort Lines as Decimal Numbers Descending (Dot)",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.sortLinesDecimalDescending, text: text, selection: selection)
+                },
+                applicability: { state in
+                    LineOps.sortLinesDecimalWouldChange(CommandApplicability.lineOpSource(state),
+                                                        ascending: false)
                 }
             )
         ]
@@ -260,34 +289,42 @@ extension CommandRegistry {
                 title: "Remove Consecutive Duplicate Lines",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.removeConsecutiveDuplicateLines, text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.lineOpHasConsecutiveDuplicates
             ),
             EditorCommand(
                 identifier: "remove-empty-lines-with-whitespace",
                 title: "Remove empty lines (Containing Blank characters)",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.removeEmptyLinesWithWhitespace, text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.lineOpHasBlankLine
             ),
             EditorCommand(
                 identifier: "trim-trailing-space",
                 title: "Trim Trailing Space",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.trimTrailingSpace, text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.lineOpHasTrailingSpaceOrTab
             ),
             EditorCommand(
                 identifier: "trim-leading-space",
                 title: "Trim Leading Space",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.trimLeadingSpace, text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.lineOpHasLeadingSpaceOrTab
             ),
             EditorCommand(
                 identifier: "trim-leading-and-trailing-space",
                 title: "Trim Leading and Trailing Spaces",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.trimLeadingAndTrailingSpace, text: text, selection: selection)
+                },
+                applicability: { state in
+                    CommandApplicability.lineOpHasLeadingSpaceOrTab(state)
+                        || CommandApplicability.lineOpHasTrailingSpaceOrTab(state)
                 }
             )
         ]

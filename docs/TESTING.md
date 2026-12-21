@@ -27,6 +27,12 @@ Options: `--quick` (lint + kit), `--no-ui`, `--no-app`, `--no-kit`, `--no-lint`.
 - `DebugRealFileAutoInsertUITests` — real-file auto-insert: brackets/quotes
   after words, `don't`, HTML `<section>` auto-close, `</` tag-name completion.
 - `DebugJSONAutoInsertUITests` — bare quote/bracket edits in a real JSON file.
+- `PerfUITests` — 1 MB and 10 MB perf guard (workboard `b94c68f4`): times the
+  full AX snapshot, a Text menu open, typing, save and find against a 1 KB
+  baseline. Prints `PERF <label>: <seconds>`. Run the Release gate with
+  `xcodebuild test -project Hexpad.xcodeproj -scheme HexpadUITests -configuration Release -derivedDataPath ~/Library/Developer/Xcode/DerivedData/Hexpad-UITests ENABLE_HARDENED_RUNTIME=NO -only-testing:HexpadUITests/PerfUITests`
+  (the ad-hoc Release build needs hardened runtime off to load Sparkle; the
+  snapshot limit is < 1s there, 4s in Debug).
 - `RealFileVerificationUITests` — real-file sweep: language detection for 11
   extensions, edit/save, backup, custom pairs, word completion, function list,
   document list. Targets the **installed app**; when checking installed builds

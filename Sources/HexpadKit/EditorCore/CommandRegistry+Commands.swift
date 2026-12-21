@@ -127,42 +127,50 @@ extension CommandRegistry {
             EditorCommand(
                 identifier: "case-uppercase",
                 title: "UPPERCASE",
-                execute: CaseOps.uppercase
+                execute: CaseOps.uppercase,
+                applicability: CommandApplicability.caseUppercaseChanges
             ),
             EditorCommand(
                 identifier: "case-lowercase",
                 title: "lowercase",
-                execute: CaseOps.lowercase
+                execute: CaseOps.lowercase,
+                applicability: CommandApplicability.caseLowercaseChanges
             ),
             EditorCommand(
                 identifier: "case-proper",
                 title: "Proper Case",
-                execute: CaseOps.properCase
+                execute: CaseOps.properCase,
+                applicability: { CommandApplicability.caseProperChanges($0, blend: false) }
             ),
             EditorCommand(
                 identifier: "case-proper-blend",
                 title: "Proper Case (blend)",
-                execute: CaseOps.properCaseBlend
+                execute: CaseOps.properCaseBlend,
+                applicability: { CommandApplicability.caseProperChanges($0, blend: true) }
             ),
             EditorCommand(
                 identifier: "case-sentence",
                 title: "Sentence case",
-                execute: CaseOps.sentenceCase
+                execute: CaseOps.sentenceCase,
+                applicability: { CommandApplicability.caseSentenceChanges($0, blend: false) }
             ),
             EditorCommand(
                 identifier: "case-sentence-blend",
                 title: "Sentence case (blend)",
-                execute: CaseOps.sentenceCaseBlend
+                execute: CaseOps.sentenceCaseBlend,
+                applicability: { CommandApplicability.caseSentenceChanges($0, blend: true) }
             ),
             EditorCommand(
                 identifier: "case-invert",
                 title: "iNVERT cASE",
-                execute: CaseOps.invertCase
+                execute: CaseOps.invertCase,
+                applicability: CommandApplicability.caseHasCasedTarget
             ),
             EditorCommand(
                 identifier: "case-random",
                 title: "ranDOm CasE",
-                execute: CaseOps.randomCase
+                execute: CaseOps.randomCase,
+                applicability: CommandApplicability.caseHasCasedTarget
             )
         ]
     }

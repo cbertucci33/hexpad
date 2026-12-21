@@ -292,4 +292,45 @@ extension LineOps {
         }
         return sorted.map { $0.line }.joined(separator: "\n")
     }
+
+    /// Whether the integer ascending/descending sort would reorder `text`.
+    ///
+    /// Same ordering rule as ``sortLinesNumerically``: keyed lines first in
+    /// key order (ties keep index), keyless lines last in original order.
+    static func sortLinesIntegerWouldChange(_ text: String, ascending: Bool) -> Bool {
+        sortedOrderChanges(text, ascending: ascending, key: integerKey, compare: compareIntegerKeys)
+    }
+
+    /// Whether the dot-decimal ascending/descending sort would reorder `text`.
+    static func sortLinesDecimalWouldChange(_ text: String, ascending: Bool) -> Bool {
+        sortedOrderChanges(text, ascending: ascending, key: decimalKey, compare: compareDecimalKeys)
+    }
+
+    private static func sortedOrderChanges<Key>(_ text: String,
+                                                ascending: Bool,
+                                                key: (String) -> Key?,
+                                                compare: (Key, Key) -> ComparisonResult) -> Bool {
+        CommandApplicability.withUnits(text) { buffer in
+            var previousKey: Key?
+            var sawKeyless = false
+            return CommandApplicability.forEachLine(buffer) { range in
+                let slice = UnsafeBufferPointer(rebasing: buffer[range])
+                guard let currentKey = key(CommandApplicability.decodeUnits(slice)) else {
+                    sawKeyless = true
+                    return false
+                }
+                if sawKeyless { return true }
+                if let previousKey {
+                    let result = compare(previousKey, currentKey)
+                    if result != .orderedSame {
+                        let inOrder = ascending ? result == .orderedAscending
+                                                : result == .orderedDescending
+                        if !inOrder { return true }
+                    }
+                }
+                previousKey = currentKey
+                return false
+            }
+        }
+    }
 }

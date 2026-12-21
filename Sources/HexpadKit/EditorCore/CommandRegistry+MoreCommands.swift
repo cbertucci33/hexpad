@@ -120,7 +120,8 @@ extension CommandRegistry {
                 title: "Open Lines",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.openLines, text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.containsNewline
             ),
             EditorCommand(
                 identifier: "remove-unnecessary-blank-lines",
@@ -128,12 +129,17 @@ extension CommandRegistry {
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.removeUnnecessaryBlankLines,
                                             text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.removeUnnecessaryBlankLinesChanges
             )
         ]
     }
 
     private static func whitespaceConversionCommands() -> [EditorCommand] {
+        eolConversionCommands() + tabSpaceCommands()
+    }
+
+    private static func eolConversionCommands() -> [EditorCommand] {
         [
             EditorCommand(
                 identifier: "eol-to-space",
@@ -141,7 +147,8 @@ extension CommandRegistry {
                 execute: { text, selection in
                     LineCommandOps.applying({ LineOps.eolToWhitespace($0) },
                                             text: text, selection: selection)
-                }
+                },
+                applicability: CommandApplicability.containsNewline
             ),
             EditorCommand(
                 identifier: "trim-both-and-eol-to-space",
@@ -149,14 +156,24 @@ extension CommandRegistry {
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.trimBothAndEOLToSpace,
                                             text: text, selection: selection)
-                }
-            ),
+                },
+                applicability: CommandApplicability.lineOpTrimBothAndEOLChanges
+            )
+        ]
+    }
+
+    private static func tabSpaceCommands() -> [EditorCommand] {
+        [
             EditorCommand(
                 identifier: "tab-to-space",
                 title: "TAB to Space",
                 execute: { text, selection in
                     LineCommandOps.applying({ LineOps.tabToSpace($0) },
                                             text: text, selection: selection)
+                },
+                applicability: { state in
+                    CommandApplicability.tabToSpaceChanges(CommandApplicability.lineOpSource(state),
+                                                           leadingOnly: false)
                 }
             ),
             EditorCommand(
@@ -165,6 +182,10 @@ extension CommandRegistry {
                 execute: { text, selection in
                     LineCommandOps.applying({ LineOps.tabToSpace($0, leadingOnly: true) },
                                             text: text, selection: selection)
+                },
+                applicability: { state in
+                    CommandApplicability.tabToSpaceChanges(CommandApplicability.lineOpSource(state),
+                                                           leadingOnly: true)
                 }
             ),
             EditorCommand(
@@ -173,6 +194,10 @@ extension CommandRegistry {
                 execute: { text, selection in
                     LineCommandOps.applying({ LineOps.spaceToTab($0) },
                                             text: text, selection: selection)
+                },
+                applicability: { state in
+                    CommandApplicability.spaceToTabChanges(CommandApplicability.lineOpSource(state),
+                                                           leadingOnly: false)
                 }
             ),
             EditorCommand(
@@ -181,6 +206,10 @@ extension CommandRegistry {
                 execute: { text, selection in
                     LineCommandOps.applying({ LineOps.spaceToTab($0, leadingOnly: true) },
                                             text: text, selection: selection)
+                },
+                applicability: { state in
+                    CommandApplicability.spaceToTabChanges(CommandApplicability.lineOpSource(state),
+                                                           leadingOnly: true)
                 }
             )
         ]
@@ -194,7 +223,8 @@ extension CommandRegistry {
             identifier: "remove-non-bookmarked-lines",
             title: "Remove Non-Bookmarked Lines",
             execute: { text, selection in (text, selection) },
-            documentExecute: BookmarkCommandOps.removeNonBookmarked
+            documentExecute: BookmarkCommandOps.removeNonBookmarked,
+            applicability: CommandApplicability.removeNonBookmarkedChanges
         )]
     }
 
