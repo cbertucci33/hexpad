@@ -442,6 +442,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "#")
     }
 
+    func testGui4CliFixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        window test
+          button "hi"
+          xpos 42
+        """,
+        language: .gui4cli,
+        keyword: "window",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -468,7 +480,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.coffee", .coffeescript), ("Main.es", .escript), ("Main.err", .errorlist),
             ("Main.ansi", .escapeSequenceANSI),
             ("Main.fth", .forth), ("Main.bas", .freebasic),
-            ("Main.gd", .gdscript)
+            ("Main.gd", .gdscript), ("Main.gui", .gui4cli)
         ]
 
         for (name, language) in expected {
