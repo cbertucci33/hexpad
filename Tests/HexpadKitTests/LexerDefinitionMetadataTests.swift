@@ -164,7 +164,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .autoit: allThree, .purebasic: allThree,
             .blitzbasic: allThree, .visualbasic: allThree,
             .coffeescript: allThree, .asp: allThree,
-            .asn1: allThree, .assembly: allThree
+            .asn1: allThree, .assembly: allThree,
+            .avisynth: allThree
         ]
     }
 
