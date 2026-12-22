@@ -664,6 +664,17 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testSRecordFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        S0
+        "hi" 42
+        """,
+        language: .srecord,
+        keyword: "S0",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -701,7 +712,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.cron", .nncrontab), (
             "Main.os", .oscript), ("Main.ps", .postscript), ("Main.pb", .purebasic),
             ("Main.reb", .rebol), ("Main.raku", .raku), ("Main.reg", .registry), (
-            "Main.rc", .resourcefile)
+            "Main.rc", .resourcefile), ("Main.s19", .srecord)
         ]
 
         for (name, language) in expected {
