@@ -546,6 +546,16 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testMSSQLFixtureTokenizes() throws {
+        try assertTokenizes("""
+        -- note
+        SELECT name FROM t WHERE id = 42 AND label = 'hi'
+        """,
+        language: .mssql,
+        keyword: "SELECT",
+        commentPrefix: "--")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -577,7 +587,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.hex", .intelhex), ("Main.json5", .json5),
             ("Main.jsp", .jsp),
             ("Main.kix", .kixtart),
-            ("Main.mms", .mmixal), ("Main.nfo", .msdosstyle)
+            ("Main.mms", .mmixal), ("Main.nfo", .msdosstyle),
+            ("Main.tsql", .mssql)
         ]
 
         for (name, language) in expected {
