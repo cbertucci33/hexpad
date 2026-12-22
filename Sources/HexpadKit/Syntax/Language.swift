@@ -111,6 +111,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case sas = "SAS"
     case spice = "Spice"
     case smalltalk = "Smalltalk"
+    case tex = "TeX"
 
     public var id: String { rawValue }
 
@@ -228,7 +229,8 @@ private enum FileNameLanguageResolver {
         ([".s19", ".s28", ".s37", ".mot"], .srecord),
         ([".sas"], .sas),
         ([".sp", ".cir", ".ckt"], .spice),
-        ([".st"], .smalltalk)
+        ([".st"], .smalltalk),
+        ([".tex", ".sty", ".cls"], .tex)
     ]
 
     static func language(for name: String) -> Language {

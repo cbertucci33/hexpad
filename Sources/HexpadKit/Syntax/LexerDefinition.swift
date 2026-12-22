@@ -297,7 +297,8 @@ public enum LexerDefinitions {
         .srecordDefinition,
         .sasDefinition,
         .spiceDefinition,
-        .smalltalkDefinition
+        .smalltalkDefinition,
+        .texDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {
