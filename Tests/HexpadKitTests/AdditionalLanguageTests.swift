@@ -333,6 +333,22 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testCOBOLFixtureTokenizes() throws {
+        try assertTokenizes("""
+        * note
+        IDENTIFICATION DIVISION.
+        PROGRAM-ID. Demo.
+        DATA DIVISION.
+        WORKING-STORAGE SECTION.
+        01 count PIC 9(2) VALUE 42.
+        PROCEDURE DIVISION.
+            DISPLAY "hi".
+        """,
+        language: .cobol,
+        keyword: "DISPLAY",
+        commentPrefix: "*")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -353,7 +369,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.asm", .assembly), ("Main.au3", .autoit),
             ("Main.avs", .avisynth),
             ("Main.bc", .baanc),
-            ("Main.bb", .blitzbasic)
+            ("Main.bb", .blitzbasic),
+            ("Main.cob", .cobol)
         ]
 
         for (name, language) in expected {
