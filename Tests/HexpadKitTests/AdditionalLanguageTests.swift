@@ -466,6 +466,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testInnoSetupFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        [Setup]
+        AppName = "hi"
+        Version = 42
+        """,
+        language: .innosetup,
+        keyword: "Setup",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -493,7 +505,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.ansi", .escapeSequenceANSI),
             ("Main.fth", .forth), ("Main.bas", .freebasic),
             ("Main.gd", .gdscript), ("Main.gui", .gui4cli),
-            ("Main.hws", .hollywood)
+            ("Main.hws", .hollywood), ("Main.iss", .innosetup)
         ]
 
         for (name, language) in expected {
