@@ -535,6 +535,17 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "%")
     }
 
+    func testMSDOSStyleFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        ═
+        "hi" 42
+        """,
+        language: .msdosstyle,
+        keyword: "═",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -566,7 +577,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.hex", .intelhex), ("Main.json5", .json5),
             ("Main.jsp", .jsp),
             ("Main.kix", .kixtart),
-            ("Main.mms", .mmixal)
+            ("Main.mms", .mmixal), ("Main.nfo", .msdosstyle)
         ]
 
         for (name, language) in expected {
