@@ -712,6 +712,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "*")
     }
 
+    func testStructuredTextFixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        IF count > 42 THEN
+          out := "hi"
+        END_IF
+        """,
+        language: .structuredtext,
+        keyword: "IF",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -751,7 +763,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.reb", .rebol), ("Main.raku", .raku), ("Main.reg", .registry), (
             "Main.rc", .resourcefile), ("Main.s19", .srecord), (
             "Main.sas", .sas),
-            ("Main.st", .smalltalk), ("Main.sp", .spice)
+            ("Main.st", .smalltalk), ("Main.sp", .spice),
+            ("Main.stx", .structuredtext)
         ]
 
         for (name, language) in expected {
