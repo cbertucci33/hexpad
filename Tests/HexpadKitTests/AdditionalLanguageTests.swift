@@ -556,6 +556,19 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "--")
     }
 
+    func testNSISFixtureTokenizes() throws {
+        try assertTokenizes("""
+        # note
+        Section test
+          MessageBox "hi"
+          IntOp 42
+        SectionEnd
+        """,
+        language: .nsis,
+        keyword: "Section",
+        commentPrefix: "#")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -588,7 +601,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.jsp", .jsp),
             ("Main.kix", .kixtart),
             ("Main.mms", .mmixal), ("Main.nfo", .msdosstyle),
-            ("Main.tsql", .mssql)
+            ("Main.tsql", .mssql),
+            ("Main.nsi", .nsis)
         ]
 
         for (name, language) in expected {
