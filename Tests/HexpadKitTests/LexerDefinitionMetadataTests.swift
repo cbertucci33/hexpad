@@ -160,7 +160,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .diff: [], .properties: [], .dLanguage: allThree, .fortran: [paren, square], .lisp: [paren, square],
             .scheme: [paren, square], .verilog: allThree, .vhdl: [paren], .mssql: allThree,
             .tcl: allThree, .innosetup: allThree,
-            .actionscript: allThree, .gdscript: allThree
+            .actionscript: allThree, .gdscript: allThree,
+            .autoit: allThree
         ]
     }
 

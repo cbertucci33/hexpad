@@ -260,7 +260,8 @@ public enum LexerDefinitions {
         .tclDefinition,
         .innosetupDefinition,
         .actionscriptDefinition,
-        .gdscriptDefinition
+        .gdscriptDefinition,
+        .autoitDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {
