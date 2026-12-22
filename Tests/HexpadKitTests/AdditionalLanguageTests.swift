@@ -758,6 +758,19 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testVisualBasicFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ' note
+        Dim count As Integer
+        If count > 42 Then
+          Console.WriteLine "hi"
+        End If
+        """,
+        language: .visualbasic,
+        keyword: "Dim",
+        commentPrefix: "'")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -800,7 +813,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.st", .smalltalk), ("Main.sp", .spice),
             ("Main.stx", .structuredtext),
             ("Main.tcl", .tcl), ("Main.sty", .tex),
-            ("Main.tek", .tektronixhex)
+            ("Main.tek", .tektronixhex), (
+            "Main.vb", .visualbasic)
         ]
 
         for (name, language) in expected {
