@@ -417,6 +417,19 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "\\")
     }
 
+    func testFreebasicFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ' note
+        Dim count
+        If count > 42 Then
+          Print "hi"
+        EndIf
+        """,
+        language: .freebasic,
+        keyword: "Dim",
+        commentPrefix: "'")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -442,7 +455,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.orc", .csound),
             ("Main.coffee", .coffeescript), ("Main.es", .escript), ("Main.err", .errorlist),
             ("Main.ansi", .escapeSequenceANSI),
-            ("Main.fth", .forth)
+            ("Main.fth", .forth), ("Main.bas", .freebasic)
         ]
 
         for (name, language) in expected {
