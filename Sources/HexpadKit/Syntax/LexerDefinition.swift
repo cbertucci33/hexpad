@@ -277,7 +277,8 @@ public enum LexerDefinitions {
         .escriptDefinition,
         .escapeSequenceANSIDefinition,
         .freebasicDefinition,
-        .forthDefinition
+        .forthDefinition,
+        .gui4cliDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {

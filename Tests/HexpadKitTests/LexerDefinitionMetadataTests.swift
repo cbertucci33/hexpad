@@ -169,7 +169,7 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .cobol: allThree, .csound: allThree,
             .errorlist: allThree, .escript: allThree,
             .escapeSequenceANSI: allThree, .freebasic: allThree,
-            .forth: allThree
+            .forth: allThree, .gui4cli: allThree
         ]
     }
 
