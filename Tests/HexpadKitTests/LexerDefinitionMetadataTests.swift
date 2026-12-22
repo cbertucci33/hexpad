@@ -178,7 +178,7 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .nncrontab: allThree, .oscript: allThree,
             .postscript: allThree, .rebol: allThree,
             .raku: allThree, .registry: allThree,
-            .resourcefile: allThree
+            .resourcefile: allThree, .srecord: allThree
         ]
     }
 
