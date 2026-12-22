@@ -305,6 +305,20 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "#")
     }
 
+    func testBaanCFixtureTokenizes() throws {
+        try assertTokenizes("""
+        | note
+        function test(long count) {
+          if count > 42 then
+            return "hi"
+          endif
+        }
+        """,
+        language: .baanc,
+        keyword: "if",
+        commentPrefix: "|")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -323,7 +337,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.asn", .asn1),
             ("Main.asp", .asp),
             ("Main.asm", .assembly), ("Main.au3", .autoit),
-            ("Main.avs", .avisynth)
+            ("Main.avs", .avisynth),
+            ("Main.bc", .baanc)
         ]
 
         for (name, language) in expected {
