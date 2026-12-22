@@ -267,6 +267,19 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "'")
     }
 
+    func testAssemblyFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        section .data
+          msg db "hi"
+          count equ 42
+          mov eax, count
+        """,
+        language: .assembly,
+        keyword: "mov",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -283,7 +296,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("main.nim", .nim), ("config.nims", .nim),
             ("main.zig", .zig), ("Main.as", .actionscript),
             ("Main.asn", .asn1),
-            ("Main.asp", .asp)
+            ("Main.asp", .asp),
+            ("Main.asm", .assembly)
         ]
 
         for (name, language) in expected {
