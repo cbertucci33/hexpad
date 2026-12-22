@@ -594,6 +594,20 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testPurebasicFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        Procedure test
+          If count > 42
+            Print "hi"
+          EndIf
+        EndProcedure
+        """,
+        language: .purebasic,
+        keyword: "Procedure",
+        commentPrefix: ";")
+    }
+
     func testPostScriptFixtureTokenizes() throws {
         try assertTokenizes("""
         % note
@@ -640,7 +654,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.tsql", .mssql),
             ("Main.nsi", .nsis),
             ("Main.cron", .nncrontab), (
-            "Main.os", .oscript), ("Main.ps", .postscript)
+            "Main.os", .oscript), ("Main.ps", .postscript), ("Main.pb", .purebasic)
         ]
 
         for (name, language) in expected {
