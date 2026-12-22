@@ -54,7 +54,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
         .cmake: .init(linePrefix: "#"),
         .makefile: .init(linePrefix: "#"),
         .powershell: .init(linePrefix: "#", blockStart: "<#", blockEnd: "#>"),
-        .latex: .init(linePrefix: "%")
+        .latex: .init(linePrefix: "%"),
+        .mmixal: .init(linePrefix: "%")
     ]
 
     let curly = LexerDefinition.BracketPair(open: "{", close: "}")
@@ -172,7 +173,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .forth: allThree, .gui4cli: allThree,
             .hollywood: allThree, .intelhex: allThree,
             .json5: allThree, .jsp: allThree,
-            .kixtart: allThree, .msdosstyle: allThree
+            .kixtart: allThree, .msdosstyle: allThree,
+            .mmixal: allThree
         ]
     }
 
