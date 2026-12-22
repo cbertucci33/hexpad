@@ -281,7 +281,8 @@ public enum LexerDefinitions {
         .gui4cliDefinition,
         .hollywoodDefinition,
         .intelhexDefinition,
-        .json5Definition
+        .json5Definition,
+        .kixtartDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {
