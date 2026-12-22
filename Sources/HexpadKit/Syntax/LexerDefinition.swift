@@ -255,7 +255,8 @@ public enum LexerDefinitions {
         .lisp,
         .scheme,
         .verilog,
-        .vhdl
+        .vhdl,
+        .mssqlDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {
