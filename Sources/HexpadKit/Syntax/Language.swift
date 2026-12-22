@@ -103,6 +103,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case nncrontab = "Nncrontab"
     case oscript = "OScript"
     case postscript = "PostScript"
+    case rebol = "REBOL"
 
     public var id: String { rawValue }
 
@@ -212,7 +213,8 @@ private enum FileNameLanguageResolver {
         ([".nsi", ".nsh"], .nsis),
         ([".cron", ".crontab"], .nncrontab),
         ([".os"], .oscript),
-        ([".ps", ".eps"], .postscript)
+        ([".ps", ".eps"], .postscript),
+        ([".reb", ".r3"], .rebol)
     ]
 
     static func language(for name: String) -> Language {
