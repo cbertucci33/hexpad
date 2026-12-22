@@ -513,6 +513,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testKIXtartFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        If count > 42
+          "hi"
+        EndIf
+        """,
+        language: .kixtart,
+        keyword: "If",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -542,7 +554,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.gd", .gdscript), ("Main.gui", .gui4cli),
             ("Main.hws", .hollywood), ("Main.iss", .innosetup),
             ("Main.hex", .intelhex), ("Main.json5", .json5),
-            ("Main.jsp", .jsp)
+            ("Main.jsp", .jsp),
+            ("Main.kix", .kixtart)
         ]
 
         for (name, language) in expected {
