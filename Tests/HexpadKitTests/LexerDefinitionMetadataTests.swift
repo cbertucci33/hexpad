@@ -172,7 +172,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .forth: allThree, .gui4cli: allThree,
             .hollywood: allThree, .intelhex: allThree,
             .json5: allThree, .jsp: allThree,
-            .kixtart: allThree, .msdosstyle: allThree
+            .kixtart: allThree, .msdosstyle: allThree,
+            .nsis: allThree
         ]
     }
 
