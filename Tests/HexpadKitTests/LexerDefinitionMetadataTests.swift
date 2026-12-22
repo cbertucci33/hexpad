@@ -179,7 +179,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .postscript: allThree, .rebol: allThree,
             .raku: allThree, .registry: allThree,
             .resourcefile: allThree, .srecord: allThree,
-            .sas: allThree, .spice: allThree
+            .sas: allThree, .spice: allThree,
+            .structuredtext: allThree
         ]
     }
 
