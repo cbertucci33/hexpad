@@ -271,7 +271,8 @@ public enum LexerDefinitions {
         .assemblyDefinition,
         .avisynthDefinition,
         .baancDefinition,
-        .cobolDefinition
+        .cobolDefinition,
+        .errorlistDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {

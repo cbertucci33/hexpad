@@ -166,7 +166,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .coffeescript: allThree, .asp: allThree,
             .asn1: allThree, .assembly: allThree,
             .avisynth: allThree, .baanc: allThree,
-            .cobol: allThree
+            .cobol: allThree,
+            .errorlist: allThree
         ]
     }
 

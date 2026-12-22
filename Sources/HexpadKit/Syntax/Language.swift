@@ -85,6 +85,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case avisynth = "AviSynth"
     case baanc = "BaanC"
     case cobol = "COBOL"
+    case errorlist = "ErrorList"
 
     public var id: String { rawValue }
 
@@ -176,7 +177,8 @@ private enum FileNameLanguageResolver {
         ([".asm", ".s", ".inc"], .assembly),
         ([".avs", ".avsi"], .avisynth),
         ([".bc"], .baanc),
-        ([".cob", ".cbl", ".cpy"], .cobol)
+        ([".cob", ".cbl", ".cpy"], .cobol),
+        ([".err"], .errorlist)
     ]
 
     static func language(for name: String) -> Language {
