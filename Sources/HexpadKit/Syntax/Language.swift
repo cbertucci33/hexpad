@@ -108,6 +108,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case registry = "Registry"
     case resourcefile = "Resource file"
     case srecord = "S-Record"
+    case sas = "SAS"
 
     public var id: String { rawValue }
 
@@ -222,7 +223,8 @@ private enum FileNameLanguageResolver {
         ([".raku", ".rakumod", ".p6", ".pl6"], .raku),
         ([".reg"], .registry),
         ([".rc", ".rc2", ".rc3"], .resourcefile),
-        ([".s19", ".s28", ".s37", ".mot"], .srecord)
+        ([".s19", ".s28", ".s37", ".mot"], .srecord),
+        ([".sas"], .sas)
     ]
 
     static func language(for name: String) -> Language {
