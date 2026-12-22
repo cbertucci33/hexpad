@@ -406,6 +406,17 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "#")
     }
 
+    func testForthFixtureTokenizes() throws {
+        try assertTokenizes("""
+        \\ note
+        dup
+        "hi" 42
+        """,
+        language: .forth,
+        keyword: "dup",
+        commentPrefix: "\\")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -430,7 +441,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.cob", .cobol),
             ("Main.orc", .csound),
             ("Main.coffee", .coffeescript), ("Main.es", .escript), ("Main.err", .errorlist),
-            ("Main.ansi", .escapeSequenceANSI)
+            ("Main.ansi", .escapeSequenceANSI),
+            ("Main.fth", .forth)
         ]
 
         for (name, language) in expected {
