@@ -167,7 +167,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .asn1: allThree, .assembly: allThree,
             .avisynth: allThree, .baanc: allThree,
             .cobol: allThree, .csound: allThree,
-            .errorlist: allThree, .escript: allThree
+            .errorlist: allThree, .escript: allThree,
+            .escapeSequenceANSI: allThree
         ]
     }
 
