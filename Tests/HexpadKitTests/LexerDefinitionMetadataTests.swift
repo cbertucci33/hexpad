@@ -187,8 +187,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .raku: allThree, .registry: allThree,
             .resourcefile: allThree, .srecord: allThree,
             .sas: allThree, .spice: allThree,
-            .smalltalk: allThree,
-            .tex: allThree
+            .smalltalk: allThree, .tex: allThree,
+            .structuredtext: allThree
         ]
     }
 
