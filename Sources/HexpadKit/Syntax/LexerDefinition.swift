@@ -292,7 +292,8 @@ public enum LexerDefinitions {
         .postscriptDefinition,
         .rebolDefinition,
         .rakuDefinition,
-        .registryDefinition
+        .registryDefinition,
+        .resourcefileDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {
