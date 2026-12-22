@@ -688,6 +688,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testSmalltalkFixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        self test
+          ifTrue count > 42
+          display "hi"
+        """,
+        language: .smalltalk,
+        keyword: "self",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -726,7 +738,8 @@ final class AdditionalLanguageTests: XCTestCase {
             "Main.os", .oscript), ("Main.ps", .postscript), ("Main.pb", .purebasic),
             ("Main.reb", .rebol), ("Main.raku", .raku), ("Main.reg", .registry), (
             "Main.rc", .resourcefile), ("Main.s19", .srecord), (
-            "Main.sas", .sas)
+            "Main.sas", .sas),
+            ("Main.st", .smalltalk)
         ]
 
         for (name, language) in expected {
