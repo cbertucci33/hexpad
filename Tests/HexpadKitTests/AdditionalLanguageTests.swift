@@ -594,6 +594,17 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testPostScriptFixtureTokenizes() throws {
+        try assertTokenizes("""
+        % note
+        dup 42 def
+        "hi"
+        """,
+        language: .postscript,
+        keyword: "dup",
+        commentPrefix: "%")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -629,7 +640,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.tsql", .mssql),
             ("Main.nsi", .nsis),
             ("Main.cron", .nncrontab), (
-            "Main.os", .oscript)
+            "Main.os", .oscript), ("Main.ps", .postscript)
         ]
 
         for (name, language) in expected {
