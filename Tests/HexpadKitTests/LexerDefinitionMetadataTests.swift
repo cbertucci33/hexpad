@@ -170,7 +170,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .errorlist: allThree, .escript: allThree,
             .escapeSequenceANSI: allThree, .freebasic: allThree,
             .forth: allThree, .gui4cli: allThree,
-            .hollywood: allThree, .intelhex: allThree
+            .hollywood: allThree, .intelhex: allThree,
+            .json5: allThree
         ]
     }
 
