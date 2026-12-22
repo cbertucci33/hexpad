@@ -20,6 +20,9 @@ Updates are automatic: Hexpad checks for new releases once a day and offers to u
 
 Requirements: macOS 14 or newer. Universal binary: Apple Silicon and Intel.
 
+## Updates
+We are currently working on more updates to Hexpad to bring it into full feature parity with Notepad++. Version 1.1 brought many features (see the release notes for a full list) and we are hard at work on the next release. The next version adds the rest of the coding languages, more editing features, and the plugin function.
+
 ## What it does
 
 *Brace matching* Put the caret next to a bracket, or select one, and both it and its partner outline in indigo. A bracket with no partner shows red, so you can see a broken clause while you edit. Works in every language with declared brackets: JSON, Swift, Python, the C family, shell, and more.
