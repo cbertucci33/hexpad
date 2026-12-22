@@ -580,6 +580,20 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "#")
     }
 
+    func testOScriptFixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        Function test
+          If count > 42
+            Object value = "hi"
+          EndIf
+        End
+        """,
+        language: .oscript,
+        keyword: "Function",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -614,7 +628,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.mms", .mmixal), ("Main.nfo", .msdosstyle),
             ("Main.tsql", .mssql),
             ("Main.nsi", .nsis),
-            ("Main.cron", .nncrontab)
+            ("Main.cron", .nncrontab), (
+            "Main.os", .oscript)
         ]
 
         for (name, language) in expected {
