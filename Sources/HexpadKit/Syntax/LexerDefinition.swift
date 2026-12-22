@@ -301,7 +301,8 @@ public enum LexerDefinitions {
         .texDefinition,
         .structuredtextDefinition,
         .tektronixhexDefinition,
-        .visualprologDefinition
+        .visualprologDefinition,
+        .txt2tagsDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {

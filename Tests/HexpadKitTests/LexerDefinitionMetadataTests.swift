@@ -189,7 +189,7 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .sas: allThree, .spice: allThree,
             .smalltalk: allThree, .tex: allThree,
             .structuredtext: allThree, .tektronixhex: allThree,
-            .visualprolog: allThree
+            .visualprolog: allThree, .txt2tags: allThree
         ]
     }
 

@@ -131,7 +131,7 @@ final class LanguageBreadthTests: XCTestCase {
         XCTAssertEqual(Array(Language.allCases.prefix(original.count)).map(\.rawValue),
                        original,
                        "existing cases must keep their order and raw values")
-        XCTAssertEqual(Language.allCases.count, 101,
+        XCTAssertEqual(Language.allCases.count, 102,
                        "11 built-ins, 15 additional languages, 8 extra grammars, "
                        + "15 batch languages, 6 hardware/system languages, "
                        + "2 N++ built-in grammars (Microsoft Transact-SQL, TCL), "
@@ -151,7 +151,7 @@ final class LanguageBreadthTests: XCTestCase {
                        + "1 Resource file grammar, 1 S-Record grammar, "
                        + "1 SAS grammar, 1 Spice grammar, 1 Smalltalk grammar, "
                        + "1 TeX grammar, 1 Structured Text grammar, 1 Tektronix extended HEX grammar, "
-                       + "and 1 Visual Prolog grammar")
+                       + "1 Visual Prolog grammar, and 1 txt2tags grammar")
     }
 
     // MARK: - Decoding and metadata
