@@ -396,6 +396,16 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testEscapeSequenceANSIFixtureTokenizes() throws {
+        try assertTokenizes("""
+        # note
+        H "hi" 42
+        """,
+        language: .escapeSequenceANSI,
+        keyword: "H",
+        commentPrefix: "#")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -419,7 +429,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.bb", .blitzbasic),
             ("Main.cob", .cobol),
             ("Main.orc", .csound),
-            ("Main.coffee", .coffeescript), ("Main.es", .escript), ("Main.err", .errorlist)
+            ("Main.coffee", .coffeescript), ("Main.es", .escript), ("Main.err", .errorlist),
+            ("Main.ansi", .escapeSequenceANSI)
         ]
 
         for (name, language) in expected {
