@@ -675,6 +675,19 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testSASFixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        data test
+          if count > 42 then
+            put "hi"
+          run
+        """,
+        language: .sas,
+        keyword: "data",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -712,7 +725,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.cron", .nncrontab), (
             "Main.os", .oscript), ("Main.ps", .postscript), ("Main.pb", .purebasic),
             ("Main.reb", .rebol), ("Main.raku", .raku), ("Main.reg", .registry), (
-            "Main.rc", .resourcefile), ("Main.s19", .srecord)
+            "Main.rc", .resourcefile), ("Main.s19", .srecord), (
+            "Main.sas", .sas)
         ]
 
         for (name, language) in expected {
