@@ -158,7 +158,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .cmake: [paren, curly], .makefile: [paren, curly], .powershell: allThree, .latex: [curly],
             .objectivec: [paren, square, curly, angle], .pascal: [paren, square], .ada: [paren],
             .diff: [], .properties: [], .dLanguage: allThree, .fortran: [paren, square], .lisp: [paren, square],
-            .scheme: [paren, square], .verilog: allThree, .vhdl: [paren], .mssql: allThree
+            .scheme: [paren, square], .verilog: allThree, .vhdl: [paren], .mssql: allThree,
+            .tcl: allThree
         ]
     }
 
