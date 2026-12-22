@@ -224,6 +224,19 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testActionScriptFixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        package demo {
+            public var count: int = 42;
+            return "hi";
+        }
+        """,
+        language: .actionscript,
+        keyword: "package",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -238,7 +251,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Program.fs", .fsharp), ("Types.fsi", .fsharp), ("Script.fsx", .fsharp),
             ("build.gradle", .groovy), ("app.groovy", .groovy),
             ("main.nim", .nim), ("config.nims", .nim),
-            ("main.zig", .zig)
+            ("main.zig", .zig), ("Main.as", .actionscript)
         ]
 
         for (name, language) in expected {
