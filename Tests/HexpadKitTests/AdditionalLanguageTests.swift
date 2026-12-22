@@ -478,6 +478,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testIntelHEXFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        :00000001FF
+        "hi"
+        42
+        """,
+        language: .intelhex,
+        keyword: ":00000001FF",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -505,7 +517,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.ansi", .escapeSequenceANSI),
             ("Main.fth", .forth), ("Main.bas", .freebasic),
             ("Main.gd", .gdscript), ("Main.gui", .gui4cli),
-            ("Main.hws", .hollywood), ("Main.iss", .innosetup)
+            ("Main.hws", .hollywood), ("Main.iss", .innosetup), ("Main.hex", .intelhex)
         ]
 
         for (name, language) in expected {
