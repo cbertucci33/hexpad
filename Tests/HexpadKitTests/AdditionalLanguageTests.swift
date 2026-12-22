@@ -747,6 +747,17 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "%")
     }
 
+    func testTektronixExtendedHEXFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        %%
+        "hi" 42
+        """,
+        language: .tektronixhex,
+        keyword: "%%",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -788,7 +799,8 @@ final class AdditionalLanguageTests: XCTestCase {
             "Main.sas", .sas),
             ("Main.st", .smalltalk), ("Main.sp", .spice),
             ("Main.stx", .structuredtext),
-            ("Main.tcl", .tcl), ("Main.sty", .tex)
+            ("Main.tcl", .tcl), ("Main.sty", .tex),
+            ("Main.tek", .tektronixhex)
         ]
 
         for (name, language) in expected {
