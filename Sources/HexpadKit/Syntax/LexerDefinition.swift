@@ -279,7 +279,8 @@ public enum LexerDefinitions {
         .freebasicDefinition,
         .forthDefinition,
         .gui4cliDefinition,
-        .hollywoodDefinition
+        .hollywoodDefinition,
+        .json5Definition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {
