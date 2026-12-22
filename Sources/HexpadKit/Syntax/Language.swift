@@ -114,6 +114,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case tex = "TeX"
     case structuredtext = "Structured Text"
     case tektronixhex = "Tektronix extended HEX"
+    case txt2tags = "txt2tags"
 
     public var id: String { rawValue }
 
@@ -234,7 +235,8 @@ private enum FileNameLanguageResolver {
         ([".st"], .smalltalk),
         ([".tex", ".sty", ".cls"], .tex),
         ([".st", ".stx"], .structuredtext),
-        ([".tek"], .tektronixhex)
+        ([".tek"], .tektronixhex),
+        ([".t2t"], .txt2tags)
     ]
 
     static func language(for name: String) -> Language {
