@@ -92,6 +92,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case freebasic = "Freebasic"
     case forth = "Forth"
     case gui4cli = "Gui4Cli"
+    case hollywood = "Hollywood"
 
     public var id: String { rawValue }
 
@@ -190,7 +191,8 @@ private enum FileNameLanguageResolver {
         ([".ansi", ".ans"], .escapeSequenceANSI),
         ([".bas", ".bi"], .freebasic),
         ([".fs", ".fth", ".forth"], .forth),
-        ([".gui"], .gui4cli)
+        ([".gui"], .gui4cli),
+        ([".hws"], .hollywood)
     ]
 
     static func language(for name: String) -> Language {
