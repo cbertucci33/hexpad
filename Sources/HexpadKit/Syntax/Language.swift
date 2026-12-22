@@ -100,6 +100,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case msdosstyle = "MS-DOS Style"
     case mmixal = "MMIXAL"
     case nsis = "NSIS"
+    case nncrontab = "Nncrontab"
 
     public var id: String { rawValue }
 
@@ -206,7 +207,8 @@ private enum FileNameLanguageResolver {
         ([".kix"], .kixtart),
         ([".nfo", ".diz"], .msdosstyle),
         ([".mms"], .mmixal),
-        ([".nsi", ".nsh"], .nsis)
+        ([".nsi", ".nsh"], .nsis),
+        ([".cron", ".crontab"], .nncrontab)
     ]
 
     static func language(for name: String) -> Language {
