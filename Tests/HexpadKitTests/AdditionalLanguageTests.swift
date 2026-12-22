@@ -237,6 +237,23 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testASN1FixtureTokenizes() throws {
+        try assertTokenizes("""
+        -- note
+        Demo DEFINITIONS ::= BEGIN
+          Seq ::= SEQUENCE {
+            name PrintableString,
+            count INTEGER
+          }
+          label UTF8String ::= "hi"
+          value INTEGER ::= 42
+        END
+        """,
+        language: .asn1,
+        keyword: "SEQUENCE",
+        commentPrefix: "--")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -251,7 +268,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Program.fs", .fsharp), ("Types.fsi", .fsharp), ("Script.fsx", .fsharp),
             ("build.gradle", .groovy), ("app.groovy", .groovy),
             ("main.nim", .nim), ("config.nims", .nim),
-            ("main.zig", .zig), ("Main.as", .actionscript)
+            ("main.zig", .zig), ("Main.as", .actionscript),
+            ("Main.asn", .asn1)
         ]
 
         for (name, language) in expected {
