@@ -264,7 +264,8 @@ public enum LexerDefinitions {
         .autoitDefinition,
         .purebasicDefinition,
         .blitzbasicDefinition,
-        .visualbasicDefinition
+        .visualbasicDefinition,
+        .coffeescriptDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {

@@ -162,7 +162,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .tcl: allThree, .innosetup: allThree,
             .actionscript: allThree, .gdscript: allThree,
             .autoit: allThree, .purebasic: allThree,
-            .blitzbasic: allThree, .visualbasic: allThree
+            .blitzbasic: allThree, .visualbasic: allThree,
+            .coffeescript: allThree
         ]
     }
 
