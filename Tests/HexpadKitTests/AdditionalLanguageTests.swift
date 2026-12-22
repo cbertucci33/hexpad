@@ -430,6 +430,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "'")
     }
 
+    func testGDScriptFixtureTokenizes() throws {
+        try assertTokenizes("""
+        # note
+        func test(count):
+          if count > 42:
+            print("hi")
+        """,
+        language: .gdscript,
+        keyword: "func",
+        commentPrefix: "#")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -455,7 +467,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.orc", .csound),
             ("Main.coffee", .coffeescript), ("Main.es", .escript), ("Main.err", .errorlist),
             ("Main.ansi", .escapeSequenceANSI),
-            ("Main.fth", .forth), ("Main.bas", .freebasic)
+            ("Main.fth", .forth), ("Main.bas", .freebasic),
+            ("Main.gd", .gdscript)
         ]
 
         for (name, language) in expected {
