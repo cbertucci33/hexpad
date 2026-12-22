@@ -652,6 +652,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testResourceFileFixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        MENU test
+          MENUITEM "hi"
+          CAPTION 42
+        """,
+        language: .resourcefile,
+        keyword: "MENU",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -688,7 +700,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.nsi", .nsis),
             ("Main.cron", .nncrontab), (
             "Main.os", .oscript), ("Main.ps", .postscript), ("Main.pb", .purebasic),
-            ("Main.reb", .rebol), ("Main.raku", .raku), ("Main.reg", .registry)
+            ("Main.reb", .rebol), ("Main.raku", .raku), ("Main.reg", .registry), (
+            "Main.rc", .resourcefile)
         ]
 
         for (name, language) in expected {
