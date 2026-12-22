@@ -619,6 +619,16 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "%")
     }
 
+    func testREBOLFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        if count > 42 [print "hi"]
+        """,
+        language: .rebol,
+        keyword: "if",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -654,7 +664,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.tsql", .mssql),
             ("Main.nsi", .nsis),
             ("Main.cron", .nncrontab), (
-            "Main.os", .oscript), ("Main.ps", .postscript), ("Main.pb", .purebasic)
+            "Main.os", .oscript), ("Main.ps", .postscript), ("Main.pb", .purebasic),
+            ("Main.reb", .rebol)
         ]
 
         for (name, language) in expected {
