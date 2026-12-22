@@ -289,7 +289,8 @@ public enum LexerDefinitions {
         .nsisDefinition,
         .nncrontabDefinition,
         .oscriptDefinition,
-        .postscriptDefinition
+        .postscriptDefinition,
+        .rakuDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {

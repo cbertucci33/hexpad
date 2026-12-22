@@ -176,7 +176,7 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .kixtart: allThree, .msdosstyle: allThree,
             .mmixal: allThree, .nsis: allThree,
             .nncrontab: allThree, .oscript: allThree,
-            .postscript: allThree
+            .postscript: allThree, .raku: allThree
         ]
     }
 
