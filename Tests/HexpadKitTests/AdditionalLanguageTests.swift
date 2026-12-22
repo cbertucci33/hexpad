@@ -319,6 +319,20 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "|")
     }
 
+    func testBlitzbasicFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        Function Demo()
+          If count > 42 Then
+            Return "hi"
+          EndIf
+        End Function
+        """,
+        language: .blitzbasic,
+        keyword: "If",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -338,7 +352,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.asp", .asp),
             ("Main.asm", .assembly), ("Main.au3", .autoit),
             ("Main.avs", .avisynth),
-            ("Main.bc", .baanc)
+            ("Main.bc", .baanc),
+            ("Main.bb", .blitzbasic)
         ]
 
         for (name, language) in expected {
