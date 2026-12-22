@@ -300,7 +300,8 @@ public enum LexerDefinitions {
         .smalltalkDefinition,
         .texDefinition,
         .structuredtextDefinition,
-        .tektronixhexDefinition
+        .tektronixhexDefinition,
+        .visualprologDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {
