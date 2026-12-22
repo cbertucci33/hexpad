@@ -131,7 +131,7 @@ final class LanguageBreadthTests: XCTestCase {
         XCTAssertEqual(Array(Language.allCases.prefix(original.count)).map(\.rawValue),
                        original,
                        "existing cases must keep their order and raw values")
-        XCTAssertEqual(Language.allCases.count, 70,
+        XCTAssertEqual(Language.allCases.count, 71,
                        "11 built-ins, 15 additional languages, 8 extra grammars, "
                        + "15 batch languages, 6 hardware/system languages, "
                        + "2 N++ built-in grammars (Microsoft Transact-SQL, TCL), "
@@ -139,8 +139,8 @@ final class LanguageBreadthTests: XCTestCase {
                        + "1 GDScript grammar, 1 AutoIt grammar, 1 Purebasic grammar, "
                        + "1 BlitzBasic grammar, 1 Visual Basic grammar, "
                        + "and 1 CoffeeScript grammar, 1 ASP grammar, 1 ASN.1 grammar, "
-                       + "1 Assembly grammar, 1 AviSynth grammar, "
-                       + "and 1 BaanC grammar")
+                       + "1 Assembly grammar, 1 AviSynth grammar, 1 BaanC grammar, "
+                       + "and 1 COBOL grammar")
     }
 
     // MARK: - Decoding and metadata
