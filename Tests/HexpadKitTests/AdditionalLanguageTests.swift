@@ -525,6 +525,16 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testMMIXALFixtureTokenizes() throws {
+        try assertTokenizes("""
+        % note
+        ADD $1, "hi", 42
+        """,
+        language: .mmixal,
+        keyword: "ADD",
+        commentPrefix: "%")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -555,7 +565,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.hws", .hollywood), ("Main.iss", .innosetup),
             ("Main.hex", .intelhex), ("Main.json5", .json5),
             ("Main.jsp", .jsp),
-            ("Main.kix", .kixtart)
+            ("Main.kix", .kixtart),
+            ("Main.mms", .mmixal)
         ]
 
         for (name, language) in expected {
