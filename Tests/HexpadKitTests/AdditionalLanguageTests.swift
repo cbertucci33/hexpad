@@ -700,6 +700,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testSpiceFixtureTokenizes() throws {
+        try assertTokenizes("""
+        * note
+        subckt test
+          model diode "hi"
+          tran 42
+        """,
+        language: .spice,
+        keyword: "subckt",
+        commentPrefix: "*")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -739,7 +751,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.reb", .rebol), ("Main.raku", .raku), ("Main.reg", .registry), (
             "Main.rc", .resourcefile), ("Main.s19", .srecord), (
             "Main.sas", .sas),
-            ("Main.st", .smalltalk)
+            ("Main.st", .smalltalk), ("Main.sp", .spice)
         ]
 
         for (name, language) in expected {
