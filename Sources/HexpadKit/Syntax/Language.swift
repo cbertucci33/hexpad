@@ -89,6 +89,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case errorlist = "ErrorList"
     case escript = "ESCRIPT"
     case escapeSequenceANSI = "Escape Sequence (ANSI)"
+    case freebasic = "Freebasic"
 
     public var id: String { rawValue }
 
@@ -184,7 +185,8 @@ private enum FileNameLanguageResolver {
         ([".orc", ".sco", ".csd"], .csound),
         ([".err"], .errorlist),
         ([".es"], .escript),
-        ([".ansi", ".ans"], .escapeSequenceANSI)
+        ([".ansi", ".ans"], .escapeSequenceANSI),
+        ([".bas", ".bi"], .freebasic)
     ]
 
     static func language(for name: String) -> Language {

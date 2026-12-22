@@ -275,7 +275,8 @@ public enum LexerDefinitions {
         .csoundDefinition,
         .errorlistDefinition,
         .escriptDefinition,
-        .escapeSequenceANSIDefinition
+        .escapeSequenceANSIDefinition,
+        .freebasicDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {
