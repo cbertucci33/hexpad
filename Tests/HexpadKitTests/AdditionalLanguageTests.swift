@@ -254,6 +254,19 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "--")
     }
 
+    func testASPFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ' note
+        Dim count
+        If count > 42 Then
+          Response.Write("hi")
+        End If
+        """,
+        language: .asp,
+        keyword: "Dim",
+        commentPrefix: "'")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -269,7 +282,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("build.gradle", .groovy), ("app.groovy", .groovy),
             ("main.nim", .nim), ("config.nims", .nim),
             ("main.zig", .zig), ("Main.as", .actionscript),
-            ("Main.asn", .asn1)
+            ("Main.asn", .asn1),
+            ("Main.asp", .asp)
         ]
 
         for (name, language) in expected {
