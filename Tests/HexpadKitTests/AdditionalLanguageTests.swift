@@ -349,6 +349,20 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "*")
     }
 
+    func testCSoundFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        instr 1
+          if count > 42 then
+            outs "hi"
+          endif
+        endin
+        """,
+        language: .csound,
+        keyword: "instr",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -370,7 +384,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.avs", .avisynth),
             ("Main.bc", .baanc),
             ("Main.bb", .blitzbasic),
-            ("Main.cob", .cobol)
+            ("Main.cob", .cobol),
+            ("Main.orc", .csound)
         ]
 
         for (name, language) in expected {
