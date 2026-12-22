@@ -292,6 +292,19 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testAviSynthFixtureTokenizes() throws {
+        try assertTokenizes("""
+        # note
+        function test(clip c) {
+          return 42
+        }
+        x = "hi"
+        """,
+        language: .avisynth,
+        keyword: "function",
+        commentPrefix: "#")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -309,7 +322,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("main.zig", .zig), ("Main.as", .actionscript),
             ("Main.asn", .asn1),
             ("Main.asp", .asp),
-            ("Main.asm", .assembly), ("Main.au3", .autoit)
+            ("Main.asm", .assembly), ("Main.au3", .autoit),
+            ("Main.avs", .avisynth)
         ]
 
         for (name, language) in expected {
