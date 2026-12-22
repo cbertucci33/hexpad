@@ -115,8 +115,15 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             XCTAssertTrue(hasLine || hasBlock,
                           "\(definition.language) declares no usable comment form")
             if hasBlock {
-                XCTAssertNotEqual(comments.blockStart, comments.blockEnd,
-                                  "\(definition.language) block delimiters are identical")
+                // Smalltalk opens and closes a block comment with the same
+                // double quote, so identical delimiters are correct there.
+                if definition.language == Language.smalltalk.rawValue {
+                    XCTAssertEqual(comments.blockStart, "\"")
+                    XCTAssertEqual(comments.blockEnd, "\"")
+                } else {
+                    XCTAssertNotEqual(comments.blockStart, comments.blockEnd,
+                                      "\(definition.language) block delimiters are identical")
+                }
             }
         }
     }
@@ -178,7 +185,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .nncrontab: allThree, .oscript: allThree,
             .postscript: allThree, .rebol: allThree,
             .raku: allThree, .registry: allThree,
-            .resourcefile: allThree, .srecord: allThree
+            .resourcefile: allThree, .srecord: allThree,
+            .smalltalk: allThree
         ]
     }
 
