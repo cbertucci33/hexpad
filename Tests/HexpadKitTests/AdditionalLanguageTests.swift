@@ -569,6 +569,17 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "#")
     }
 
+    func testNncrontabFixtureTokenizes() throws {
+        try assertTokenizes("""
+        # note
+        MAILTO = "hi"
+        SHELL = 42
+        """,
+        language: .nncrontab,
+        keyword: "MAILTO",
+        commentPrefix: "#")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -602,7 +613,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.kix", .kixtart),
             ("Main.mms", .mmixal), ("Main.nfo", .msdosstyle),
             ("Main.tsql", .mssql),
-            ("Main.nsi", .nsis)
+            ("Main.nsi", .nsis),
+            ("Main.cron", .nncrontab)
         ]
 
         for (name, language) in expected {
