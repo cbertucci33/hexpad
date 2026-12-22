@@ -501,6 +501,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testJSPFixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        page import
+        String name = "hi"
+        int count = 42
+        """,
+        language: .jsp,
+        keyword: "page",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -529,7 +541,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.fth", .forth), ("Main.bas", .freebasic),
             ("Main.gd", .gdscript), ("Main.gui", .gui4cli),
             ("Main.hws", .hollywood), ("Main.iss", .innosetup),
-            ("Main.hex", .intelhex), ("Main.json5", .json5)
+            ("Main.hex", .intelhex), ("Main.json5", .json5),
+            ("Main.jsp", .jsp)
         ]
 
         for (name, language) in expected {
