@@ -724,6 +724,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testTCLFixtureTokenizes() throws {
+        try assertTokenizes("""
+        # note
+        proc test
+          if count > 42
+            puts "hi"
+        """,
+        language: .tcl,
+        keyword: "proc",
+        commentPrefix: "#")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -764,7 +776,8 @@ final class AdditionalLanguageTests: XCTestCase {
             "Main.rc", .resourcefile), ("Main.s19", .srecord), (
             "Main.sas", .sas),
             ("Main.st", .smalltalk), ("Main.sp", .spice),
-            ("Main.stx", .structuredtext)
+            ("Main.stx", .structuredtext),
+            ("Main.tcl", .tcl)
         ]
 
         for (name, language) in expected {
