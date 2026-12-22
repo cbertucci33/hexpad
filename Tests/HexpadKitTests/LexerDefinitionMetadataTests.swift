@@ -161,7 +161,8 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .scheme: [paren, square], .verilog: allThree, .vhdl: [paren], .mssql: allThree,
             .tcl: allThree, .innosetup: allThree,
             .actionscript: allThree, .gdscript: allThree,
-            .autoit: allThree, .purebasic: allThree
+            .autoit: allThree, .purebasic: allThree,
+            .blitzbasic: allThree
         ]
     }
 
