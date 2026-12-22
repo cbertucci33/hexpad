@@ -79,6 +79,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case blitzbasic = "Blitzbasic"
     case visualbasic = "Visual Basic"
     case coffeescript = "CoffeeScript"
+    case asn1 = "ASN.1"
 
     public var id: String { rawValue }
 
@@ -164,7 +165,8 @@ private enum FileNameLanguageResolver {
         ([".pb", ".pbi"], .purebasic),
         ([".bb"], .blitzbasic),
         ([".vb", ".vbs"], .visualbasic),
-        ([".coffee"], .coffeescript)
+        ([".coffee"], .coffeescript),
+        ([".asn", ".asn1"], .asn1)
     ]
 
     static func language(for name: String) -> Language {
