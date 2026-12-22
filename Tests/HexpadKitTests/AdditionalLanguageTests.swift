@@ -363,6 +363,17 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testCoffeeScriptFixtureTokenizes() throws {
+        try assertTokenizes("""
+        # note
+        if count > 42 then
+          console.log "hi"
+        """,
+        language: .coffeescript,
+        keyword: "if",
+        commentPrefix: "#")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -385,7 +396,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.bc", .baanc),
             ("Main.bb", .blitzbasic),
             ("Main.cob", .cobol),
-            ("Main.orc", .csound)
+            ("Main.orc", .csound),
+            ("Main.coffee", .coffeescript)
         ]
 
         for (name, language) in expected {
