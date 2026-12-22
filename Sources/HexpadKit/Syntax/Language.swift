@@ -97,6 +97,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case json5 = "JSON5"
     case jsp = "JSP"
     case kixtart = "KIXtart"
+    case msdosstyle = "MS-DOS Style"
 
     public var id: String { rawValue }
 
@@ -200,7 +201,8 @@ private enum FileNameLanguageResolver {
         ([".hex", ".ihex", ".ihx"], .intelhex),
         ([".json5"], .json5),
         ([".jsp", ".jspf"], .jsp),
-        ([".kix"], .kixtart)
+        ([".kix"], .kixtart),
+        ([".nfo", ".diz"], .msdosstyle)
     ]
 
     static func language(for name: String) -> Language {
