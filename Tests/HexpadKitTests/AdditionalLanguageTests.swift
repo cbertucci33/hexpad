@@ -386,6 +386,16 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testErrorListFixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        error: expected "hi" at 42
+        """,
+        language: .errorlist,
+        keyword: "error",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -409,7 +419,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.bb", .blitzbasic),
             ("Main.cob", .cobol),
             ("Main.orc", .csound),
-            ("Main.coffee", .coffeescript), ("Main.es", .escript)
+            ("Main.coffee", .coffeescript), ("Main.es", .escript), ("Main.err", .errorlist)
         ]
 
         for (name, language) in expected {
