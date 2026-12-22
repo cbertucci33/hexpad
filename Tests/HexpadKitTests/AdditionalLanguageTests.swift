@@ -490,6 +490,17 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testJSON5FixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        true: "hi"
+        count: 42,
+        """,
+        language: .json5,
+        keyword: "true",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -517,7 +528,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.ansi", .escapeSequenceANSI),
             ("Main.fth", .forth), ("Main.bas", .freebasic),
             ("Main.gd", .gdscript), ("Main.gui", .gui4cli),
-            ("Main.hws", .hollywood), ("Main.iss", .innosetup), ("Main.hex", .intelhex)
+            ("Main.hws", .hollywood), ("Main.iss", .innosetup),
+            ("Main.hex", .intelhex), ("Main.json5", .json5)
         ]
 
         for (name, language) in expected {
