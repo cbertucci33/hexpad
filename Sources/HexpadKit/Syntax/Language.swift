@@ -77,6 +77,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case gdscript = "GDScript"
     case purebasic = "Purebasic"
     case blitzbasic = "Blitzbasic"
+    case visualbasic = "Visual Basic"
 
     public var id: String { rawValue }
 
@@ -160,7 +161,8 @@ private enum FileNameLanguageResolver {
         ([".gd"], .gdscript),
         ([".au3"], .autoit),
         ([".pb", ".pbi"], .purebasic),
-        ([".bb"], .blitzbasic)
+        ([".bb"], .blitzbasic),
+        ([".vb", ".vbs"], .visualbasic)
     ]
 
     static func language(for name: String) -> Language {
