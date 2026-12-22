@@ -269,7 +269,8 @@ public enum LexerDefinitions {
         .aspDefinition,
         .asn1Definition,
         .assemblyDefinition,
-        .avisynthDefinition
+        .avisynthDefinition,
+        .baancDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {
