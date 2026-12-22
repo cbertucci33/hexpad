@@ -454,6 +454,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "//")
     }
 
+    func testHollywoodFixtureTokenizes() throws {
+        try assertTokenizes("""
+        // note
+        If count > 42 Then
+          Print("hi")
+        EndIf
+        """,
+        language: .hollywood,
+        keyword: "If",
+        commentPrefix: "//")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -480,7 +492,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.coffee", .coffeescript), ("Main.es", .escript), ("Main.err", .errorlist),
             ("Main.ansi", .escapeSequenceANSI),
             ("Main.fth", .forth), ("Main.bas", .freebasic),
-            ("Main.gd", .gdscript), ("Main.gui", .gui4cli)
+            ("Main.gd", .gdscript), ("Main.gui", .gui4cli),
+            ("Main.hws", .hollywood)
         ]
 
         for (name, language) in expected {
