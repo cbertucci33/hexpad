@@ -280,6 +280,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: ";")
     }
 
+    func testAutoItFixtureTokenizes() throws {
+        try assertTokenizes("""
+        ; note
+        If count > 42 Then
+          MsgBox(0, "", "hi")
+        EndIf
+        """,
+        language: .autoit,
+        keyword: "If",
+        commentPrefix: ";")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -297,7 +309,7 @@ final class AdditionalLanguageTests: XCTestCase {
             ("main.zig", .zig), ("Main.as", .actionscript),
             ("Main.asn", .asn1),
             ("Main.asp", .asp),
-            ("Main.asm", .assembly)
+            ("Main.asm", .assembly), ("Main.au3", .autoit)
         ]
 
         for (name, language) in expected {
