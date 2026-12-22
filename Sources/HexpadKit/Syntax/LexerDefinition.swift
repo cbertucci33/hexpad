@@ -287,7 +287,8 @@ public enum LexerDefinitions {
         .msdosstyleDefinition,
         .mmixalDefinition,
         .nsisDefinition,
-        .nncrontabDefinition
+        .nncrontabDefinition,
+        .oscriptDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {
