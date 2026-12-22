@@ -69,6 +69,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case scheme = "Scheme"
     case verilog = "Verilog"
     case vhdl = "VHDL"
+    case innosetup = "Inno Setup"
     case mssql = "Microsoft Transact-SQL"
     case tcl = "TCL"
 
@@ -148,7 +149,8 @@ private enum FileNameLanguageResolver {
         ([".v"], .verilog),
         ([".vhd", ".vhdl"], .vhdl),
         ([".tsql"], .mssql),
-        ([".tcl"], .tcl)
+        ([".tcl"], .tcl),
+        ([".iss"], .innosetup)
     ]
 
     static func language(for name: String) -> Language {

@@ -159,7 +159,7 @@ final class LexerDefinitionMetadataTests: XCTestCase {
             .objectivec: [paren, square, curly, angle], .pascal: [paren, square], .ada: [paren],
             .diff: [], .properties: [], .dLanguage: allThree, .fortran: [paren, square], .lisp: [paren, square],
             .scheme: [paren, square], .verilog: allThree, .vhdl: [paren], .mssql: allThree,
-            .tcl: allThree
+            .tcl: allThree, .innosetup: allThree
         ]
     }
 
