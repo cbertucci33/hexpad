@@ -736,6 +736,17 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "#")
     }
 
+    func testTeXFixtureTokenizes() throws {
+        try assertTokenizes("""
+        % note
+        \\begin{demo}
+        "hi" 42
+        """,
+        language: .tex,
+        keyword: "\\begin",
+        commentPrefix: "%")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -777,7 +788,7 @@ final class AdditionalLanguageTests: XCTestCase {
             "Main.sas", .sas),
             ("Main.st", .smalltalk), ("Main.sp", .spice),
             ("Main.stx", .structuredtext),
-            ("Main.tcl", .tcl)
+            ("Main.tcl", .tcl), ("Main.sty", .tex)
         ]
 
         for (name, language) in expected {
