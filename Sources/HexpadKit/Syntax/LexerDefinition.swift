@@ -259,7 +259,8 @@ public enum LexerDefinitions {
         .mssqlDefinition,
         .tclDefinition,
         .innosetupDefinition,
-        .actionscriptDefinition
+        .actionscriptDefinition,
+        .gdscriptDefinition
     ]
 
     private static let byLanguage: [Language: LexerDefinition] = {

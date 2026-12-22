@@ -73,6 +73,7 @@ public enum Language: String, CaseIterable, Identifiable {
     case actionscript = "ActionScript"
     case mssql = "Microsoft Transact-SQL"
     case tcl = "TCL"
+    case gdscript = "GDScript"
 
     public var id: String { rawValue }
 
@@ -152,7 +153,8 @@ private enum FileNameLanguageResolver {
         ([".tsql"], .mssql),
         ([".tcl"], .tcl),
         ([".iss"], .innosetup),
-        ([".as"], .actionscript)
+        ([".as"], .actionscript),
+        ([".gd"], .gdscript)
     ]
 
     static func language(for name: String) -> Language {
