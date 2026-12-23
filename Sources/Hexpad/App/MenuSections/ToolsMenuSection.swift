@@ -17,6 +17,7 @@ extension HexpadAppDelegate {
         toolsMenu.addItem(makeTransformMenu(commands: toolCommands))
         toolsMenu.addItem(.separator())
         toolsMenu.addItem(makeMonitorFileItem())
+        toolsMenu.addItem(makeCompareFilesItem())
         toolsMenu.addItem(makeDocumentSummaryItem())
         return toolsMenu
     }
@@ -105,6 +106,14 @@ extension HexpadAppDelegate {
                                          keyEquivalent: "")
         monitorFileItem.target = nil
         return monitorFileItem
+    }
+
+    private func makeCompareFilesItem() -> NSMenuItem {
+        let item = NSMenuItem(title: "Compare Files…",
+                              action: #selector(MainWindowController.compareWithFile(_:)),
+                              keyEquivalent: "")
+        item.target = nil
+        return item
     }
 
     private func makeDocumentSummaryItem() -> NSMenuItem {

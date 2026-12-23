@@ -151,6 +151,9 @@ extension MainWindowController: NSMenuItemValidation {
             menuItem.state = isCSVTableVisible ? .on : .off
             return canShowCSVTable()
         }
+        if menuItem.action == NSSelectorFromString("compareWithFile:") {
+            return canCompareDocument()
+        }
         if let result = validateMacroAndSearchActions(menuItem) { return result }
         if let result = validateFoldAndFileActions(menuItem) { return result }
         return nil
