@@ -154,6 +154,9 @@ extension MainWindowController: NSMenuItemValidation {
         if menuItem.action == NSSelectorFromString("showSnippetManager:") {
             return canShowSnippetManager()
         }
+        if menuItem.action == NSSelectorFromString("compareWithFile:") {
+            return canCompareDocument()
+        }
         if let result = validateMacroAndSearchActions(menuItem) { return result }
         if let result = validateFoldAndFileActions(menuItem) { return result }
         return nil

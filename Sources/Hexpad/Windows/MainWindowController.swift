@@ -103,6 +103,7 @@ class MainWindowController: NSViewController {
     var markdownPreviewRefreshWorkItem: DispatchWorkItem?
     var csvTableController: CSVTableWindowController?
     var csvTableRefreshWorkItem: DispatchWorkItem?
+    var compareWindowController: CompareWindowController?
     var textSelectionObserver: NSObjectProtocol?
 
     // Syntax highlighting pipeline: one sparse token cache for the selected
