@@ -109,11 +109,8 @@ extension HexpadAppDelegate {
 
     /// The Function List / Document List items and Folder as Workspace.
     private func addPanelItems(to viewMenu: NSMenu) {
-        // Notepad++ toggles the Function List with Ctrl+F12; the macOS
-        // convention is the same chord with Command. F12 alone is left to the
-        // system (Mission Control/Launchpad on some setups). The item is
-        // nil-targeted so MainWindowController validates it against the open
-        // document and can check it while the panel is visible.
+        // Notepad++ toggles the Function List with Ctrl+F12; macOS uses the
+        // same chord with Command. Nil-targeted so the controller validates it.
         let functionListItem = NSMenuItem(title: "Function List",
                                           action: #selector(MainWindowController.toggleFunctionList(_:)),
                                           keyEquivalent: "\u{F70F}")
@@ -127,6 +124,9 @@ extension HexpadAppDelegate {
             action: #selector(MainWindowController.toggleFloatingFunctionList(_:)),
             keyEquivalent: "")
         floatingFunctionListItem.target = nil
+        let markdownPreviewItem = NSMenuItem(title: "Preview Markdown", action: nil, keyEquivalent: "")
+        markdownPreviewItem.action = #selector(MainWindowController.toggleMarkdownPreview(_:))
+        markdownPreviewItem.target = nil
         // View > Document List (N++ panel listing every open document).
         let documentListItem = NSMenuItem(title: "Document List",
                                           action: #selector(MainWindowController.toggleDocumentList(_:)),
@@ -135,10 +135,10 @@ extension HexpadAppDelegate {
         viewMenu.addItem(documentListItem)
         viewMenu.addItem(functionListItem)
         viewMenu.addItem(floatingFunctionListItem)
-        // Wave 6: Folder as Workspace's toggle. The panel itself shipped earlier
-        // (openFolderAsWorkspace), but the View menu had no on/off item. Check-
-        // marked like Document Map; checkmark + enablement come from validation
-        // reading the live panel visibility.
+        viewMenu.addItem(markdownPreviewItem)
+        // Wave 6: Folder as Workspace's toggle. It is checkmarked like Document
+        // Map; checkmark + enablement come from validation reading the live
+        // panel visibility.
         let workspaceItem = NSMenuItem(title: "Folder as Workspace",
                                        action: #selector(MainWindowController.toggleWorkspacePanel(_:)),
                                        keyEquivalent: "")

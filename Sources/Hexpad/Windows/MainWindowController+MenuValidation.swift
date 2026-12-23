@@ -104,6 +104,9 @@ extension MainWindowController: NSMenuItemValidation {
         case NSSelectorFromString("toggleDocumentList:"):
             menuItem.state = isDocumentListVisible ? .on : .off
             return true
+        case NSSelectorFromString("toggleMarkdownPreview:"):
+            menuItem.state = isMarkdownPreviewVisible ? .on : .off
+            return canPreviewMarkdown()
         case NSSelectorFromString("toggleWorkspacePanel:"):
             menuItem.state = isWorkspacePanelVisible() ? .on : .off
             return true

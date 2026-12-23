@@ -20,6 +20,7 @@ targets:
         product: HexpadKit
       - package: Sparkle
         product: Sparkle
+      - sdk: WebKit.framework
     settings:
       base:
         SWIFT_VERSION: "5.10"

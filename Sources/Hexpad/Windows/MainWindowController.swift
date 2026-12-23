@@ -91,11 +91,13 @@ class MainWindowController: NSViewController {
     var isPropagatingScroll = false
 
     var functionListController: FunctionListWindowController?
+    var markdownPreviewController: MarkdownPreviewWindowController?
     var functionListSidebar: FunctionListSidebarView?
     var dockedFunctionListVisible = false
     var documentListController: DocumentListWindowController?
     var workspacePanelController: WorkspacePanelController?
     var functionListRefreshWorkItem: DispatchWorkItem?
+    var markdownPreviewRefreshWorkItem: DispatchWorkItem?
     var textSelectionObserver: NSObjectProtocol?
 
     // Syntax highlighting pipeline: one sparse token cache for the selected

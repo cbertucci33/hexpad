@@ -234,6 +234,10 @@ extension MainWindowController {
         // typing and programmatic edits keep it live.
         scheduleFunctionListUpdate()
 
+        // The Markdown preview renders the same buffer; debounce it the same
+        // way so a keystroke burst costs one re-render, not one per character.
+        scheduleMarkdownPreviewUpdate()
+
         // Typing posts this notice from textDidChange after it has already
         // incrementally re-highlighted and refreshed the chrome. Handling it
         // again here would tokenize the same edit twice and refresh the tab
