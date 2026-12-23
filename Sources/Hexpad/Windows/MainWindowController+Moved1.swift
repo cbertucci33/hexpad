@@ -234,6 +234,7 @@ extension MainWindowController {
         // typing and programmatic edits keep it live.
         scheduleFunctionListUpdate()
         scheduleJSONTreeUpdate()
+        scheduleCSVTableUpdate()
 
         // The Markdown preview renders the same buffer; debounce it the same
         // way so a keystroke burst costs one re-render, not one per character.

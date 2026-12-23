@@ -100,6 +100,8 @@ class MainWindowController: NSViewController {
     var jsonTreeController: JSONTreeWindowController?
     var jsonTreeRefreshWorkItem: DispatchWorkItem?
     var markdownPreviewRefreshWorkItem: DispatchWorkItem?
+    var csvTableController: CSVTableWindowController?
+    var csvTableRefreshWorkItem: DispatchWorkItem?
     var textSelectionObserver: NSObjectProtocol?
 
     // Syntax highlighting pipeline: one sparse token cache for the selected

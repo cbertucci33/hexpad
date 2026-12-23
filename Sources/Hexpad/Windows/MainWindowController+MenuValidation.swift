@@ -147,6 +147,10 @@ extension MainWindowController: NSMenuItemValidation {
             menuItem.state = isJSONTreeVisible ? .on : .off
             return canShowJSONTree()
         }
+        if menuItem.action == NSSelectorFromString("toggleCSVTable:") {
+            menuItem.state = isCSVTableVisible ? .on : .off
+            return canShowCSVTable()
+        }
         if let result = validateMacroAndSearchActions(menuItem) { return result }
         if let result = validateFoldAndFileActions(menuItem) { return result }
         return nil
