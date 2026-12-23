@@ -55,6 +55,9 @@ extension MainWindowController {
             applyCaretPreferenceChanges(from: previous, to: pane.editor)
             applySpellCheckPreferenceChanges(from: previous, to: pane.editor)
         }
+        if previous.spellCheckMode != preferences.spellCheckMode {
+            refreshSpellCheck()
+        }
     }
 
     private func applySymbolPreferenceChanges(from previous: Preferences, to editor: EditorContainer) {
@@ -247,6 +250,7 @@ extension MainWindowController {
         scheduleMarkdownPreviewUpdate()
         scheduleLineFilterUpdate()
         scheduleDiagnosticsUpdate()
+        scheduleSpellCheckRefresh()
 
         // Typing posts this notice from textDidChange after it has already
         // incrementally re-highlighted and refreshed the chrome. Handling it

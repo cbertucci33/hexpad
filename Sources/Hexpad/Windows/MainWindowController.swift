@@ -113,6 +113,7 @@ class MainWindowController: NSViewController {
     var compareWindowController: CompareWindowController?
     var lineFilterController: LineFilterWindowController?
     var lineFilterRefreshWorkItem: DispatchWorkItem?
+    var spellCheckRefreshWorkItem: DispatchWorkItem?
     var documentDiagnostics: [Diagnostic] = []
     var diagnosticsRefreshWorkItem: DispatchWorkItem?
     var textSelectionObserver: NSObjectProtocol?

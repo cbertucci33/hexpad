@@ -36,5 +36,6 @@ extension MainWindowController {
         if let doc = tabStore.selectedDocument {
             rehighlightAll(in: activePane.editor, document: doc)
         }
+        refreshSpellCheck()
     }
 }
