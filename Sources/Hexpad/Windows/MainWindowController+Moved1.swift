@@ -239,6 +239,7 @@ extension MainWindowController {
         // The Markdown preview renders the same buffer; debounce it the same
         // way so a keystroke burst costs one re-render, not one per character.
         scheduleMarkdownPreviewUpdate()
+        scheduleLineFilterUpdate()
 
         // Typing posts this notice from textDidChange after it has already
         // incrementally re-highlighted and refreshed the chrome. Handling it
