@@ -5,6 +5,7 @@ extension HexpadAppDelegate {
     func makeSearchMenu() -> NSMenu {
         let searchMenu = NSMenu(title: "Search")
         addFindItems(to: searchMenu)
+        addMultiTermSearchItems(to: searchMenu)
         addSelectAndFindItems(to: searchMenu)
         addIncrementalSearchItem(to: searchMenu)
         addOverwriteItem(to: searchMenu)
@@ -34,6 +35,24 @@ extension HexpadAppDelegate {
         searchMenu.addItem(findInDocItem)
         searchMenu.addItem(findNextItem)
         searchMenu.addItem(findPrevItem)
+    }
+
+    /// Search > Multi-Term Search… / Line Filter…. Both open the same
+    /// non-modal panel, which filters the selected document by the query's
+    /// included and excluded terms. Nil-targeted so the focused window's
+    /// controller owns the panel and its validation.
+    private func addMultiTermSearchItems(to searchMenu: NSMenu) {
+        let multiTermItem = NSMenuItem(title: "Multi-Term Search…",
+                                       action: #selector(MainWindowController.showLineFilter(_:)),
+                                       keyEquivalent: "")
+        multiTermItem.target = nil
+        let lineFilterItem = NSMenuItem(title: "Line Filter…",
+                                        action: #selector(MainWindowController.showLineFilter(_:)),
+                                        keyEquivalent: "")
+        lineFilterItem.target = nil
+        searchMenu.addItem(multiTermItem)
+        searchMenu.addItem(lineFilterItem)
+        searchMenu.addItem(.separator())
     }
 
     /// N++ Select and Find / Find (Volatile). No chords: N++ assigns none,

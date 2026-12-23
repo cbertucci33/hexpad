@@ -104,6 +104,8 @@ class MainWindowController: NSViewController {
     var csvTableController: CSVTableWindowController?
     var csvTableRefreshWorkItem: DispatchWorkItem?
     var compareWindowController: CompareWindowController?
+    var lineFilterController: LineFilterWindowController?
+    var lineFilterRefreshWorkItem: DispatchWorkItem?
     var textSelectionObserver: NSObjectProtocol?
 
     // Syntax highlighting pipeline: one sparse token cache for the selected
