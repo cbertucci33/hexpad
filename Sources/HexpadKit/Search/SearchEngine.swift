@@ -24,6 +24,16 @@ public struct SearchMatch {
     public let text: String
 }
 
+/// Error thrown by ``SearchEngine/compileRegex(pattern:options:)`` when the
+/// effective pattern cannot be compiled as a regular expression.
+public struct RegexCompileError: Error, Equatable {
+    public let message: String
+
+    public init(message: String) {
+        self.message = message
+    }
+}
+
 /// Search engine for document and file operations
 public final class SearchEngine {
 
@@ -88,6 +98,20 @@ public final class SearchEngine {
     public static func isValidRegex(_ pattern: String) -> Bool {
         guard !pattern.isEmpty else { return true }
         return (try? NSRegularExpression(pattern: pattern)) != nil
+    }
+
+    /// Compiles the effective regex for `pattern` + `options` (the same
+    /// escaping, whole-word wrapping and flags `search` uses) and reports
+    /// failures as ``RegexCompileError`` instead of falling back to literal.
+    public static func compileRegex(pattern: String,
+                                    options: SearchOptions) throws -> NSRegularExpression {
+        let effectivePattern = regexPattern(for: pattern, options: options)
+        let effectiveOptions = regexOptions(for: options)
+        do {
+            return try NSRegularExpression(pattern: effectivePattern, options: effectiveOptions)
+        } catch {
+            throw RegexCompileError(message: error.localizedDescription)
+        }
     }
 
     /// Search text for matches.
