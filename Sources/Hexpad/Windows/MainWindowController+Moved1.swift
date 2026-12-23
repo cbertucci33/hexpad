@@ -234,6 +234,7 @@ extension MainWindowController {
         // typing and programmatic edits keep it live.
         scheduleFunctionListUpdate()
         scheduleJSONTreeUpdate()
+        scheduleCSVTableUpdate()
 
         // Typing posts this notice from textDidChange after it has already
         // incrementally re-highlighted and refreshed the chrome. Handling it

@@ -11,6 +11,7 @@ extension HexpadAppDelegate {
         addHashToolItems(to: toolsMenu, commands: toolCommands)
         toolsMenu.addItem(.separator())
         toolsMenu.addItem(makeJSONSubmenuItem(commands: toolCommands))
+        toolsMenu.addItem(makeCSVTableItem())
         toolsMenu.addItem(makeDateTimeSubmenuItem(commands: toolCommands))
         toolsMenu.addItem(.separator())
         toolsMenu.addItem(makeTransformMenu(commands: toolCommands))
@@ -62,6 +63,16 @@ extension HexpadAppDelegate {
         let jsonItem = NSMenuItem(title: "JSON", action: nil, keyEquivalent: "")
         jsonItem.submenu = jsonMenu
         return jsonItem
+    }
+
+    private func makeCSVTableItem() -> NSMenuItem {
+        // Top-level like Monitor File: the controller owns both the checkmark
+        // and the CSV/TSV applicability check.
+        let csvTableItem = NSMenuItem(title: "CSV Table View",
+                                      action: #selector(MainWindowController.toggleCSVTable(_:)),
+                                      keyEquivalent: "")
+        csvTableItem.target = nil
+        return csvTableItem
     }
 
     private func makeDateTimeSubmenuItem(commands: [EditorCommand]) -> NSMenuItem {
