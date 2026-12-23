@@ -11,6 +11,14 @@ class StatusBar: NSView {
     private var languageLabel: NSTextField?
     private var lengthLabel: NSTextField?
     private var linesLabel: NSTextField?
+    private var diagnosticsLabel: NSTextField?
+
+    /// Number of diagnostics reported for the selected document. The label is
+    /// created in `setupUI`, so the initial value is already on screen; later
+    /// assignments update it in place.
+    var diagnosticsCount: Int = 0 {
+        didSet { diagnosticsLabel?.stringValue = "issues : \(diagnosticsCount)" }
+    }
 
     /// Fired when the user clicks the INS/OVR field. The window controller
     /// flips overwrite mode on the focused editor and refreshes this bar.
@@ -161,6 +169,16 @@ class StatusBar: NSView {
         addSubview(lines)
         linesLabel = lines
 
+        let diagnostics = NSTextField(labelWithString: "issues : 0")
+        configure(diagnostics, originX: 726, width: 70,
+                  accessibility: "Diagnostics")
+        addSubview(diagnostics)
+        diagnosticsLabel = diagnostics
+
+        setupSeparator()
+    }
+
+    private func setupSeparator() {
         let separator = NSView(frame: .zero)
         separator.wantsLayer = true
         separator.layer?.backgroundColor = ChromeColor.cgColor(.separatorColor,
@@ -198,10 +216,12 @@ class StatusBar: NSView {
             (334, 70),  // encoding
             (412, 100), // language
             (520, 110), // length
-            (638, 80)   // lines
+            (638, 80),  // lines
+            (726, 70)   // diagnostics
         ]
         let labels: [NSTextField?] = [positionLabel, modeLabel, selectionLabel, eolLabel,
-                                      encodingLabel, languageLabel, lengthLabel, linesLabel]
+                                      encodingLabel, languageLabel, lengthLabel, linesLabel,
+                                      diagnosticsLabel]
         for (label, geometry) in zip(labels, labelFrames) {
             label?.frame = NSRect(x: geometry.0, y: labelY,
                                   width: geometry.1, height: labelHeight)

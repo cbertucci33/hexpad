@@ -112,6 +112,8 @@ class MainWindowController: NSViewController {
     var compareWindowController: CompareWindowController?
     var lineFilterController: LineFilterWindowController?
     var lineFilterRefreshWorkItem: DispatchWorkItem?
+    var documentDiagnostics: [Diagnostic] = []
+    var diagnosticsRefreshWorkItem: DispatchWorkItem?
     var textSelectionObserver: NSObjectProtocol?
 
     // Syntax highlighting pipeline: one sparse token cache for the selected

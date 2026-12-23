@@ -246,6 +246,7 @@ extension MainWindowController {
         // way so a keystroke burst costs one re-render, not one per character.
         scheduleMarkdownPreviewUpdate()
         scheduleLineFilterUpdate()
+        scheduleDiagnosticsUpdate()
 
         // Typing posts this notice from textDidChange after it has already
         // incrementally re-highlighted and refreshed the chrome. Handling it

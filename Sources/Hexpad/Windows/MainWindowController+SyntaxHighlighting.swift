@@ -233,5 +233,6 @@ extension MainWindowController {
         guard let status = statusBar, let editor = editorContainer else { return }
         let doc = tabStore.selectedDocument
         status.update(with: doc, textView: editor.textView)
+        status.diagnosticsCount = documentDiagnostics.count
     }
 }
