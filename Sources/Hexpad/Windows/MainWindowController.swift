@@ -99,6 +99,7 @@ class MainWindowController: NSViewController {
     var functionListRefreshWorkItem: DispatchWorkItem?
     var jsonTreeController: JSONTreeWindowController?
     var snippetManagerController: SnippetManagerWindowController?
+    var regexTesterController: RegexTesterWindowController?
     var jsonTreeRefreshWorkItem: DispatchWorkItem?
     var markdownPreviewRefreshWorkItem: DispatchWorkItem?
     var csvTableController: CSVTableWindowController?

@@ -20,6 +20,7 @@ extension HexpadAppDelegate {
         toolsMenu.addItem(makeCompareFilesItem())
         toolsMenu.addItem(makeDocumentSummaryItem())
         toolsMenu.addItem(makeSnippetManagerItem())
+        toolsMenu.addItem(makeRegexTesterItem())
         return toolsMenu
     }
 
@@ -135,6 +136,14 @@ extension HexpadAppDelegate {
                                      keyEquivalent: "")
         snippetItem.target = nil
         return snippetItem
+    }
+
+    private func makeRegexTesterItem() -> NSMenuItem {
+        let item = NSMenuItem(title: "Regex Tester…",
+                              action: #selector(MainWindowController.showRegexTester(_:)),
+                              keyEquivalent: "")
+        item.target = nil
+        return item
     }
 
     /// Builds the nil-targeted Transform submenu from the registered commands.
