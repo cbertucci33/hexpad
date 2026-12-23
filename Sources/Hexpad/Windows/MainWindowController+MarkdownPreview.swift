@@ -19,6 +19,10 @@ extension MainWindowController {
         if isMarkdownPreviewVisible {
             markdownPreviewRefreshWorkItem?.cancel()
             markdownPreviewRefreshWorkItem = nil
+            if let observer = markdownPreviewScrollObserver {
+                NotificationCenter.default.removeObserver(observer)
+                markdownPreviewScrollObserver = nil
+            }
             markdownPreviewController?.closePanel()
             return
         }
@@ -28,6 +32,17 @@ extension MainWindowController {
         controller.update(document: tabStore.selectedDocument)
         controller.showWindow(nil)
         controller.window?.makeKeyAndOrderFront(nil)
+        if markdownPreviewScrollObserver == nil,
+           let contentView = editorContainer?.textView.enclosingScrollView?.contentView {
+            markdownPreviewScrollObserver = NotificationCenter.default.addObserver(
+                forName: NSView.boundsDidChangeNotification,
+                object: contentView,
+                queue: .main
+            ) { [weak self] _ in
+                self?.syncMarkdownPreviewToEditor()
+            }
+        }
+        syncMarkdownPreviewToEditor()
     }
 
     /// Coalesces preview rebuilds during a typing burst, like the Function
@@ -49,5 +64,24 @@ extension MainWindowController {
         markdownPreviewRefreshWorkItem = nil
         guard isMarkdownPreviewVisible else { return }
         markdownPreviewController?.update(document: tabStore.selectedDocument)
+        syncMarkdownPreviewToEditor()
+    }
+
+    func topVisibleSourceLine() -> Int? {
+        guard let textView = editorContainer?.textView,
+              let layoutManager = textView.layoutManager,
+              let textContainer = textView.textContainer else { return nil }
+        let visibleRect = textView.visibleRect
+        let point = NSPoint(x: 0, y: visibleRect.minY + 1)
+        let glyphIndex = layoutManager.glyphIndex(for: point, in: textContainer)
+        let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
+        return LineIndex(textView.string).line(of: charIndex)
+    }
+
+    func syncMarkdownPreviewToEditor() {
+        guard isMarkdownPreviewVisible else { return }
+        if let line = topVisibleSourceLine() {
+            markdownPreviewController?.scrollToSourceLine(line)
+        }
     }
 }

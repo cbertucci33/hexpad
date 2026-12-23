@@ -107,6 +107,7 @@ class MainWindowController: NSViewController {
     var regexTesterController: RegexTesterWindowController?
     var jsonTreeRefreshWorkItem: DispatchWorkItem?
     var markdownPreviewRefreshWorkItem: DispatchWorkItem?
+    var markdownPreviewScrollObserver: NSObjectProtocol?
     var csvTableController: CSVTableWindowController?
     var csvTableRefreshWorkItem: DispatchWorkItem?
     var compareWindowController: CompareWindowController?
@@ -168,6 +169,9 @@ class MainWindowController: NSViewController {
             NotificationCenter.default.removeObserver(observer)
         }
         if let observer = windowModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = markdownPreviewScrollObserver {
             NotificationCenter.default.removeObserver(observer)
         }
     }

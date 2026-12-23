@@ -13,6 +13,8 @@ import WebKit
 final class MarkdownPreviewWindowController: NSWindowController, WKNavigationDelegate {
 
     private let webView: WKWebView
+    private var headings: [MarkdownHeading] = []
+    private var pendingScrollAnchor: String?
 
     init() {
         let configuration = WKWebViewConfiguration()
@@ -46,15 +48,35 @@ final class MarkdownPreviewWindowController: NSWindowController, WKNavigationDel
     /// oversized document gets a short message instead of a partial render.
     func update(document: DocumentModel?) {
         guard let document, Language(rawValue: document.language) == .markdown else {
+            headings = []
             webView.loadHTMLString("", baseURL: nil)
             return
         }
 
         let rendered = MarkdownRenderer.render(document.text)
+        headings = rendered.headings
         if rendered.isTruncated {
             loadHTML("<p>Preview truncated: document is too large.</p>")
         } else {
             loadHTML(rendered.html)
+        }
+    }
+
+    func scrollToSourceLine(_ line: Int) {
+        guard let anchor = MarkdownAnchorMap.anchorID(forLine: line, headings: headings) else { return }
+        pendingScrollAnchor = anchor
+        scrollToAnchor(anchor)
+    }
+
+    private func scrollToAnchor(_ anchor: String) {
+        guard let data = try? JSONSerialization.data(withJSONObject: anchor, options: .fragmentsAllowed),
+              let quoted = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("document.getElementById(\(quoted))?.scrollIntoView({block:\"start\"})")
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if let anchor = pendingScrollAnchor {
+            scrollToAnchor(anchor)
         }
     }
 
