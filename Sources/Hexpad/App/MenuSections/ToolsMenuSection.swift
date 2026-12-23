@@ -8,7 +8,18 @@ extension HexpadAppDelegate {
         // controller owns the no-document validation.
         let toolsMenu = NSMenu(title: "Tools")
         let toolCommands = CommandRegistry.default.toolCommands
-        for command in toolCommands where command.identifier.hasPrefix("hash-") {
+        addHashToolItems(to: toolsMenu, commands: toolCommands)
+        toolsMenu.addItem(.separator())
+        toolsMenu.addItem(makeJSONSubmenuItem(commands: toolCommands))
+        toolsMenu.addItem(makeDateTimeSubmenuItem(commands: toolCommands))
+        toolsMenu.addItem(.separator())
+        toolsMenu.addItem(makeMonitorFileItem())
+        toolsMenu.addItem(makeDocumentSummaryItem())
+        return toolsMenu
+    }
+
+    private func addHashToolItems(to toolsMenu: NSMenu, commands: [EditorCommand]) {
+        for command in commands where command.identifier.hasPrefix("hash-") {
             let item = NSMenuItem(title: command.title,
                                   action: #selector(MainWindowController.performCommand(withIdentifier:)),
                                   keyEquivalent: "")
@@ -20,10 +31,35 @@ extension HexpadAppDelegate {
             }
             toolsMenu.addItem(item)
         }
-        toolsMenu.addItem(.separator())
+    }
 
+    private func makeJSONSubmenuItem(commands: [EditorCommand]) -> NSMenuItem {
+        let jsonMenu = NSMenu(title: "JSON")
+        for command in commands where command.identifier.hasPrefix("json-") {
+            let item = NSMenuItem(title: command.title,
+                                  action: #selector(MainWindowController.performCommand(withIdentifier:)),
+                                  keyEquivalent: "")
+            item.target = nil
+            item.representedObject = command.identifier
+            if let binding = KeybindingStore.resolvedBinding(for: command.identifier) {
+                item.keyEquivalent = binding.keyEquivalent
+                item.keyEquivalentModifierMask = binding.modifierMask
+            }
+            jsonMenu.addItem(item)
+        }
+        let validateJSONItem = NSMenuItem(title: "Validate JSON",
+                                          action: #selector(MainWindowController.validateJSONDocument(_:)),
+                                          keyEquivalent: "")
+        validateJSONItem.target = nil
+        jsonMenu.addItem(validateJSONItem)
+        let jsonItem = NSMenuItem(title: "JSON", action: nil, keyEquivalent: "")
+        jsonItem.submenu = jsonMenu
+        return jsonItem
+    }
+
+    private func makeDateTimeSubmenuItem(commands: [EditorCommand]) -> NSMenuItem {
         let dateTimeMenu = NSMenu(title: "Insert Date/Time")
-        for command in toolCommands where command.identifier.hasPrefix("insert-") {
+        for command in commands where command.identifier.hasPrefix("insert-") {
             let item = NSMenuItem(title: command.title,
                                   action: #selector(MainWindowController.performCommand(withIdentifier:)),
                                   keyEquivalent: "")
@@ -37,9 +73,10 @@ extension HexpadAppDelegate {
         }
         let dateTimeItem = NSMenuItem(title: "Insert Date/Time", action: nil, keyEquivalent: "")
         dateTimeItem.submenu = dateTimeMenu
-        toolsMenu.addItem(dateTimeItem)
+        return dateTimeItem
+    }
 
-        toolsMenu.addItem(.separator())
+    private func makeMonitorFileItem() -> NSMenuItem {
         // V19g: per-document tail -f, the single monitoring surface. (The old
         // View > Monitoring watcher opt-out was removed: it contradicted this
         // toggle and could silently defeat it.) Checkmarked and nil-targeted so
@@ -49,15 +86,16 @@ extension HexpadAppDelegate {
                                          action: #selector(MainWindowController.toggleFileMonitoring(_:)),
                                          keyEquivalent: "")
         monitorFileItem.target = nil
-        toolsMenu.addItem(monitorFileItem)
+        return monitorFileItem
+    }
 
+    private func makeDocumentSummaryItem() -> NSMenuItem {
         // Document statistics live here. The HIG ellipsis marks an item
         // that opens a window; the dialog title is "Document Summary".
         let documentSummaryItem = NSMenuItem(title: "Document Summary…",
                                              action: #selector(MainWindowController.showSummary(_:)),
                                              keyEquivalent: "")
         documentSummaryItem.target = nil
-        toolsMenu.addItem(documentSummaryItem)
-        return toolsMenu
+        return documentSummaryItem
     }
 }

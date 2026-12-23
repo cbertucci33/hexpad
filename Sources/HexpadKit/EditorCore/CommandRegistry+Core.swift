@@ -2,11 +2,32 @@ import Foundation
 
 extension CommandRegistry {
     public static func defaultToolCommands(now: @escaping () -> Date = Date.init) -> [EditorCommand] {
-        hashToolCommands() + dateToolCommands(now: now)
+        hashToolCommands() + jsonToolCommands() + dateToolCommands(now: now)
     }
 
     private static func hashToolCommands() -> [EditorCommand] {
         hashDigestCommands() + hashPerLineCommands()
+    }
+
+    private static func jsonToolCommands() -> [EditorCommand] {
+        [
+            EditorCommand(
+                identifier: "json-format",
+                title: "Format JSON",
+                execute: { text, selection in
+                    JSONCommandOps.format(text: text, selection: selection)
+                },
+                applicability: { _ in true }
+            ),
+            EditorCommand(
+                identifier: "json-minify",
+                title: "Minify JSON",
+                execute: { text, selection in
+                    JSONCommandOps.minify(text: text, selection: selection)
+                },
+                applicability: { _ in true }
+            )
+        ]
     }
 
     private static func hashDigestCommands() -> [EditorCommand] {
