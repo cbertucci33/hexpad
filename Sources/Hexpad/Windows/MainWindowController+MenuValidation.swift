@@ -140,6 +140,10 @@ extension MainWindowController: NSMenuItemValidation {
     }
 
     func validateDocumentActions(_ menuItem: NSMenuItem) -> Bool? {
+        if menuItem.action == NSSelectorFromString("toggleJSONTree:") {
+            menuItem.state = isJSONTreeVisible ? .on : .off
+            return canShowJSONTree()
+        }
         if let result = validateMacroAndSearchActions(menuItem) { return result }
         if let result = validateFoldAndFileActions(menuItem) { return result }
         return nil

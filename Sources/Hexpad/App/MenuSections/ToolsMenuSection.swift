@@ -54,6 +54,11 @@ extension HexpadAppDelegate {
                                           keyEquivalent: "")
         validateJSONItem.target = nil
         jsonMenu.addItem(validateJSONItem)
+        let jsonTreeItem = NSMenuItem(title: "JSON Tree View",
+                                      action: #selector(MainWindowController.toggleJSONTree(_:)),
+                                      keyEquivalent: "")
+        jsonTreeItem.target = nil
+        jsonMenu.addItem(jsonTreeItem)
         let jsonItem = NSMenuItem(title: "JSON", action: nil, keyEquivalent: "")
         jsonItem.submenu = jsonMenu
         return jsonItem

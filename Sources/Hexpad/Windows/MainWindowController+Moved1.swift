@@ -233,6 +233,7 @@ extension MainWindowController {
         // rebuilds here, before the typing-specific early return below, so both
         // typing and programmatic edits keep it live.
         scheduleFunctionListUpdate()
+        scheduleJSONTreeUpdate()
 
         // Typing posts this notice from textDidChange after it has already
         // incrementally re-highlighted and refreshed the chrome. Handling it

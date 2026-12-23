@@ -96,6 +96,8 @@ class MainWindowController: NSViewController {
     var documentListController: DocumentListWindowController?
     var workspacePanelController: WorkspacePanelController?
     var functionListRefreshWorkItem: DispatchWorkItem?
+    var jsonTreeController: JSONTreeWindowController?
+    var jsonTreeRefreshWorkItem: DispatchWorkItem?
     var textSelectionObserver: NSObjectProtocol?
 
     // Syntax highlighting pipeline: one sparse token cache for the selected
