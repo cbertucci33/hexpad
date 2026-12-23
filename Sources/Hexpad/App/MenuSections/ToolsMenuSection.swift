@@ -18,6 +18,7 @@ extension HexpadAppDelegate {
         toolsMenu.addItem(.separator())
         toolsMenu.addItem(makeMonitorFileItem())
         toolsMenu.addItem(makeDocumentSummaryItem())
+        toolsMenu.addItem(makeSnippetManagerItem())
         return toolsMenu
     }
 
@@ -115,6 +116,16 @@ extension HexpadAppDelegate {
                                              keyEquivalent: "")
         documentSummaryItem.target = nil
         return documentSummaryItem
+    }
+
+    private func makeSnippetManagerItem() -> NSMenuItem {
+        // The Snippets manager is document-independent: the controller owns
+        // the action and always validates it.
+        let snippetItem = NSMenuItem(title: "Snippets…",
+                                     action: #selector(MainWindowController.showSnippetManager(_:)),
+                                     keyEquivalent: "")
+        snippetItem.target = nil
+        return snippetItem
     }
 
     /// Builds the nil-targeted Transform submenu from the registered commands.

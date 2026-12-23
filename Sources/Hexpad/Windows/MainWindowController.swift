@@ -98,6 +98,7 @@ class MainWindowController: NSViewController {
     var workspacePanelController: WorkspacePanelController?
     var functionListRefreshWorkItem: DispatchWorkItem?
     var jsonTreeController: JSONTreeWindowController?
+    var snippetManagerController: SnippetManagerWindowController?
     var jsonTreeRefreshWorkItem: DispatchWorkItem?
     var markdownPreviewRefreshWorkItem: DispatchWorkItem?
     var csvTableController: CSVTableWindowController?
