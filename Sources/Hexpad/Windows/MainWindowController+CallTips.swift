@@ -178,6 +178,7 @@ extension MainWindowController {
     func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         if let handled = handleCallTipCommand(selector) { return handled }
         if let handled = handleWordCompletionCommand(selector, in: textView) { return handled }
+        if let handled = handleSnippetCommand(selector, in: textView) { return handled }
 
         if selector == #selector(insertNewline(_:))
             || selector == #selector(insertNewlineIgnoringFieldEditor(_:)) {

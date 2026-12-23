@@ -76,6 +76,11 @@ class MainWindowController: NSViewController {
     var callTipSelectedIndex = 0
     var callTipAnchorRange = NSRange(location: NSNotFound, length: 0)
 
+    // Active snippet placeholder session: absolute document ranges, empty when
+    // no snippet was expanded. Tab walks these in order.
+    var snippetPlaceholderRanges: [NSRange] = []
+    var snippetPlaceholderIndex = 0
+
     var synchronizeScrolling: Bool = {
         UserDefaults.standard.object(forKey: "synchronizeScrolling") == nil
             ? true
