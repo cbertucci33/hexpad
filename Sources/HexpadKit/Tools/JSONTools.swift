@@ -52,8 +52,12 @@ public enum JSONTools {
     }
 
     private static func validationError(from error: Error) -> JSONValidationError {
-        let message = error.localizedDescription
-        let position = parsePosition(from: message)
+        let nsError = error as NSError
+        let raw = (nsError.userInfo["NSDebugDescription"] as? String) ?? error.localizedDescription
+        let position = parsePosition(from: raw)
+        let message = raw.replacingOccurrences(of: #" around line \d+, column \d+\.$"#,
+                                               with: "",
+                                               options: .regularExpression)
         return JSONValidationError(message: message, line: position.line, column: position.column)
     }
 
