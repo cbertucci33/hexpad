@@ -40,6 +40,9 @@ extension HexpadAppDelegate {
         toolsMenu.addItem(dateTimeItem)
 
         toolsMenu.addItem(.separator())
+        toolsMenu.addItem(makeTransformMenu(commands: toolCommands))
+
+        toolsMenu.addItem(.separator())
         // V19g: per-document tail -f, the single monitoring surface. (The old
         // View > Monitoring watcher opt-out was removed: it contradicted this
         // toggle and could silently defeat it.) Checkmarked and nil-targeted so
@@ -59,5 +62,25 @@ extension HexpadAppDelegate {
         documentSummaryItem.target = nil
         toolsMenu.addItem(documentSummaryItem)
         return toolsMenu
+    }
+
+    /// Builds the nil-targeted Transform submenu from the registered commands.
+    private func makeTransformMenu(commands: [EditorCommand]) -> NSMenuItem {
+        let transformMenu = NSMenu(title: "Transform")
+        for command in commands where command.identifier.hasPrefix("transform-") {
+            let item = NSMenuItem(title: command.title,
+                                  action: #selector(MainWindowController.performCommand(withIdentifier:)),
+                                  keyEquivalent: "")
+            item.target = nil
+            item.representedObject = command.identifier
+            if let binding = KeybindingStore.resolvedBinding(for: command.identifier) {
+                item.keyEquivalent = binding.keyEquivalent
+                item.keyEquivalentModifierMask = binding.modifierMask
+            }
+            transformMenu.addItem(item)
+        }
+        let transformItem = NSMenuItem(title: "Transform", action: nil, keyEquivalent: "")
+        transformItem.submenu = transformMenu
+        return transformItem
     }
 }
