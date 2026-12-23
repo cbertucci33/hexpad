@@ -783,6 +783,17 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "%")
     }
 
+    func testTxt2TagsFixtureTokenizes() throws {
+        try assertTokenizes("""
+        % note
+        %!include "hi"
+        42
+        """,
+        language: .txt2tags,
+        keyword: "%!include",
+        commentPrefix: "%")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -827,7 +838,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.tcl", .tcl), ("Main.sty", .tex),
             ("Main.tek", .tektronixhex), (
             "Main.vb", .visualbasic),
-            ("Main.pro", .visualprolog)
+            ("Main.pro", .visualprolog),
+            ("Main.t2t", .txt2tags)
         ]
 
         for (name, language) in expected {

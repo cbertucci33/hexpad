@@ -27,7 +27,7 @@ extension LexerDefinition {
         {
           "name": "comment",
           "patterns": [
-            "(?m)%[^\\n]*"
+            "(?m)%(?!!)[^\\n]*"
           ]
         },
         {
