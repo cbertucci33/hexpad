@@ -13,6 +13,8 @@ extension HexpadAppDelegate {
         toolsMenu.addItem(makeJSONSubmenuItem(commands: toolCommands))
         toolsMenu.addItem(makeDateTimeSubmenuItem(commands: toolCommands))
         toolsMenu.addItem(.separator())
+        toolsMenu.addItem(makeTransformMenu(commands: toolCommands))
+        toolsMenu.addItem(.separator())
         toolsMenu.addItem(makeMonitorFileItem())
         toolsMenu.addItem(makeDocumentSummaryItem())
         return toolsMenu
@@ -97,5 +99,25 @@ extension HexpadAppDelegate {
                                              keyEquivalent: "")
         documentSummaryItem.target = nil
         return documentSummaryItem
+    }
+
+    /// Builds the nil-targeted Transform submenu from the registered commands.
+    private func makeTransformMenu(commands: [EditorCommand]) -> NSMenuItem {
+        let transformMenu = NSMenu(title: "Transform")
+        for command in commands where command.identifier.hasPrefix("transform-") {
+            let item = NSMenuItem(title: command.title,
+                                  action: #selector(MainWindowController.performCommand(withIdentifier:)),
+                                  keyEquivalent: "")
+            item.target = nil
+            item.representedObject = command.identifier
+            if let binding = KeybindingStore.resolvedBinding(for: command.identifier) {
+                item.keyEquivalent = binding.keyEquivalent
+                item.keyEquivalentModifierMask = binding.modifierMask
+            }
+            transformMenu.addItem(item)
+        }
+        let transformItem = NSMenuItem(title: "Transform", action: nil, keyEquivalent: "")
+        transformItem.submenu = transformMenu
+        return transformItem
     }
 }

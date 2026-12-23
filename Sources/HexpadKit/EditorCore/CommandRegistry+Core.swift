@@ -2,7 +2,7 @@ import Foundation
 
 extension CommandRegistry {
     public static func defaultToolCommands(now: @escaping () -> Date = Date.init) -> [EditorCommand] {
-        hashToolCommands() + jsonToolCommands() + dateToolCommands(now: now)
+        hashToolCommands() + jsonToolCommands() + dateToolCommands(now: now) + transformToolCommands()
     }
 
     private static func hashToolCommands() -> [EditorCommand] {
