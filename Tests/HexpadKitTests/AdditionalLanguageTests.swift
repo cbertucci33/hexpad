@@ -771,6 +771,18 @@ final class AdditionalLanguageTests: XCTestCase {
         commentPrefix: "'")
     }
 
+    func testVisualPrologFixtureTokenizes() throws {
+        try assertTokenizes("""
+        % note
+        class test
+          clauses
+            go(42) :- "hi".
+        """,
+        language: .visualprolog,
+        keyword: "class",
+        commentPrefix: "%")
+    }
+
     func testNewFileExtensionsMapToLanguages() {
         let expected: [(String, Language)] = [
             ("script.pl", .perl), ("Module.pm", .perl),
@@ -814,7 +826,8 @@ final class AdditionalLanguageTests: XCTestCase {
             ("Main.stx", .structuredtext),
             ("Main.tcl", .tcl), ("Main.sty", .tex),
             ("Main.tek", .tektronixhex), (
-            "Main.vb", .visualbasic)
+            "Main.vb", .visualbasic),
+            ("Main.pro", .visualprolog)
         ]
 
         for (name, language) in expected {
