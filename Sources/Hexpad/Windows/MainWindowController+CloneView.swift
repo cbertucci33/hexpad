@@ -27,6 +27,7 @@ extension MainWindowController {
             currentLineFrameWidth: preferences.currentLineFrameWidth,
             caretWidth: preferences.caretWidth,
             caretStyle: CaretStyle(rawValue: preferences.caretStyle) ?? .line)
+        editor.textView.isContinuousSpellCheckingEnabled = preferences.spellCheckMode == "all"
     }
     func applyPreferences() {
         for pane in allPanes {

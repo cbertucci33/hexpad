@@ -71,6 +71,9 @@ extension Preferences {
         if CaretStyle(rawValue: caretStyle) == nil {
             caretStyle = Preferences.defaults.caretStyle
         }
+        if !["off", "all", "commentsOnly"].contains(spellCheckMode) {
+            spellCheckMode = "off"
+        }
     }
 
     /// Trims surrounding whitespace and keeps at most two characters.
@@ -96,6 +99,7 @@ extension Preferences {
         case dateFormatString
         case wordCompletionEnabled, wordCompletionMinLength
         case currentLineIndicator, currentLineFrameWidth, caretWidth, caretStyle
+        case spellCheckMode
     }
 
     init(from decoder: Decoder) throws {
@@ -186,5 +190,6 @@ extension Preferences {
             ?? fallback.currentLineFrameWidth
         caretWidth = (try? container.decode(Int.self, forKey: .caretWidth)) ?? fallback.caretWidth
         caretStyle = (try? container.decode(String.self, forKey: .caretStyle)) ?? fallback.caretStyle
+        spellCheckMode = (try? container.decode(String.self, forKey: .spellCheckMode)) ?? fallback.spellCheckMode
     }
 }

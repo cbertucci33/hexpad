@@ -20,6 +20,9 @@ extension MainWindowController: NSMenuItemValidation {
             return canInsertToolOutput()
         case NSSelectorFromString("goToMatchingBrace:"), NSSelectorFromString("selectAllInBetweenBraces:"):
             return editorContainer != nil && (tabStore.selectedDocument?.textStorage.length ?? 0) > 0
+        case NSSelectorFromString("setSpellCheckMode:"):
+            menuItem.state = ((menuItem.representedObject as? String) == preferences.spellCheckMode) ? .on : .off
+            return true
         default:
             return nil
         }
