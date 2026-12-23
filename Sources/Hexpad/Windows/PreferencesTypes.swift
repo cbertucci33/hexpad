@@ -182,6 +182,8 @@ struct Preferences: Codable, Equatable {
     var caretWidth: Int
     /// Drawn caret shape ("Line" or "Block").
     var caretStyle: String
+    /// Spell-check scope: "off", "all", or "commentsOnly".
+    var spellCheckMode: String
 
     init(fontFamily: String = "Menlo",
          fontSize: CGFloat = 13,
@@ -221,7 +223,8 @@ struct Preferences: Codable, Equatable {
          currentLineIndicator: String = CurrentLineIndicator.none.rawValue,
          currentLineFrameWidth: Int = 1,
          caretWidth: Int = 1,
-         caretStyle: String = CaretStyle.line.rawValue) {
+         caretStyle: String = CaretStyle.line.rawValue,
+         spellCheckMode: String = "off") {
         self.fontFamily = fontFamily
         self.fontSize = fontSize
         self.wordWrap = wordWrap
@@ -261,6 +264,7 @@ struct Preferences: Codable, Equatable {
         self.currentLineFrameWidth = currentLineFrameWidth
         self.caretWidth = caretWidth
         self.caretStyle = caretStyle
+        self.spellCheckMode = spellCheckMode
     }
 
     /// The values a fresh install starts with. Tests compare against this, so

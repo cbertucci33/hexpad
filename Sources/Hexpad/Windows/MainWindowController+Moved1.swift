@@ -53,6 +53,7 @@ extension MainWindowController {
             applySymbolPreferenceChanges(from: previous, to: pane.editor)
             applyHighlightPreferenceChanges(from: previous, to: pane.editor)
             applyCaretPreferenceChanges(from: previous, to: pane.editor)
+            applySpellCheckPreferenceChanges(from: previous, to: pane.editor)
         }
     }
 
@@ -84,6 +85,11 @@ extension MainWindowController {
             currentLineFrameWidth: preferences.currentLineFrameWidth,
             caretWidth: preferences.caretWidth,
             caretStyle: CaretStyle(rawValue: preferences.caretStyle) ?? .line)
+    }
+
+    private func applySpellCheckPreferenceChanges(from previous: Preferences, to editor: EditorContainer) {
+        guard previous.spellCheckMode != preferences.spellCheckMode else { return }
+        editor.textView.isContinuousSpellCheckingEnabled = preferences.spellCheckMode == "all"
     }
 
     private func applyThemePreferenceChange(from previous: Preferences) {

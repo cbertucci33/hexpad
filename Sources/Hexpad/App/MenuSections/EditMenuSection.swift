@@ -100,6 +100,7 @@ extension HexpadAppDelegate {
         // Both are stored on the delegate so checkmarks can be refreshed from
         // the controller's tab-switch path as well as from menu validation.
         addReadOnlyItems(to: editMenu)
+        editMenu.addItem(makeSpellingItem())
         return editMenu
     }
 
@@ -273,6 +274,22 @@ extension HexpadAppDelegate {
         }
         bookmarkOpsItem.submenu = bookmarkOpsMenu
         return bookmarkOpsItem
+    }
+
+    /// Edit > Spelling, choosing the global spell-check scope.
+    private func makeSpellingItem() -> NSMenuItem {
+        let spellingItem = NSMenuItem(title: "Spelling", action: nil, keyEquivalent: "")
+        let spellingMenu = NSMenu(title: "Spelling")
+        for (title, mode) in [("Off", "off"), ("All Text", "all"), ("Comments Only", "commentsOnly")] {
+            let item = NSMenuItem(title: title,
+                                  action: #selector(MainWindowController.setSpellCheckMode(_:)),
+                                  keyEquivalent: "")
+            item.target = nil
+            item.representedObject = mode
+            spellingMenu.addItem(item)
+        }
+        spellingItem.submenu = spellingMenu
+        return spellingItem
     }
 
     /// Mirrors the focused document's read-only flag onto both Edit items.
