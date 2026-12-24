@@ -24,6 +24,7 @@ extension HexpadAppDelegate {
         let randomize = ["randomize-line-order"].compactMap { registry.command(for: $0) }
         let localeAscending = ["sort-lines-locale-ascending"].compactMap { registry.command(for: $0) }
         let decimalCommaAscending = ["sort-lines-decimal-comma-ascending"].compactMap { registry.command(for: $0) }
+        let lengthAscending = ["sort-lines-by-length-ascending"].compactMap { registry.command(for: $0) }
         for command in registry.lineOpCommands {
             addItem(for: command)
             if command.identifier == "remove-consecutive-duplicate-lines" {
@@ -37,6 +38,9 @@ extension HexpadAppDelegate {
             }
             if command.identifier == "sort-lines-integer-ascending" {
                 decimalCommaAscending.forEach(addItem(for:))
+            }
+            if command.identifier == "sort-lines-decimal-ascending" {
+                lengthAscending.forEach(addItem(for:))
             }
         }
         return lineOpsMenu
