@@ -1,5 +1,8 @@
 import Foundation
 
+// swiftlint:disable file_length
+// Selection-aware line operations stay together in this file.
+
 extension LineOps {
 
     // MARK: - Selection-aware operations
@@ -280,20 +283,22 @@ extension LineOps {
         return (mutable as String, NSRange(location: start, length: max(0, end - start)))
     }
 
-    /// Toggles a block comment around the lines touched by `selection`.
-    ///
-    /// `open` is placed after the first non-blank line's indentation and
-    /// `close` at the end of the last non-blank line's content, so a multi-line
-    /// block keeps its delimiters on the right lines. Toggling again removes a
-    /// matching outer pair without disturbing nested comments. A blank-only
-    /// selection is left alone, matching ``toggleLineComment(_:selection:prefix:)``.
-    public static func toggleBlockComment(_ text: String,
-                                          selection: NSRange,
-                                          open: String,
-                                          close: String) -> (text: String, selection: NSRange) {
+    private struct BlockCommentTarget {
+        let selection: NSRange
+        let openLocation: Int
+        let closeLocation: Int
+        let openLength: Int
+        let closeLength: Int
+        let isCommented: Bool
+    }
+
+    private static func blockCommentTarget(_ text: String,
+                                           selection: NSRange,
+                                           open: String,
+                                           close: String) -> BlockCommentTarget? {
         let nsText = text as NSString
         let sel = clamped(selection, in: nsText)
-        guard !open.isEmpty, !close.isEmpty else { return (text, sel) }
+        guard !open.isEmpty, !close.isEmpty else { return nil }
 
         let span = selectedLineSpan(sel, in: nsText)
         let lines = lineSpans(in: span, of: nsText)
@@ -312,7 +317,7 @@ extension LineOps {
                             isBlank: content.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         guard let first = infos.first(where: { !$0.isBlank }),
-              let last = infos.last(where: { !$0.isBlank }) else { return (text, sel) }
+              let last = infos.last(where: { !$0.isBlank }) else { return nil }
 
         let firstContent = nsText.substring(with: first.span.content)
         let lastContent = nsText.substring(with: last.span.content)
@@ -320,24 +325,22 @@ extension LineOps {
         let closeLocation = last.span.content.upperBound
         let firstRest = (firstContent as NSString).substring(from: first.indentation)
 
-        // Only a complete outer pair is removed. The overlap guard keeps short
+        // Only a complete outer pair counts. The overlap guard keeps short
         // custom delimiters from producing invalid removal ranges.
         let isCommented = firstRest.hasPrefix(open)
             && (lastContent as NSString).hasSuffix(close)
             && closeLocation - closeLength >= openLocation + openLength
-        let edits: [TextEdit]
-        if isCommented {
-            edits = [
-                TextEdit(location: openLocation, deletedLength: openLength, insertedText: ""),
-                TextEdit(location: closeLocation - closeLength, deletedLength: closeLength, insertedText: "")
-            ]
-        } else {
-            edits = [
-                TextEdit(location: openLocation, deletedLength: 0, insertedText: open),
-                TextEdit(location: closeLocation, deletedLength: 0, insertedText: close)
-            ]
-        }
+        return BlockCommentTarget(selection: sel,
+                                  openLocation: openLocation,
+                                  closeLocation: closeLocation,
+                                  openLength: openLength,
+                                  closeLength: closeLength,
+                                  isCommented: isCommented)
+    }
 
+    private static func applyingBlockCommentEdits(_ edits: [TextEdit],
+                                                  to text: String,
+                                                  selection sel: NSRange) -> (text: String, selection: NSRange) {
         let mutable = NSMutableString(string: text)
         for edit in edits.sorted(by: { $0.location > $1.location }) {
             mutable.replaceCharacters(in: NSRange(location: edit.location, length: edit.deletedLength),
@@ -348,6 +351,59 @@ extension LineOps {
         let start = mapOffset(sel.location, through: edits, shiftInsertionsAtOffset: isCaret)
         let end = mapOffset(sel.location + sel.length, through: edits, shiftInsertionsAtOffset: false)
         return (mutable as String, NSRange(location: start, length: max(0, end - start)))
+    }
+
+    /// Toggles a block comment around the lines touched by `selection`.
+    ///
+    /// `open` is placed after the first non-blank line's indentation and
+    /// `close` at the end of the last non-blank line's content, so a multi-line
+    /// block keeps its delimiters on the right lines. Toggling again removes a
+    /// matching outer pair without disturbing nested comments. A blank-only
+    /// selection is left alone, matching ``toggleLineComment(_:selection:prefix:)``.
+    public static func toggleBlockComment(_ text: String,
+                                          selection: NSRange,
+                                          open: String,
+                                          close: String) -> (text: String, selection: NSRange) {
+        guard let target = blockCommentTarget(text, selection: selection, open: open, close: close) else {
+            let nsText = text as NSString
+            return (text, clamped(selection, in: nsText))
+        }
+        let edits = [
+            TextEdit(location: target.openLocation,
+                     deletedLength: target.isCommented ? target.openLength : 0,
+                     insertedText: target.isCommented ? "" : open),
+            TextEdit(location: target.isCommented
+                        ? target.closeLocation - target.closeLength
+                        : target.closeLocation,
+                     deletedLength: target.isCommented ? target.closeLength : 0,
+                     insertedText: target.isCommented ? "" : close)
+        ]
+        return applyingBlockCommentEdits(edits, to: text, selection: target.selection)
+    }
+
+    /// Removes a block comment around the lines touched by `selection`.
+    ///
+    /// Matches Notepad++ "Block Uncomment": when the first and last non-blank
+    /// lines carry `open` and `close`, that outer pair is removed; text without
+    /// a complete outer pair is left unchanged.
+    public static func uncommentBlockComment(_ text: String,
+                                             selection: NSRange,
+                                             open: String,
+                                             close: String) -> (text: String, selection: NSRange) {
+        guard let target = blockCommentTarget(text, selection: selection, open: open, close: close),
+              target.isCommented else {
+            let nsText = text as NSString
+            return (text, clamped(selection, in: nsText))
+        }
+        let edits = [
+            TextEdit(location: target.openLocation,
+                     deletedLength: target.openLength,
+                     insertedText: ""),
+            TextEdit(location: target.closeLocation - target.closeLength,
+                     deletedLength: target.closeLength,
+                     insertedText: "")
+        ]
+        return applyingBlockCommentEdits(edits, to: text, selection: target.selection)
     }
 
     /// Uppercase the selected text. An empty selection is a no-op.
