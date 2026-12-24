@@ -167,6 +167,61 @@ extension LineOps {
         return (mutable as String, NSRange(location: start, length: max(0, end - start)))
     }
 
+    /// Add a line-comment prefix to the lines touched by `selection`.
+    ///
+    /// Matches Notepad++ "Single Line Comment": every non-blank line that is
+    /// not already commented receives the prefix after its indentation. Lines
+    /// already starting with `prefix` and blank lines are left untouched.
+    public static func setLineComment(_ text: String,
+                                      selection: NSRange,
+                                      prefix: String) -> (text: String, selection: NSRange) {
+        let nsText = text as NSString
+        let sel = clamped(selection, in: nsText)
+        guard !prefix.isEmpty else { return (text, sel) }
+
+        let span = selectedLineSpan(sel, in: nsText)
+        let lines = lineSpans(in: span, of: nsText)
+
+        struct LineInfo {
+            let span: LineSpan
+            let indentation: Int
+            let isBlank: Bool
+            let isCommented: Bool
+        }
+
+        let infos: [LineInfo] = lines.map { line in
+            let content = nsText.substring(with: line.content)
+            let indentation = leadingWhitespaceLength(in: content)
+            let rest = (content as NSString).substring(from: indentation)
+            let isBlank = content.trimmingCharacters(in: .whitespaces).isEmpty
+            return LineInfo(span: line,
+                            indentation: indentation,
+                            isBlank: isBlank,
+                            isCommented: rest.hasPrefix(prefix))
+        }
+
+        let edits: [TextEdit] = infos.compactMap { info in
+            guard !info.isBlank, !info.isCommented else { return nil }
+            let location = info.span.content.location + info.indentation
+            return TextEdit(location: location, deletedLength: 0, insertedText: prefix)
+        }
+        guard !edits.isEmpty else { return (text, sel) }
+
+        let mutable = NSMutableString(string: text)
+        for edit in edits.sorted(by: { $0.location > $1.location }) {
+            mutable.replaceCharacters(in: NSRange(location: edit.location, length: edit.deletedLength),
+                                      with: edit.insertedText)
+        }
+
+        // A caret is an insertion point, so an insertion exactly at it moves
+        // it along with the inserted prefix. A non-empty selection keeps
+        // covering the same characters, so its boundaries stay put.
+        let isCaret = sel.length == 0
+        let start = mapOffset(sel.location, through: edits, shiftInsertionsAtOffset: isCaret)
+        let end = mapOffset(sel.location + sel.length, through: edits, shiftInsertionsAtOffset: false)
+        return (mutable as String, NSRange(location: start, length: max(0, end - start)))
+    }
+
     /// Toggles a block comment around the lines touched by `selection`.
     ///
     /// `open` is placed after the first non-blank line's indentation and

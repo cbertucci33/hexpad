@@ -88,22 +88,36 @@ extension CommandRegistry {
     /// malformed one) is therefore a no-op, and menu validation disables the
     /// item for those languages.
     public static func defaultCommentCommands() -> [EditorCommand] {
-        [EditorCommand(
-            identifier: "toggle-block-comment",
-            title: "Block Comment",
-            execute: { text, selection in (text, selection) },
-            parameterizedExecute: { parameter in
-                guard let delimiters = blockDelimiters(from: parameter) else {
-                    return { text, selection in (text, selection) }
+        [
+            EditorCommand(
+                identifier: "toggle-block-comment",
+                title: "Block Comment",
+                execute: { text, selection in (text, selection) },
+                parameterizedExecute: { parameter in
+                    guard let delimiters = blockDelimiters(from: parameter) else {
+                        return { text, selection in (text, selection) }
+                    }
+                    return { text, selection in
+                        LineOps.toggleBlockComment(text,
+                                                   selection: selection,
+                                                   open: delimiters.open,
+                                                   close: delimiters.close)
+                    }
                 }
-                return { text, selection in
-                    LineOps.toggleBlockComment(text,
-                                               selection: selection,
-                                               open: delimiters.open,
-                                               close: delimiters.close)
+            ),
+            EditorCommand(
+                identifier: "single-line-comment",
+                title: "Single Line Comment",
+                execute: { text, selection in
+                    LineOps.setLineComment(text, selection: selection, prefix: "//")
+                },
+                parameterizedExecute: { parameter in
+                    { text, selection in
+                        LineOps.setLineComment(text, selection: selection, prefix: parameter)
+                    }
                 }
-            }
-        )]
+            )
+        ]
     }
 
     /// The N++ Blank Operations that were not already in ``lineOpCommands``:

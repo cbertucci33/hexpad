@@ -146,9 +146,16 @@ extension MainWindowController {
     @objc func performCommentCommand(_ sender: Any?) {
         guard let item = sender as? NSMenuItem,
               let identifier = item.representedObject as? String else { return }
-        performCommand(identifier: identifier,
-                       parameter: CommentPrefixResolver.blockCommentParameter(
-                           for: tabStore.selectedDocument))
+        let parameter: String?
+        switch identifier {
+        case "single-line-comment":
+            parameter = CommentPrefixResolver.lineCommentPrefix(
+                for: tabStore.selectedDocument)
+        default:
+            parameter = CommentPrefixResolver.blockCommentParameter(
+                for: tabStore.selectedDocument)
+        }
+        performCommand(identifier: identifier, parameter: parameter)
     }
     /// First-responder entry point for the bookmark group of the Text menu.
     ///
