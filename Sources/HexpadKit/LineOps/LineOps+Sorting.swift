@@ -74,6 +74,21 @@ extension LineOps {
         sortLinesCaseInsensitive(text, ascending: false)
     }
 
+    /// N++ `Sort Lines Lexicographically Ascending`. Compares lines by UTF-16
+    /// code units (case-sensitive), keeping original order on ties.
+    public static func sortLinesLexicographicallyAscending(_ text: String) -> String {
+        let lines = text.components(separatedBy: "\n")
+        return lines.enumerated()
+            .sorted { lhs, rhs in
+                let left = lhs.element.utf16
+                let right = rhs.element.utf16
+                if left.elementsEqual(right) { return lhs.offset < rhs.offset }
+                return left.lexicographicallyPrecedes(right)
+            }
+            .map(\.element)
+            .joined(separator: "\n")
+    }
+
     /// Sorts by decimal numbers that use a comma as the decimal separator
     /// (N++ `Sort Lines As Decimals (Comma) Ascending`). Shares the value
     /// comparison of the existing dot-decimal sort; lines with no number trail

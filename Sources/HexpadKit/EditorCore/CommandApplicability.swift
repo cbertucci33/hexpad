@@ -79,6 +79,21 @@ enum CommandApplicability {
         sortOrderChanges(lineOpSource(state), ascending: false)
     }
 
+    /// Sort Lines Lexicographically Ascending: applies when some adjacent pair is
+    /// out of ascending order under case-sensitive UTF-16 code unit comparison.
+    static func sortLinesLexicographicallyAscendingChanges(_ state: DocumentState) -> Bool {
+        withUnits(lineOpSource(state)) { buffer in
+            var previous: Range<Int>?
+            return forEachLine(buffer) { range in
+                if let previous, lexicographicUTF16Order(buffer, previous, range) > 0 {
+                    return true
+                }
+                previous = range
+                return false
+            }
+        }
+    }
+
     private static func sortOrderChanges(_ text: String, ascending: Bool) -> Bool {
         withUnits(text) { buffer in
             var previous: Range<Int>?
@@ -122,6 +137,24 @@ enum CommandApplicability {
 
     private static func lowercasedByte(_ byte: UInt16) -> UInt16 {
         byte >= 0x41 && byte <= 0x5A ? byte + 32 : byte
+    }
+
+    /// Compares two lines by UTF-16 code units, case-sensitive.
+    private static func lexicographicUTF16Order(_ buffer: UnsafeBufferPointer<UInt16>,
+                                                _ lhs: Range<Int>,
+                                                _ rhs: Range<Int>) -> Int {
+        var leftIndex = lhs.lowerBound
+        var rightIndex = rhs.lowerBound
+        while leftIndex < lhs.upperBound && rightIndex < rhs.upperBound {
+            let left = buffer[leftIndex]
+            let right = buffer[rightIndex]
+            if left != right { return left < right ? -1 : 1 }
+            leftIndex += 1
+            rightIndex += 1
+        }
+        if leftIndex < lhs.upperBound { return 1 }
+        if rightIndex < rhs.upperBound { return -1 }
+        return 0
     }
 
     // MARK: - Byte helpers

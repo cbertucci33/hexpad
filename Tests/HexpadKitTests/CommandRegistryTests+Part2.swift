@@ -109,6 +109,7 @@ extension CommandRegistryTests {
         XCTAssertEqual(registry.lineOpCommands.map(\.identifier), [
             "sort-lines-ascending", "sort-lines-descending",
             "remove-duplicate-lines", "remove-blank-lines",
+            "sort-lines-lexicographically-ascending",
             "insert-blank-line-above", "insert-blank-line-below",
             "reverse-line-order",
             "sort-lines-integer-ascending", "sort-lines-integer-descending",

@@ -221,6 +221,16 @@ extension CommandRegistry {
                     LineCommandOps.applying(LineOps.removeBlankLines, text: text, selection: selection)
                 },
                 applicability: CommandApplicability.lineOpHasBlankLine
+            ),
+            EditorCommand(
+                identifier: "sort-lines-lexicographically-ascending",
+                title: "Sort Lines Lexicographically Ascending",
+                execute: { text, selection in
+                    LineCommandOps.applying(LineOps.sortLinesLexicographicallyAscending,
+                                            text: text,
+                                            selection: selection)
+                },
+                applicability: CommandApplicability.sortLinesLexicographicallyAscendingChanges
             )
         ]
     }
