@@ -261,4 +261,22 @@ extension LineOps {
         let newText = nsText.replacingCharacters(in: NSRange(location: insertionOffset, length: 0), with: "\n")
         return (newText, NSRange(location: insertionOffset, length: 0))
     }
+
+    /// Insert a blank line below the line containing the caret (start of selection).
+    ///
+    /// Matches Notepad++ `Insert Blank Line Below Current` (ScintillaEditView::insertNewLineBelowCurrentLine):
+    /// inserts `"\n"` after the current line's newline (or at end of text when the line is the last line),
+    /// and places the caret at the start of the new blank line.
+    public static func insertBlankLineBelow(_ text: String,
+                                            selection: NSRange) -> (text: String, selection: NSRange) {
+        let nsText = text as NSString
+        let sel = clamped(selection, in: nsText)
+        let currentLine = lineSpan(at: sel.location, in: nsText)
+        let insertionOffset = currentLine.full.upperBound
+        let newText = nsText.replacingCharacters(in: NSRange(location: insertionOffset, length: 0), with: "\n")
+        let isLastLineWithoutTerminator = insertionOffset == nsText.length
+            && !hasLineTerminator(atEndOf: currentLine.full, in: nsText)
+        let caretOffset = isLastLineWithoutTerminator ? insertionOffset + 1 : insertionOffset
+        return (newText, NSRange(location: caretOffset, length: 0))
+    }
 }

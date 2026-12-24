@@ -185,6 +185,10 @@ extension CommandRegistry {
     }
 
     private static func lineOpSortCommands() -> [EditorCommand] {
+        lineOpSortCommandsA() + lineOpSortCommandsB()
+    }
+
+    private static func lineOpSortCommandsA() -> [EditorCommand] {
         [
             EditorCommand(
                 identifier: "sort-lines-ascending",
@@ -217,12 +221,25 @@ extension CommandRegistry {
                     LineCommandOps.applying(LineOps.removeBlankLines, text: text, selection: selection)
                 },
                 applicability: CommandApplicability.lineOpHasBlankLine
-            ),
+            )
+        ]
+    }
+
+    private static func lineOpSortCommandsB() -> [EditorCommand] {
+        [
             EditorCommand(
                 identifier: "insert-blank-line-above",
                 title: "Insert Blank Line Above Current",
                 execute: { text, selection in
                     LineOps.insertBlankLineAbove(text, selection: selection)
+                },
+                applicability: { _ in true }
+            ),
+            EditorCommand(
+                identifier: "insert-blank-line-below",
+                title: "Insert Blank Line Below Current",
+                execute: { text, selection in
+                    LineOps.insertBlankLineBelow(text, selection: selection)
                 },
                 applicability: { _ in true }
             ),
