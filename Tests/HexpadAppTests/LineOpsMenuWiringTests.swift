@@ -39,10 +39,14 @@ final class LineOpsMenuWiringTests: XCTestCase {
         let registry = CommandRegistry.default
         var expected: [EditorCommand] = []
         let splitJoin = ["split-lines", "join-lines"].compactMap { registry.command(for: $0) }
+        let randomize = ["randomize-line-order"].compactMap { registry.command(for: $0) }
         for command in registry.lineOpCommands {
             expected.append(command)
             if command.identifier == "remove-consecutive-duplicate-lines" {
                 expected.append(contentsOf: splitJoin)
+            }
+            if command.identifier == "reverse-line-order" {
+                expected.append(contentsOf: randomize)
             }
         }
 

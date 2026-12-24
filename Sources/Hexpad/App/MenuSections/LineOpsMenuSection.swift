@@ -21,10 +21,14 @@ extension HexpadAppDelegate {
         }
 
         let splitJoin = ["split-lines", "join-lines"].compactMap { registry.command(for: $0) }
+        let randomize = ["randomize-line-order"].compactMap { registry.command(for: $0) }
         for command in registry.lineOpCommands {
             addItem(for: command)
             if command.identifier == "remove-consecutive-duplicate-lines" {
                 splitJoin.forEach(addItem(for:))
+            }
+            if command.identifier == "reverse-line-order" {
+                randomize.forEach(addItem(for:))
             }
         }
         return lineOpsMenu
