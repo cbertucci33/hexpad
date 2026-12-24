@@ -148,7 +148,7 @@ extension MainWindowController {
               let identifier = item.representedObject as? String else { return }
         let parameter: String?
         switch identifier {
-        case "single-line-comment":
+        case "single-line-comment", "single-line-uncomment":
             parameter = CommentPrefixResolver.lineCommentPrefix(
                 for: tabStore.selectedDocument)
         default:

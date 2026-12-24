@@ -116,6 +116,18 @@ extension CommandRegistry {
                         LineOps.setLineComment(text, selection: selection, prefix: parameter)
                     }
                 }
+            ),
+            EditorCommand(
+                identifier: "single-line-uncomment",
+                title: "Single Line Uncomment",
+                execute: { text, selection in
+                    LineOps.uncommentLine(text, selection: selection, prefix: "//")
+                },
+                parameterizedExecute: { parameter in
+                    { text, selection in
+                        LineOps.uncommentLine(text, selection: selection, prefix: parameter)
+                    }
+                }
             )
         ]
     }
