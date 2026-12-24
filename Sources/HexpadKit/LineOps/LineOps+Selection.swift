@@ -246,4 +246,19 @@ extension LineOps {
     public static func lowercase(_ text: String, selection: NSRange) -> (text: String, selection: NSRange) {
         transformCase(text, selection: selection, transform: { $0.lowercased() })
     }
+
+    /// Insert a blank line above the line containing the caret (start of selection).
+    ///
+    /// Matches Notepad++ `Insert Blank Line Above Current` (ScintillaEditView::insertNewLineAboveCurrentLine):
+    /// inserts `"\n"` at the current line's start offset (offset 0 when the current line is the first line),
+    /// and places the caret at the start of the new blank line.
+    public static func insertBlankLineAbove(_ text: String,
+                                            selection: NSRange) -> (text: String, selection: NSRange) {
+        let nsText = text as NSString
+        let sel = clamped(selection, in: nsText)
+        let currentLine = lineSpan(at: sel.location, in: nsText)
+        let insertionOffset = currentLine.full.location
+        let newText = nsText.replacingCharacters(in: NSRange(location: insertionOffset, length: 0), with: "\n")
+        return (newText, NSRange(location: insertionOffset, length: 0))
+    }
 }

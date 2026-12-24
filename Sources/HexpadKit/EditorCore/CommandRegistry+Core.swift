@@ -219,6 +219,14 @@ extension CommandRegistry {
                 applicability: CommandApplicability.lineOpHasBlankLine
             ),
             EditorCommand(
+                identifier: "insert-blank-line-above",
+                title: "Insert Blank Line Above Current",
+                execute: { text, selection in
+                    LineOps.insertBlankLineAbove(text, selection: selection)
+                },
+                applicability: { _ in true }
+            ),
+            EditorCommand(
                 identifier: "reverse-line-order",
                 title: "Reverse Line Order",
                 execute: { text, selection in

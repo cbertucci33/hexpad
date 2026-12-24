@@ -72,7 +72,7 @@ final class BookmarkCommandTests: XCTestCase {
             "insert-date", "insert-time", "insert-datetime",
             "insert-datetime-short", "insert-datetime-long", "insert-datetime-custom",
             "sort-lines-ascending", "sort-lines-descending", "remove-duplicate-lines",
-            "remove-blank-lines", "reverse-line-order",
+            "remove-blank-lines", "insert-blank-line-above", "reverse-line-order",
             "sort-lines-integer-ascending", "sort-lines-integer-descending",
             "sort-lines-decimal-ascending", "sort-lines-decimal-descending",
             "remove-consecutive-duplicate-lines", "remove-empty-lines-with-whitespace",
