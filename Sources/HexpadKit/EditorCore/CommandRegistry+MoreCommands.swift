@@ -78,7 +78,7 @@ extension CommandRegistry {
         return commands
     }
 
-    /// The Edit > Comment/Uncomment block-comment command.
+    /// The Edit > Comment/Uncomment block-comment commands.
     ///
     /// The delimiter pair travels as a macro-style parameter in `"open close"`
     /// form so the app can pass the focused language's pair (`<!-- -->`,
@@ -89,22 +89,12 @@ extension CommandRegistry {
     /// item for those languages.
     public static func defaultCommentCommands() -> [EditorCommand] {
         [
-            EditorCommand(
-                identifier: "toggle-block-comment",
-                title: "Block Comment",
-                execute: { text, selection in (text, selection) },
-                parameterizedExecute: { parameter in
-                    guard let delimiters = blockDelimiters(from: parameter) else {
-                        return { text, selection in (text, selection) }
-                    }
-                    return { text, selection in
-                        LineOps.toggleBlockComment(text,
-                                                   selection: selection,
-                                                   open: delimiters.open,
-                                                   close: delimiters.close)
-                    }
-                }
-            ),
+            blockCommentCommand(identifier: "toggle-block-comment",
+                                title: "Block Comment",
+                                operation: LineOps.toggleBlockComment),
+            blockCommentCommand(identifier: "block-uncomment",
+                                title: "Block Uncomment",
+                                operation: LineOps.uncommentBlockComment),
             EditorCommand(
                 identifier: "single-line-comment",
                 title: "Single Line Comment",
@@ -130,6 +120,25 @@ extension CommandRegistry {
                 }
             )
         ]
+    }
+
+    private static func blockCommentCommand(identifier: String,
+                                            title: String,
+                                            operation: @escaping (String, NSRange, String, String)
+                                                -> (text: String, selection: NSRange)) -> EditorCommand {
+        EditorCommand(
+            identifier: identifier,
+            title: title,
+            execute: { text, selection in (text, selection) },
+            parameterizedExecute: { parameter in
+                guard let delimiters = blockDelimiters(from: parameter) else {
+                    return { text, selection in (text, selection) }
+                }
+                return { text, selection in
+                    operation(text, selection, delimiters.open, delimiters.close)
+                }
+            }
+        )
     }
 
     /// The N++ Blank Operations that were not already in ``lineOpCommands``:
