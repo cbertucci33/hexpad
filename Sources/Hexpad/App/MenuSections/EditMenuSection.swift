@@ -99,8 +99,8 @@ extension HexpadAppDelegate {
         // focused document's NEW state to every open tab in both split groups.
         // Both are stored on the delegate so checkmarks can be refreshed from
         // the controller's tab-switch path as well as from menu validation.
-        addReadOnlyItems(to: editMenu)
         editMenu.addItem(makeSpellingItem())
+        addReadOnlyItems(to: editMenu)
         return editMenu
     }
 

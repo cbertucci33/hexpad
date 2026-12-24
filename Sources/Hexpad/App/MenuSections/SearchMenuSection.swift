@@ -5,7 +5,6 @@ extension HexpadAppDelegate {
     func makeSearchMenu() -> NSMenu {
         let searchMenu = NSMenu(title: "Search")
         addFindItems(to: searchMenu)
-        addMultiTermSearchItems(to: searchMenu)
         addSelectAndFindItems(to: searchMenu)
         addIncrementalSearchItem(to: searchMenu)
         addOverwriteItem(to: searchMenu)
@@ -19,6 +18,7 @@ extension HexpadAppDelegate {
         addBeginEndSelectItems(to: searchMenu)
         addColumnEditorItem(to: searchMenu)
         addBookmarkMenu(to: searchMenu)
+        addMultiTermSearchItems(to: searchMenu)
         return searchMenu
     }
 
