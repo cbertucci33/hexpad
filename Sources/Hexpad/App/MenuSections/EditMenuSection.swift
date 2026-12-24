@@ -79,6 +79,7 @@ extension HexpadAppDelegate {
         editMenu.addItem(copyItem)
         editMenu.addItem(copyPathItem)
         editMenu.addItem(pasteItem)
+        editMenu.addItem(NSMenuItem(title: "Delete", action: #selector(NSText.delete(_:)), keyEquivalent: ""))
         editMenu.addItem(selectAllItem)
         editMenu.addItem(emojiItem)
         editMenu.addItem(.separator())
