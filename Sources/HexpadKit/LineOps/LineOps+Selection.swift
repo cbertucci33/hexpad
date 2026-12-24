@@ -222,6 +222,64 @@ extension LineOps {
         return (mutable as String, NSRange(location: start, length: max(0, end - start)))
     }
 
+    /// Remove a line-comment prefix from the lines touched by `selection`.
+    ///
+    /// Matches Notepad++ "Single Line Uncomment": every non-blank line whose
+    /// content after its indentation starts with `prefix` (case-insensitive)
+    /// has the prefix removed. Lines without the prefix and blank lines are
+    /// left untouched.
+    public static func uncommentLine(_ text: String,
+                                     selection: NSRange,
+                                     prefix: String) -> (text: String, selection: NSRange) {
+        let nsText = text as NSString
+        let sel = clamped(selection, in: nsText)
+        guard !prefix.isEmpty else { return (text, sel) }
+
+        let span = selectedLineSpan(sel, in: nsText)
+        let lines = lineSpans(in: span, of: nsText)
+        let prefixLength = (prefix as NSString).length
+
+        struct LineInfo {
+            let span: LineSpan
+            let indentation: Int
+            let isBlank: Bool
+            let isCommented: Bool
+        }
+
+        let infos: [LineInfo] = lines.map { line in
+            let content = nsText.substring(with: line.content)
+            let indentation = leadingWhitespaceLength(in: content)
+            let rest = (content as NSString).substring(from: indentation)
+            let isBlank = content.trimmingCharacters(in: .whitespaces).isEmpty
+            let hasPrefix = rest.range(of: prefix,
+                                       options: [.anchored, .caseInsensitive]) != nil
+            return LineInfo(span: line,
+                            indentation: indentation,
+                            isBlank: isBlank,
+                            isCommented: hasPrefix)
+        }
+
+        let edits: [TextEdit] = infos.compactMap { info in
+            guard !info.isBlank, info.isCommented else { return nil }
+            let location = info.span.content.location + info.indentation
+            return TextEdit(location: location, deletedLength: prefixLength, insertedText: "")
+        }
+        guard !edits.isEmpty else { return (text, sel) }
+
+        let mutable = NSMutableString(string: text)
+        for edit in edits.sorted(by: { $0.location > $1.location }) {
+            mutable.replaceCharacters(in: NSRange(location: edit.location, length: edit.deletedLength),
+                                      with: edit.insertedText)
+        }
+
+        // A non-empty selection keeps covering the surviving characters; a
+        // caret inside a removed prefix collapses to the prefix's start.
+        let isCaret = sel.length == 0
+        let start = mapOffset(sel.location, through: edits, shiftInsertionsAtOffset: isCaret)
+        let end = mapOffset(sel.location + sel.length, through: edits, shiftInsertionsAtOffset: false)
+        return (mutable as String, NSRange(location: start, length: max(0, end - start)))
+    }
+
     /// Toggles a block comment around the lines touched by `selection`.
     ///
     /// `open` is placed after the first non-blank line's indentation and
