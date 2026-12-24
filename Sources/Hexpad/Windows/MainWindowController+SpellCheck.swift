@@ -56,6 +56,7 @@ extension MainWindowController {
     }
 
     func scheduleSpellCheckRefresh() {
+        guard preferences.spellCheckMode == "commentsOnly" else { return }
         spellCheckRefreshWorkItem?.cancel()
         let work = DispatchWorkItem { [weak self] in
             self?.refreshSpellCheck()
