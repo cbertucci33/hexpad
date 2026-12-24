@@ -41,6 +41,7 @@ final class LineOpsMenuWiringTests: XCTestCase {
         let splitJoin = ["split-lines", "join-lines"].compactMap { registry.command(for: $0) }
         let randomize = ["randomize-line-order"].compactMap { registry.command(for: $0) }
         let localeAscending = ["sort-lines-locale-ascending"].compactMap { registry.command(for: $0) }
+        let decimalCommaAscending = ["sort-lines-decimal-comma-ascending"].compactMap { registry.command(for: $0) }
         for command in registry.lineOpCommands {
             expected.append(command)
             if command.identifier == "remove-consecutive-duplicate-lines" {
@@ -51,6 +52,9 @@ final class LineOpsMenuWiringTests: XCTestCase {
             }
             if command.identifier == "sort-lines-lexicographically-ascending" {
                 expected.append(contentsOf: localeAscending)
+            }
+            if command.identifier == "sort-lines-integer-ascending" {
+                expected.append(contentsOf: decimalCommaAscending)
             }
         }
 
