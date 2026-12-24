@@ -189,6 +189,10 @@ extension CommandRegistry {
     }
 
     private static func lineOpSortCommandsA() -> [EditorCommand] {
+        lineOpSortCommandsABase() + lineOpSortCommandsALexicographic()
+    }
+
+    private static func lineOpSortCommandsABase() -> [EditorCommand] {
         [
             EditorCommand(
                 identifier: "sort-lines-ascending",
@@ -221,16 +225,29 @@ extension CommandRegistry {
                     LineCommandOps.applying(LineOps.removeBlankLines, text: text, selection: selection)
                 },
                 applicability: CommandApplicability.lineOpHasBlankLine
-            ),
+            )
+        ]
+    }
+
+    private static func lineOpSortCommandsALexicographic() -> [EditorCommand] {
+        [
             EditorCommand(
                 identifier: "sort-lines-lexicographically-ascending",
                 title: "Sort Lines Lexicographically Ascending",
                 execute: { text, selection in
                     LineCommandOps.applying(LineOps.sortLinesLexicographicallyAscending,
-                                            text: text,
-                                            selection: selection)
+                                            text: text, selection: selection)
                 },
                 applicability: CommandApplicability.sortLinesLexicographicallyAscendingChanges
+            ),
+            EditorCommand(
+                identifier: "sort-lines-lexicographically-descending",
+                title: "Sort Lines Lexicographically Descending",
+                execute: { text, selection in
+                    LineCommandOps.applying(LineOps.sortLinesLexicographicallyDescending,
+                                            text: text, selection: selection)
+                },
+                applicability: CommandApplicability.sortLinesLexicographicallyDescendingChanges
             )
         ]
     }

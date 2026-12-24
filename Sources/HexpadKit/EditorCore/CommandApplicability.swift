@@ -94,6 +94,21 @@ enum CommandApplicability {
         }
     }
 
+    /// Sort Lines Lexicographically Descending: applies when some adjacent pair is
+    /// out of descending order under case-sensitive UTF-16 code unit comparison.
+    static func sortLinesLexicographicallyDescendingChanges(_ state: DocumentState) -> Bool {
+        withUnits(lineOpSource(state)) { buffer in
+            var previous: Range<Int>?
+            return forEachLine(buffer) { range in
+                if let previous, lexicographicUTF16Order(buffer, previous, range) < 0 {
+                    return true
+                }
+                previous = range
+                return false
+            }
+        }
+    }
+
     private static func sortOrderChanges(_ text: String, ascending: Bool) -> Bool {
         withUnits(text) { buffer in
             var previous: Range<Int>?
