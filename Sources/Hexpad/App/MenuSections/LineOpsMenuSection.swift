@@ -6,7 +6,8 @@ extension HexpadAppDelegate {
         // items share the same identifiers, macro capture and keybinding
         // override path as the Text menu.
         let lineOpsMenu = NSMenu(title: "Line Operations")
-        for command in CommandRegistry.default.lineOpCommands {
+        let registry = CommandRegistry.default
+        func addItem(for command: EditorCommand) {
             let item = NSMenuItem(title: command.title,
                                   action: #selector(MainWindowController.performCommand(withIdentifier:)),
                                   keyEquivalent: "")
@@ -17,6 +18,14 @@ extension HexpadAppDelegate {
                 item.keyEquivalentModifierMask = binding.modifierMask
             }
             lineOpsMenu.addItem(item)
+        }
+
+        let splitJoin = ["split-lines", "join-lines"].compactMap { registry.command(for: $0) }
+        for command in registry.lineOpCommands {
+            addItem(for: command)
+            if command.identifier == "remove-consecutive-duplicate-lines" {
+                splitJoin.forEach(addItem(for:))
+            }
         }
         return lineOpsMenu
     }

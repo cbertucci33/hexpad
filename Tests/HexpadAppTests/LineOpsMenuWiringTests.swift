@@ -36,10 +36,18 @@ final class LineOpsMenuWiringTests: XCTestCase {
         let commandItems = menu.items.filter {
             $0.action == #selector(MainWindowController.performCommand(withIdentifier:))
         }
-        let commands = CommandRegistry.default.lineOpCommands
+        let registry = CommandRegistry.default
+        var expected: [EditorCommand] = []
+        let splitJoin = ["split-lines", "join-lines"].compactMap { registry.command(for: $0) }
+        for command in registry.lineOpCommands {
+            expected.append(command)
+            if command.identifier == "remove-consecutive-duplicate-lines" {
+                expected.append(contentsOf: splitJoin)
+            }
+        }
 
-        XCTAssertEqual(commandItems.map(\.title), commands.map(\.title))
-        for (item, command) in zip(commandItems, commands) {
+        XCTAssertEqual(commandItems.map(\.title), expected.map(\.title))
+        for (item, command) in zip(commandItems, expected) {
             XCTAssertEqual(item.representedObject as? String, command.identifier)
             XCTAssertNil(item.target, "commands must resolve through the first responder chain")
         }
@@ -52,7 +60,8 @@ final class LineOpsMenuWiringTests: XCTestCase {
             "sort-lines-integer-ascending", "sort-lines-integer-descending",
             "sort-lines-decimal-ascending", "sort-lines-decimal-descending",
             "remove-consecutive-duplicate-lines", "remove-empty-lines-with-whitespace",
-            "trim-trailing-space", "trim-leading-space", "trim-leading-and-trailing-space"
+            "trim-trailing-space", "trim-leading-space", "trim-leading-and-trailing-space",
+            "split-lines", "join-lines"
         ]
         for identifier in newIdentifiers {
             let item = try XCTUnwrap(menu.items.first {
